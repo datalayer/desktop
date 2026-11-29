@@ -36,7 +36,7 @@ export const validateLoginForm = (
  * @returns Default run URL
  */
 export const getDefaultRunUrl = (): string => {
-  return 'https://prod1.datalayer.run';
+  return 'https://core1.datalayer.run';
 };
 
 /**

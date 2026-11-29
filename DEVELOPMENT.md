@@ -44,7 +44,7 @@ npm install
 # 3. (Optional) Configure environment for cloud features
 cp .env.example .env
 # Edit .env with your credentials:
-# DATALAYER_RUN_URL=https://prod1.datalayer.run
+# DATALAYER_RUN_URL=https://core1.datalayer.run
 # DATALAYER_TOKEN=your-api-token-here
 
 # 4. Start development server
@@ -1001,7 +1001,7 @@ session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       'Content-Security-Policy': [
         "default-src 'self'; " +
         "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-        "connect-src 'self' https://prod1.datalayer.run wss://*; " +
+        "connect-src 'self' https://core1.datalayer.run wss://*; " +
         // ...
       ]
     }
@@ -1496,8 +1496,8 @@ cat ~/Library/Logs/Datalayer\ Desktop/main.log | grep "Token saved"
 #### Can't log in
 
 **Check**:
-1. Token is valid: Test in browser at `https://prod1.datalayer.run/api/iam/v1/whoami`
-2. Network connectivity: `ping prod1.datalayer.run`
+1. Token is valid: Test in browser at `https://core1.datalayer.run/api/iam/v1/whoami`
+2. Network connectivity: `ping core1.datalayer.run`
 3. DevTools Network tab: Look for failed requests
 
 #### Logout doesn't work

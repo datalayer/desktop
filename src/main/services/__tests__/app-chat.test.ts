@@ -35,8 +35,8 @@ vi.mock('electron-log/main', () => ({
 
 vi.mock('@datalayer/core/lib/config/planes', () => ({
   DEFAULT_PLANE_URLS: {
-    aiAgentsUrl: 'https://r1.datalayer.run',
-    spacerUrl: 'https://prod1.datalayer.run',
+    aiAgentsUrl: 'https://run1.datalayer.run',
+    spacerUrl: 'https://core1.datalayer.run',
   },
 }));
 
@@ -44,9 +44,9 @@ vi.mock('../datalayer-sdk-bridge', () => ({
   sdkBridge: {
     getConfig: () => ({
       token: 'person-token',
-      iamUrl: 'https://prod1.datalayer.run',
-      runtimesUrl: 'https://r1.datalayer.run',
-      spacerUrl: 'https://prod1.datalayer.run',
+      iamUrl: 'https://core1.datalayer.run',
+      runtimesUrl: 'https://run1.datalayer.run',
+      spacerUrl: 'https://core1.datalayer.run',
     }),
     isAuthenticated: () => true,
   },
@@ -95,7 +95,7 @@ describe('the deployments listed', () => {
     const listed = await chat.listAppChatDeployments();
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(String(fetchMock.mock.calls[0][0])).toContain(
-      'https://r1.datalayer.run/'
+      'https://run1.datalayer.run/'
     );
     expect(listed.deployments).toEqual([
       {

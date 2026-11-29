@@ -383,7 +383,7 @@ export class DatalayerSDKBridge {
       isAuthenticated: !!config.token && !!this.currentUser,
       user: this.currentUser,
       token: config.token || null,
-      runUrl: config.iamUrl || 'https://prod1.datalayer.run',
+      runUrl: config.iamUrl || 'https://core1.datalayer.run',
     };
   }
 

@@ -346,7 +346,7 @@ npm run dist:linux    # Package for Linux
 
 ### API Integration
 
-- Proxies `/api` requests to `https://prod1.datalayer.run`
+- Proxies `/api` requests to `https://core1.datalayer.run`
 - Uses Bearer token authentication
 - WebSocket proxy for kernel communication
 - Collaboration uses notebook UIDs (not paths)
@@ -551,7 +551,7 @@ The system provides multiple layers of protection:
 
 - ❌ **Wrong**: `configuration.runUrl` (`https://oss.datalayer.run/api/jupyter-server`)
 - ❌ **Wrong**: `configuration.token` (general platform token)
-- ✅ **Correct**: `runtime.runtime.ingress` (`https://prod1.datalayer.run/jupyter/server/python-cpu-pool/xxxxx`)
+- ✅ **Correct**: `runtime.runtime.ingress` (`https://core1.datalayer.run/jupyter/server/python-cpu-pool/xxxxx`)
 - ✅ **Correct**: `runtime.runtime.token` (runtime-specific token)
 
 **The Fix** (`src/renderer/components/DocumentView.tsx:539-543`):

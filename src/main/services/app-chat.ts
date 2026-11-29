@@ -76,7 +76,7 @@ export function servicesOf(): { aiAgentsUrl: string; spacerUrl: string } {
 
 /** The Datalayer domains the renderer always reaches. */
 export const DATALAYER_CONNECT_SOURCES = [
-  'https://prod1.datalayer.run',
+  'https://core1.datalayer.run',
   'https://*.datalayer.io',
   'https://*.datalayer.run',
   'wss://*.datalayer.run',

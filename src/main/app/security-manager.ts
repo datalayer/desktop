@@ -55,7 +55,7 @@ export const SECURITY_POLICIES = {
     styleSrc: "'self' 'unsafe-inline'",
     imgSrc: "'self' data: https:",
     connectSrc:
-      "'self' https://prod1.datalayer.run https://*.datalayer.io wss://*.datalayer.run",
+      "'self' https://core1.datalayer.run https://*.datalayer.io wss://*.datalayer.run",
     fontSrc: "'self' data:",
   },
   ALLOWED_PROTOCOLS: ['https:', 'wss:'],

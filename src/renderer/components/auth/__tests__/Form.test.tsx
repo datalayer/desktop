@@ -23,7 +23,7 @@ import type {
 } from '../../../../shared/types';
 
 const EMPTY: LoginFormData = {
-  runUrl: 'https://prod1.datalayer.run',
+  runUrl: 'https://core1.datalayer.run',
   handle: '',
   password: '',
   token: '',
@@ -148,7 +148,7 @@ describe('Form component', () => {
         screen.getByRole('button', { name: /fewer options/i })
       ).toHaveAttribute('aria-expanded', 'true');
       expect(screen.getByLabelText(/run url/i)).toHaveValue(
-        'https://prod1.datalayer.run'
+        'https://core1.datalayer.run'
       );
       expect(
         screen.getByRole('button', { name: /sign in with an api token/i })
@@ -183,7 +183,7 @@ describe('Form component', () => {
       await user.click(moreOptions());
       const url = screen.getByLabelText(/run url/i);
       await user.clear(url);
-      await user.type(url, 'https://r1.datalayer.run');
+      await user.type(url, 'https://run1.datalayer.run');
       await user.click(
         screen.getByRole('button', { name: /sign in with an api token/i })
       );
@@ -196,7 +196,7 @@ describe('Form component', () => {
       expect(handleInput()).toBeInTheDocument();
       expect(screen.queryByLabelText(/^api token/i)).not.toBeInTheDocument();
       expect(screen.getByLabelText(/run url/i)).toHaveValue(
-        'https://r1.datalayer.run'
+        'https://run1.datalayer.run'
       );
     });
 

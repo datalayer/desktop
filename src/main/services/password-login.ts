@@ -12,7 +12,7 @@
  */
 
 /** The Run URL used when the form sends none. */
-export const DEFAULT_RUN_URL = 'https://prod1.datalayer.run';
+export const DEFAULT_RUN_URL = 'https://core1.datalayer.run';
 
 /** What the renderer sends over `datalayer:login-password`. */
 export interface PasswordLogin {

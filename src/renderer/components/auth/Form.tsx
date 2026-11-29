@@ -140,7 +140,7 @@ const Form: React.FC<LoginFormProps> = ({
                 value={formData.runUrl}
                 onChange={e => onFormDataChange('runUrl', e.target.value)}
                 onKeyPress={onKeyPress}
-                placeholder="https://prod1.datalayer.run"
+                placeholder="https://core1.datalayer.run"
                 aria-describedby="run-url-help"
                 aria-invalid={
                   !formData.runUrl && state.error ? 'true' : 'false'

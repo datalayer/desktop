@@ -23,7 +23,7 @@ vi.mock('electron-log/main', () => ({
 }));
 
 vi.mock('@datalayer/core/lib/config/planes', () => ({
-  DEFAULT_PLANE_URLS: { aiAgentsUrl: 'https://r1.datalayer.run' },
+  DEFAULT_PLANE_URLS: { aiAgentsUrl: 'https://run1.datalayer.run' },
 }));
 
 vi.mock('../datalayer-sdk-bridge', () => ({
@@ -129,7 +129,7 @@ describe('the two sources', () => {
       signedIn: () => ({
         token: 'jwt',
         uid: '01jq',
-        aiAgentsUrl: 'https://r1.datalayer.run',
+        aiAgentsUrl: 'https://run1.datalayer.run',
       }),
       runtimes: () => [RUNTIME],
       folders: () => ({
@@ -138,7 +138,7 @@ describe('the two sources', () => {
       }),
       fetch: fetchOf(
         {
-          'https://r1.datalayer.run/api/ai-agents/v1/apps/sessions?opened_by=01jq':
+          'https://run1.datalayer.run/api/ai-agents/v1/apps/sessions?opened_by=01jq':
             RECORDED,
           'http://127.0.0.1:41231/api/v1/apps/sessions/7d2c4b10': {
             ...LOCAL.sessions[0],
@@ -220,14 +220,14 @@ describe('the two sources', () => {
       signedIn: () => ({
         token: 'jwt',
         uid: '01jq',
-        aiAgentsUrl: 'https://r1.datalayer.run',
+        aiAgentsUrl: 'https://run1.datalayer.run',
       }),
       runtimes: () => [RUNTIME],
       folders: () => ({
         folders: ['/home/ada/project'],
         last: '/home/ada/project',
       }),
-      fetch: fetchOf({ 'https://r1.datalayer.run/': 503 }, []),
+      fetch: fetchOf({ 'https://run1.datalayer.run/': 503 }, []),
       log: vi.fn(),
     });
     const notes = (await gone.list()).places.map(place => place.note);

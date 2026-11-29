@@ -26,7 +26,7 @@ vi.mock('electron-log/main', () => ({
 }));
 
 vi.mock('@datalayer/core/lib/config/planes', () => ({
-  DEFAULT_PLANE_URLS: { aiAgentsUrl: 'https://r1.datalayer.run' },
+  DEFAULT_PLANE_URLS: { aiAgentsUrl: 'https://run1.datalayer.run' },
 }));
 
 vi.mock('../datalayer-sdk-bridge', () => ({
@@ -199,7 +199,7 @@ describe('the approvals', () => {
       onRuntimesChange: () => () => undefined,
       signedIn: () => ({
         token: 'jwt',
-        aiAgentsUrl: 'https://r1.datalayer.run/',
+        aiAgentsUrl: 'https://run1.datalayer.run/',
       }),
       fetch: fetchFake,
       socket: () => {
@@ -212,7 +212,7 @@ describe('the approvals', () => {
     approvals.start();
     await settle();
     expect(calls[0]?.url).toBe(
-      'https://r1.datalayer.run/api/ai-agents/v1/tool-approvals?status=pending&limit=200'
+      'https://run1.datalayer.run/api/ai-agents/v1/tool-approvals?status=pending&limit=200'
     );
     expect(calls[0]?.authorization).toBe('Bearer jwt');
     expect(calls.length).toBeGreaterThan(1);
@@ -232,7 +232,7 @@ describe('the approvals', () => {
     expect(approved.said).toBe('Approved: Send email.');
     const decidedCall = calls.find(call => call.method === 'POST');
     expect(decidedCall?.url).toBe(
-      'https://r1.datalayer.run/api/ai-agents/v1/tool-approvals/d1/approve'
+      'https://run1.datalayer.run/api/ai-agents/v1/tool-approvals/d1/approve'
     );
     expect(decidedCall?.authorization).toBe('Bearer jwt');
 

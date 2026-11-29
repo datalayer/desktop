@@ -39,7 +39,7 @@ interface LoginProps {
 const Login: React.FC<LoginProps> = ({ onUserDataFetched }) => {
   const authService = useService('authService');
   const [formData, setFormData] = useState<LoginFormData>({
-    runUrl: 'https://prod1.datalayer.run',
+    runUrl: 'https://core1.datalayer.run',
     handle: '',
     password: '',
     token: '',

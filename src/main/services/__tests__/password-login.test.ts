@@ -25,13 +25,13 @@ describe('exchangePasswordForToken', () => {
     );
 
     const token = await exchangePasswordForToken(
-      { runUrl: 'https://r1.datalayer.run/', handle: 'ada', password: 'pw' },
+      { runUrl: 'https://run1.datalayer.run/', handle: 'ada', password: 'pw' },
       fetchImpl as unknown as typeof fetch
     );
 
     expect(token).toBe('jwt-1');
     expect(fetchImpl).toHaveBeenCalledWith(
-      'https://r1.datalayer.run/api/iam/v1/login',
+      'https://run1.datalayer.run/api/iam/v1/login',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify({ handle: 'ada', password: 'pw' }),

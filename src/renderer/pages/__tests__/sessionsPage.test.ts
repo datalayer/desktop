@@ -214,7 +214,7 @@ describe('opening a row', () => {
       version: 3,
       target: 'hosted',
       slug: 'shield',
-      url: 'https://r1.datalayer.run/agent-runtimes/rt-1',
+      url: 'https://run1.datalayer.run/agent-runtimes/rt-1',
       agentId: 'agent-1',
     },
   };

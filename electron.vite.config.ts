@@ -1072,7 +1072,7 @@ export default defineConfig({
       },
       proxy: {
         '/api': {
-          target: 'https://prod1.datalayer.run',
+          target: 'https://core1.datalayer.run',
           changeOrigin: true,
           secure: true,
         },
