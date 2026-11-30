@@ -49,7 +49,7 @@ Download the latest version for your operating system from the [releases page](h
 
 ### A coding agent on your machine
 
-To work with a coding agent in a folder of yours, the app needs `agent` — the Datalayer agent runtime — installed on your machine, with the Shield, at **1.8.0 or later**:
+To work with a coding agent in a folder of yours, the app needs `agent` — the Datalayer agent runtime — installed on your machine, with the Shield, at **1.10.11 or later** (the release whose `agent serve local:` is a server on this machine):
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -112,7 +112,7 @@ The e2e suite needs no Datalayer account, no Python and no model: `tests/mocks/a
 
 What is checked on a real machine, with Claude Code and a funded key, before the version is tagged:
 
-1. `uv tool install 'agent-runtimes[shield]'` at 1.8.0 or later; an older `agent` is refused in a sentence.
+1. `uv tool install 'agent-runtimes[shield]'` at 1.10.11 or later; an older `agent` is refused in a sentence.
 2. `npm start` on the branch, or the development build from the GitHub pre-release.
 3. *Sign in with GitHub* inside the app; the app lands on **Sessions** with the sessions Datalayer's Activity lists, and *No session on this machine yet*.
 4. *File → Work in a folder…* on a folder **with** its own `CLAUDE.md`, Claude Code, the blank harness application: the session's first line says the file is kept.
@@ -125,7 +125,7 @@ What is checked on a real machine, with Claude Code and a funded key, before the
 
 ### A coding agent in your folder
 
-Datalayer Desktop runs a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, as a **session** on this machine. It needs `agent` from Agent Runtimes on your machine, at 1.8.0 or later, installed once:
+Datalayer Desktop runs a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, as a **session** on this machine. It needs `agent` from Agent Runtimes on your machine, at 1.10.11 or later, installed once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -133,7 +133,7 @@ uv tool install 'agent-runtimes[shield]'
 
 Desktop looks for `agent` on your `PATH`, then under `uv tool`'s and `pipx`'s folders; to point it elsewhere, put `{ "agentPath": "/path/to/agent" }` in `settings.json` in Desktop's user data folder (`~/.config/Datalayer Desktop` on Linux, `~/Library/Application Support/Datalayer Desktop` on macOS, `%APPDATA%\Datalayer Desktop` on Windows). When `agent` is missing or too old, Desktop says so and names the install line; nothing is bundled.
 
-- **One runtime per folder.** For each folder you work in, Desktop starts its own `agent serve` on a port of this machine and stops it when you quit or choose **File → Stop the local runtime**. At launch it starts the runtime of the last folder you worked in, so your sessions on this machine are listed right away; the last ten folders are remembered.
+- **One runtime per folder.** For each folder you work in, Desktop starts its own `agent serve local:` on a port of this machine and stops it when you quit or choose **File → Stop the local runtime**. At launch it starts the runtime of the last folder you worked in, so your sessions on this machine are listed right away; the last ten folders are remembered.
 - **Where sessions live.** On this machine, in `~/.datalayer/sessions` — the same store `agent sessions …` in a terminal and the Datalayer VS Code extension use, so a session started there is listed here too (one that is still open elsewhere says so, and is resumed here once it is paused). On Datalayer, in your account; the list shows both places.
 - **What the agent gets.** A trimmed environment (your `PATH`, home and locale, never your whole shell), the folder as its workspace, and only the credential its harness declares — `ANTHROPIC_API_KEY` for Claude Code — taken from your environment first, else from the key you give Desktop once, kept encrypted in the OS keychain (never in settings, never shown, never logged). Desktop says which it used. A machine without an OS keychain keeps nothing: set the key in your environment instead. Signed in, the agent also gets your Datalayer token and IAM address so the Shield can read your organization's policy.
 - **Before the agent starts**, Desktop checks what the harness needs — Node and its version, git, the pinned adapter, the credential — and offers `agent-shield setup --harness <id>` for what is missing, the command shown whole before it runs.

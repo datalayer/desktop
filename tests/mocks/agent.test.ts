@@ -32,9 +32,13 @@ describe('the stub agent', () => {
   let base = '';
 
   beforeAll(async () => {
-    child = spawn(AGENT, ['serve', '--host', '127.0.0.1', '--port', '0'], {
-      env: { ...process.env, AGENT_RUNTIMES_WORKSPACE_ROOT: '/tmp/a-folder' },
-    });
+    child = spawn(
+      AGENT,
+      ['serve', 'local:', '--host', '127.0.0.1', '--port', '0'],
+      {
+        env: { ...process.env, AGENT_RUNTIMES_WORKSPACE_ROOT: '/tmp/a-folder' },
+      }
+    );
     const port = await new Promise<number>((done, failed) => {
       let seen = '';
       const read = (chunk: Buffer) => {
@@ -69,12 +73,12 @@ describe('the stub agent', () => {
   it('says its version as agent does', () => {
     const answered = spawnSync(AGENT, ['--version'], { encoding: 'utf8' });
     expect(answered.status).toBe(0);
-    expect(answered.stdout.trim()).toBe('agent_runtimes: 1.8.0');
+    expect(answered.stdout.trim()).toBe('agent_runtimes: 1.10.11');
     const older = spawnSync(AGENT, ['--version'], {
       encoding: 'utf8',
-      env: { ...process.env, AGENT_STUB_VERSION: '1.7.9' },
+      env: { ...process.env, AGENT_STUB_VERSION: '1.10.10' },
     });
-    expect(older.stdout.trim()).toBe('agent_runtimes: 1.7.9');
+    expect(older.stdout.trim()).toBe('agent_runtimes: 1.10.10');
   });
 
   it('is healthy and serves the harness catalogue', async () => {

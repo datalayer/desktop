@@ -50,7 +50,7 @@
     "dist:dev-prod:linux": "cross-env ELECTRON_DEV_PROD=true npm run build && cross-env ELECTRON_DEV_PROD=true electron-builder --linux"
   },
   "dependencies": {
-    "@datalayer/agent-runtimes": "^1.8.0",
+    "@datalayer/agent-runtimes": "^1.10.11",
     "@datalayer/core": "^1.2.21",
     "@datalayer/jupyter-lexical": "^2.0.20",
     "@datalayer/jupyter-react": "^2.0.20",

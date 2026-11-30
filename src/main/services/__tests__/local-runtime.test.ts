@@ -61,17 +61,19 @@ const CLAUDE_CODE_SPEC = {
 };
 
 /**
- * The stub `agent`: `--version`, then `serve` on a free port, the Uvicorn
+ * The stub `agent`: `--version`, then `serve local:` on a free port (a bare
+ * `serve` is a runtime on Datalayer since 1.10.11: the stub refuses it), the Uvicorn
  * line, the routes. Its shebang is absolute, as a real `agent`'s is into its
  * venv: the trimmed environment hands no PATH that finds `node`.
  */
 const STUB = `#!${process.execPath}
 const http = require('http');
 if (process.argv[2] === '--version') {
-  console.log(process.env.STUB_AGENT_VERSION || 'Agent Runtimes Chat v1.8.0');
+  console.log(process.env.STUB_AGENT_VERSION || 'Agent Runtimes Chat v1.10.11');
   process.exit(0);
 }
-if (process.argv[2] !== 'serve') {
+if (process.argv[2] !== 'serve' || process.argv[3] !== 'local:') {
+  console.error('The stub agent serves with serve local: only, not: ' + process.argv.slice(2).join(' '));
   process.exit(2);
 }
 const server = http.createServer((request, response) => {
@@ -173,18 +175,21 @@ describe('the local runtime', () => {
     );
 
     configure({ agentPath });
-    process.env.STUB_AGENT_VERSION = 'agent_runtimes: 1.7.9';
+    process.env.STUB_AGENT_VERSION = 'agent_runtimes: 1.10.10';
     const old = await runtimes.detect();
     expect(old.ok).toBe(false);
     if (!old.ok) {
       expect(old.reason).toBe('too-old');
-      expect(old.sentence).toContain('Datalayer Desktop needs 1.8.0 or later');
+      expect(old.sentence).toBe(
+        `\`agent\` at ${agentPath} is agent-runtimes 1.10.10, and Datalayer Desktop needs 1.10.11 or later: ` +
+          "update it with `uv tool install 'agent-runtimes[shield]'`."
+      );
     }
     delete process.env.STUB_AGENT_VERSION;
     expect(await runtimes.detect()).toEqual({
       ok: true,
       path: agentPath,
-      version: '1.8.0',
+      version: '1.10.11',
     });
   });
 
@@ -194,7 +199,7 @@ describe('the local runtime', () => {
     runtimes.onChange(() => changes.push(runtimes.list().length));
     const runtime = await runtimes.ensureRunning(folder);
     expect(runtime.url).toBe(`http://127.0.0.1:${runtime.port}`);
-    expect(runtime.version).toBe('1.8.0');
+    expect(runtime.version).toBe('1.10.11');
     expect(runtime.folderName).toBe('project');
     expect(runtimes.list()).toHaveLength(1);
     expect(await runtimes.ensureRunning(folder)).toBe(runtime);

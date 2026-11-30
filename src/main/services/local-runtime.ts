@@ -9,7 +9,9 @@
  *
  * The app finds `agent` on the person's machine (a path set in the app's
  * settings first, then `PATH`, then `uv tool`'s and `pipx`'s bins) with
- * agent-runtimes at {@link AGENT_MIN_VERSION} or later, and starts `agent serve --host
+ * agent-runtimes at {@link AGENT_MIN_VERSION} or later (the portable's floor:
+ * before 1.10.11 `agent serve` knows no `local:`, and a bare `agent serve` is
+ * a runtime on Datalayer since), and starts `agent serve local: --host
  * 127.0.0.1 --port 0` as a child process **per folder** (decisions D-10,
  * D-12: never VS Code's or a terminal's runtime), its port read from the
  * first line that names one, its output in the app's log. The environment
@@ -55,6 +57,7 @@ import {
   type AgentDetection,
   type AgentRefusalReason,
   agentDetection,
+  AGENT_MIN_VERSION,
   portOf,
   runtimeEnvironment,
   shieldPrefixOf,
@@ -79,12 +82,6 @@ const START_TIMEOUT_MS = 90_000;
 
 /** How long a command (`agent --version`, `node --version`) has. */
 const COMMAND_TIMEOUT_MS = 30_000;
-
-/**
- * The oldest Agent Runtimes whose `agent` Desktop starts: 1.8.0, the release
- * that names the command `agent` (it was `loop`, with no alias).
- */
-export const AGENT_MIN_VERSION = '1.8.0';
 
 /** The local runtime is not started: the sentence says why and what to do. */
 export class LocalRuntimeRefused extends Error {
