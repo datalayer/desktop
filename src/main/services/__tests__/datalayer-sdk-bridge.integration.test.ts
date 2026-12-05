@@ -68,8 +68,8 @@ function createMockSdk() {
     deleteRuntime: vi.fn().mockResolvedValue(undefined),
     getConfig: vi.fn(() => ({
       token: 'mock-token',
-      iamUrl: 'https://prod1.datalayer.run',
-      spacerUrl: 'https://prod1.datalayer.run',
+      iamUrl: 'https://core1.datalayer.run',
+      spacerUrl: 'https://core1.datalayer.run',
     })),
   };
 }
@@ -159,7 +159,7 @@ describe('DatalayerSDKBridge - Integration Tests', () => {
         isAuthenticated: true,
         user: mockData.user,
         token: 'mock-token',
-        runUrl: 'https://prod1.datalayer.run',
+        runUrl: 'https://core1.datalayer.run',
       });
     });
 

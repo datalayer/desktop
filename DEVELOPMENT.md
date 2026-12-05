@@ -44,7 +44,7 @@ npm install
 # 3. (Optional) Configure environment for cloud features
 cp .env.example .env
 # Edit .env with your credentials:
-# DATALAYER_RUN_URL=https://prod1.datalayer.run
+# DATALAYER_RUN_URL=https://core1.datalayer.run
 # DATALAYER_TOKEN=your-api-token-here
 
 # 4. Start development server
@@ -944,10 +944,6 @@ npm run build
 **Steps**:
 1. TypeScript type checking (`tsc --noEmit`)
 2. Vite builds all three targets (main, preload, renderer)
-3. Post-build script (`scripts/fix-production-bundle.js`) runs:
-   - Injects critical polyfills at bundle start
-   - Fixes CommonJS/ESM interop issues
-   - Adds Symbol polyfill for React
 
 ```bash
 npm run dist:mac-universal  # or dist:win, dist:linux
@@ -1005,7 +1001,7 @@ session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       'Content-Security-Policy': [
         "default-src 'self'; " +
         "script-src 'self' 'unsafe-inline' 'unsafe-eval'; " +
-        "connect-src 'self' https://prod1.datalayer.run wss://*; " +
+        "connect-src 'self' https://core1.datalayer.run wss://*; " +
         // ...
       ]
     }
@@ -1500,8 +1496,8 @@ cat ~/Library/Logs/Datalayer\ Desktop/main.log | grep "Token saved"
 #### Can't log in
 
 **Check**:
-1. Token is valid: Test in browser at `https://prod1.datalayer.run/api/iam/v1/whoami`
-2. Network connectivity: `ping prod1.datalayer.run`
+1. Token is valid: Test in browser at `https://core1.datalayer.run/api/iam/v1/whoami`
+2. Network connectivity: `ping core1.datalayer.run`
 3. DevTools Network tab: Look for failed requests
 
 #### Logout doesn't work
@@ -1626,12 +1622,11 @@ npm run test:coverage   # All tests with coverage
 
 **Triggers**: Push to main, pull requests, tags, manual dispatch
 
-**Matrix**: Builds for all platforms and architectures
-- Linux (x64)
-- Windows (x64)
-- macOS Universal (Intel + Apple Silicon)
-- macOS Intel only (x64)
-- macOS Apple Silicon only (arm64)
+**Jobs**:
+- **Build app (JS)**: on Linux, `npm run build` (type check, then electron-vite builds main, preload and renderer) once; `dist/` is uploaded as the `app-dist` artifact
+- **Build linux (x64)**, **Build win (x64)**, **Build mac (universal)**: each installs its platform's dependencies, downloads `dist/` and only packages it (`npm run package:linux`, `package:win`, `package:mac`)
+
+macOS ships one universal build (Intel + Apple Silicon); there are no separate x64 or arm64 builds.
 
 **Artifacts**: Generated installers (.dmg, .exe, .AppImage, .deb, .rpm)
 
@@ -1655,7 +1650,7 @@ npm run test:coverage   # All tests with coverage
 **Triggers**: Push tags matching `v*` pattern
 
 **Process**:
-1. Builds for all platforms
+1. Checks the tag against `package.json`, lints and builds the app's JavaScript once, then packages it for Linux, Windows and macOS (universal)
 2. Creates GitHub Release
 3. Uploads installers as release assets
 4. Auto-generates changelog
@@ -1693,8 +1688,9 @@ npm run dist:mac-universal
 ### Workflow Configuration
 
 All workflows use the reusable action `.github/actions/setup-environment` which:
-1. Sets up Node.js 22
-2. Installs the desktop dependencies with `npm install` (`--force` on Windows)
+1. Sets up Node.js 22, with the npm cache keyed on `package.json` (no lockfile is committed)
+2. Restores Electron's and electron-builder's download caches, keyed on the OS and the Electron version
+3. Installs the desktop dependencies with `npm install` (`--force` on Windows)
 
 The Datalayer packages (`@datalayer/core`, `@datalayer/agent-runtimes`, `@datalayer/jupyter-react`, ...) are the published npm releases pinned in `package.json`; no sibling checkout is cloned or built.
 
