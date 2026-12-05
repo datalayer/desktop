@@ -254,7 +254,7 @@ describe('the local runtime', () => {
     expect(result.check.parts.map(part => part.part)).toEqual(['adapter']);
     expect(result.check.parts[0]?.setup).toBe(true);
     expect(result.check.setupCommand).toBe(
-      'agent-shield setup --harness claude-code'
+      'agent harness setup claude-code'
     );
     expect(result.credentialSaid).toBe(
       "ANTHROPIC_API_KEY is taken from the app's keychain."
