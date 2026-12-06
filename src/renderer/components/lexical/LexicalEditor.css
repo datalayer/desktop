@@ -54,14 +54,14 @@
   margin: 0;
 }
 
-/* Override toolbar padding from jupyter-lexical */
+/* Override toolbar padding from @datalayer/docs */
 .lexical-editor-container .toolbar {
   padding: 0 !important;
   margin: 0 !important;
   background: transparent !important;
 }
 
-/* Editor shell from jupyter-lexical - override max-width and centering */
+/* Editor shell from @datalayer/docs - override max-width and centering */
 .editor-shell {
   display: flex;
   flex-direction: column;

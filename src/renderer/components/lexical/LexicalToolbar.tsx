@@ -11,7 +11,7 @@
 
 import React from 'react';
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext';
-import { ToolbarPlugin } from '@datalayer/jupyter-lexical';
+import { ToolbarPlugin } from '@datalayer/docs';
 
 /**
  * Lexical formatting toolbar component.

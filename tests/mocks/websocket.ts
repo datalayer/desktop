@@ -155,7 +155,7 @@ export const mockElectronAPI = {
   ),
   getEnv: vi.fn(() =>
     Promise.resolve({
-      DATALAYER_RUN_URL: 'https://prod1.datalayer.run',
+      DATALAYER_RUN_URL: 'https://core1.datalayer.run',
       DATALAYER_TOKEN: '',
     })
   ),

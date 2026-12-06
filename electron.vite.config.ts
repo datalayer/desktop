@@ -10,7 +10,6 @@ import { resolve } from 'path';
 import { copyFileSync, mkdirSync, existsSync } from 'fs';
 import importAsString from 'vite-plugin-string';
 import wasm from 'vite-plugin-wasm';
-import topLevelAwait from 'vite-plugin-top-level-await';
 
 const resolveWorkspaceDependency = (pkgPath: string) => {
   const localPath = resolve(__dirname, 'node_modules', pkgPath);
@@ -112,6 +111,11 @@ export default defineConfig({
       keepNames: true,
     },
     publicDir: '../../resources',
+    // Workers are ES modules too, so a worker that imports WASM keeps its
+    // native top-level await (an iife worker could not).
+    worker: {
+      format: 'es',
+    },
     build: {
       outDir: 'dist/renderer',
       target: 'esnext', // Use modern JS to avoid polyfill conflicts
@@ -159,10 +163,6 @@ export default defineConfig({
         name: 'fix-sanitize-html-postcss',
         enforce: 'pre',
         resolveId(id: string) {
-          // Intercept @primer/react-brand CSS — not available in Electron
-          if (id === '@primer/react-brand/lib/css/main.css' || id.includes('@primer/react-brand/lib/css/')) {
-            return { id: '\0virtual:primer-brand-css-stub', external: false };
-          }
           // Intercept postcss and source-map-js to prevent externalization
           if (id === 'postcss' || id.startsWith('postcss/')) {
             return { id: '\0virtual:postcss-stub', external: false };
@@ -200,9 +200,6 @@ export default defineConfig({
           return null;
         },
         load(id: string) {
-          if (id === '\0virtual:primer-brand-css-stub') {
-            return 'export default "";';
-          }
           if (id === '\0virtual:postcss-stub') {
             // Provide a minimal postcss stub for sanitize-html
             return `
@@ -866,8 +863,12 @@ export default defineConfig({
       react({
         jsxRuntime: 'automatic', // Use automatic JSX runtime to avoid CJS/ESM issues
       }),
-      wasm(), // Add WASM support for loro-crdt
-      topLevelAwait(), // Add top-level await support
+      // WASM support for loro-crdt. Its top-level await runs natively: the
+      // renderer is an ES module for Electron's Chromium (target esnext), so
+      // no transform is needed — vite-plugin-top-level-await's swc pass held
+      // each chunk's AST as one string and ran the build out of an 8 GB heap
+      // once the chat's modules joined the bundle (16,000 modules).
+      wasm(),
       {
         name: 'fix-raw-css-imports',
         enforce: 'pre',
@@ -964,7 +965,7 @@ export default defineConfig({
         { find: 'underscore', replacement: 'lodash' },
       ],
       // Force a single instance of these packages. In this monorepo the shared
-      // @datalayer/jupyter-lexical resolves @primer/react (and styled-components)
+      // @datalayer/docs resolves @primer/react (and styled-components)
       // from a sibling workspace, producing a second physical copy. Two copies
       // means two React context trees, so Primer <Dialog>/<Overlay> rendered by
       // the lexical package (Insert Table, Insert Equation, runtime dialogs)
@@ -1071,7 +1072,7 @@ export default defineConfig({
       },
       proxy: {
         '/api': {
-          target: 'https://prod1.datalayer.run',
+          target: 'https://core1.datalayer.run',
           changeOrigin: true,
           secure: true,
         },

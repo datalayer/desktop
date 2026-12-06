@@ -78,8 +78,8 @@ export const mockDatalayerClient = {
   // Configuration
   getConfig: vi.fn(() => ({
     token: 'mock-token',
-    iamRunUrl: 'https://prod1.datalayer.run',
-    spacerRunUrl: 'https://prod1.datalayer.run',
+    iamRunUrl: 'https://core1.datalayer.run',
+    spacerRunUrl: 'https://core1.datalayer.run',
   })),
 };
 
@@ -95,7 +95,7 @@ export const mockDatalayerAPI = {
         isAuthenticated: true,
         user: mockUser,
         token: _token,
-        runUrl: 'https://prod1.datalayer.run',
+        runUrl: 'https://core1.datalayer.run',
       },
     })
   ),
@@ -115,12 +115,12 @@ export const mockDatalayerAPI = {
       isAuthenticated: true,
       user: mockUser,
       token: 'mock-token',
-      runUrl: 'https://prod1.datalayer.run',
+      runUrl: 'https://core1.datalayer.run',
     })
   ),
   getCredentials: vi.fn(() =>
     Promise.resolve({
-      runUrl: 'https://prod1.datalayer.run',
+      runUrl: 'https://core1.datalayer.run',
       token: 'mock-token',
       isAuthenticated: true,
     })

@@ -35,12 +35,12 @@ import {
   LexicalConfigProvider,
   LexicalProvider,
   ThemeContext,
-} from '@datalayer/jupyter-lexical';
+} from '@datalayer/docs';
 import {
   JupyterInputHighlightNode,
   JupyterInputNode,
   JupyterOutputNode,
-} from '@datalayer/jupyter-lexical';
+} from '@datalayer/docs';
 import { useJupyter } from '@datalayer/jupyter-react';
 import {
   AutoEmbedPlugin,
@@ -70,9 +70,9 @@ import {
   TablePlugin,
   YouTubeNode,
   YouTubePlugin,
-} from '@datalayer/jupyter-lexical';
+} from '@datalayer/docs';
 import { LoroCollaborationPlugin } from '@datalayer/lexical-loro';
-import { ToolbarContext, CommentsProvider } from '@datalayer/jupyter-lexical';
+import { ToolbarContext, CommentsProvider } from '@datalayer/docs';
 import {
   createDesktopLoroProvider,
   setCollaborationToken,
@@ -86,8 +86,8 @@ import {
   useSystemColorMode,
 } from '@datalayer/primer-addons';
 import { useThemeStore } from '../../theme/themeStore';
-import '@datalayer/jupyter-lexical/style/lexical/Editor.css';
-import '@datalayer/jupyter-lexical/style/lexical/Theme.css';
+import '@datalayer/docs/style/lexical/Editor.css';
+import '@datalayer/docs/style/lexical/Theme.css';
 import './LexicalEditor.css';
 
 // Debug: Log that we imported the factory
