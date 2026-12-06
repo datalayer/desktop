@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>ServiceContainer | Datalayer Desktop - v0.0.4</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.0.4</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>ServiceContainer | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -17,7 +17,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-4">container</span><span class="hl-1"> </span><span class="hl-5">=</span><span class="hl-1"> </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">ServiceContainer</span><span class="hl-1">(sdk);</span><br/><span class="hl-5">await</span><span class="hl-1"> container.</span><span class="hl-0">initialize</span><span class="hl-1">();</span><br/><br/><span class="hl-3">// Use services</span><br/><span class="hl-5">await</span><span class="hl-1"> container.authService.</span><span class="hl-0">login</span><span class="hl-1">(runUrl, token);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-4">runtime</span><span class="hl-1"> </span><span class="hl-5">=</span><span class="hl-1"> </span><span class="hl-5">await</span><span class="hl-1"> container.runtimeService.</span><span class="hl-0">createRuntime</span><span class="hl-1">(</span><span class="hl-2">&#39;notebook-1&#39;</span><span class="hl-1">);</span>
+<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-3">container</span><span class="hl-1"> </span><span class="hl-5">=</span><span class="hl-1"> </span><span class="hl-5">new</span><span class="hl-1"> </span><span class="hl-0">ServiceContainer</span><span class="hl-1">(sdk);</span><br/><span class="hl-5">await</span><span class="hl-1"> container.</span><span class="hl-0">initialize</span><span class="hl-1">();</span><br/><br/><span class="hl-4">// Use services</span><br/><span class="hl-5">await</span><span class="hl-1"> container.authService.</span><span class="hl-0">login</span><span class="hl-1">(runUrl, token);</span><br/><span class="hl-5">const</span><span class="hl-1"> </span><span class="hl-3">runtime</span><span class="hl-1"> </span><span class="hl-5">=</span><span class="hl-1"> </span><span class="hl-5">await</span><span class="hl-1"> container.runtimeService.</span><span class="hl-0">createRuntime</span><span class="hl-1">(</span><span class="hl-2">&#39;notebook-1&#39;</span><span class="hl-1">);</span>
 </code><button type="button">Copy</button></pre>
 
 </div></div></section>
@@ -26,7 +26,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <ul class="tsd-hierarchy">
 <li><a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html" class="tsd-signature-type tsd-kind-interface">IServiceContainer</a></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L53">renderer/services/core/ServiceContainer.ts:53</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L53">src/renderer/services/core/ServiceContainer.ts:53</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -75,7 +75,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <li><span><span class="tsd-kind-parameter">sdk</span>: <span class="tsd-signature-type">AgentRuntimesClient</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">ServiceContainer</a></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L64">renderer/services/core/ServiceContainer.ts:64</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L64">src/renderer/services/core/ServiceContainer.ts:64</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -83,38 +83,38 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <h3 class="tsd-anchor-link" id="_authservice"><code class="tsd-tag">Private</code> <code class="tsd-tag">Optional</code><span>_<wbr/>auth<wbr/>Service</span><a href="#_authservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_authService</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html" class="tsd-signature-type tsd-kind-interface">IAuthService</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L60">renderer/services/core/ServiceContainer.ts:60</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L60">src/renderer/services/core/ServiceContainer.ts:60</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="_environmentservice"><code class="tsd-tag">Private</code> <code class="tsd-tag">Optional</code><span>_<wbr/>environment<wbr/>Service</span><a href="#_environmentservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_environmentService</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/renderer_services_interfaces_IEnvironmentService.IEnvironmentService.html" class="tsd-signature-type tsd-kind-interface">IEnvironmentService</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L61">renderer/services/core/ServiceContainer.ts:61</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L61">src/renderer/services/core/ServiceContainer.ts:61</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="_logger"><code class="tsd-tag">Private</code> <code class="tsd-tag">Optional</code><span>_<wbr/>logger</span><a href="#_logger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_logger</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/renderer_services_interfaces_ILogger.ILogger.html" class="tsd-signature-type tsd-kind-interface">ILogger</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L59">renderer/services/core/ServiceContainer.ts:59</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L59">src/renderer/services/core/ServiceContainer.ts:59</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="_loggermanager"><code class="tsd-tag">Private</code> <code class="tsd-tag">Optional</code><span>_<wbr/>logger<wbr/>Manager</span><a href="#_loggermanager" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_loggerManager</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/renderer_services_interfaces_ILogger.ILoggerManager.html" class="tsd-signature-type tsd-kind-interface">ILoggerManager</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L58">renderer/services/core/ServiceContainer.ts:58</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L58">src/renderer/services/core/ServiceContainer.ts:58</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="_runtimeservice"><code class="tsd-tag">Private</code> <code class="tsd-tag">Optional</code><span>_<wbr/>runtime<wbr/>Service</span><a href="#_runtimeservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_runtimeService</span><span class="tsd-signature-symbol">?:</span> <a href="../interfaces/renderer_services_interfaces_IRuntimeService.IRuntimeService.html" class="tsd-signature-type tsd-kind-interface">IRuntimeService</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L62">renderer/services/core/ServiceContainer.ts:62</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L62">src/renderer/services/core/ServiceContainer.ts:62</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="_state"><code class="tsd-tag">Private</code><span>_<wbr/>state</span><a href="#_state" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_state</span><span class="tsd-signature-symbol">:</span> <a href="../enums/renderer_services_interfaces_ILifecycle.ServiceState.html" class="tsd-signature-type tsd-kind-enum">ServiceState</a><span class="tsd-signature-symbol"> = ServiceState.Uninitialized</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L55">renderer/services/core/ServiceContainer.ts:55</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L55">src/renderer/services/core/ServiceContainer.ts:55</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="sdk"><code class="tsd-tag">Readonly</code><span>sdk</span><a href="#sdk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">sdk</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AgentRuntimesClient</span></div><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#sdk">sdk</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L64">renderer/services/core/ServiceContainer.ts:64</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L64">src/renderer/services/core/ServiceContainer.ts:64</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -127,7 +127,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html" class="tsd-signature-type tsd-kind-interface">IAuthService</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#authservice">authService</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L88">renderer/services/core/ServiceContainer.ts:88</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L88">src/renderer/services/core/ServiceContainer.ts:88</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="environmentservice"><span>environment<wbr/>Service</span><a href="#environmentservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -137,7 +137,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/renderer_services_interfaces_IEnvironmentService.IEnvironmentService.html" class="tsd-signature-type tsd-kind-interface">IEnvironmentService</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#environmentservice">environmentService</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L99">renderer/services/core/ServiceContainer.ts:99</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L99">src/renderer/services/core/ServiceContainer.ts:99</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="logger"><span>logger</span><a href="#logger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -147,7 +147,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/renderer_services_interfaces_ILogger.ILogger.html" class="tsd-signature-type tsd-kind-interface">ILogger</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#logger">logger</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L79">renderer/services/core/ServiceContainer.ts:79</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L79">src/renderer/services/core/ServiceContainer.ts:79</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loggermanager"><span>logger<wbr/>Manager</span><a href="#loggermanager" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -157,7 +157,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/renderer_services_interfaces_ILogger.ILoggerManager.html" class="tsd-signature-type tsd-kind-interface">ILoggerManager</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#loggermanager">loggerManager</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L72">renderer/services/core/ServiceContainer.ts:72</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L72">src/renderer/services/core/ServiceContainer.ts:72</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="runtimeservice"><span>runtime<wbr/>Service</span><a href="#runtimeservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -167,7 +167,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <h4 class="tsd-returns-title">Returns <a href="../interfaces/renderer_services_interfaces_IRuntimeService.IRuntimeService.html" class="tsd-signature-type tsd-kind-interface">IRuntimeService</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#runtimeservice">runtimeService</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L110">renderer/services/core/ServiceContainer.ts:110</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L110">src/renderer/services/core/ServiceContainer.ts:110</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="state"><span>state</span><a href="#state" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -179,7 +179,7 @@ Provides lazy initialization of services with proper dependency injection.</p>
 <h4 class="tsd-returns-title">Returns <a href="../enums/renderer_services_interfaces_ILifecycle.ServiceState.html" class="tsd-signature-type tsd-kind-enum">ServiceState</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#state">state</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L66">renderer/services/core/ServiceContainer.ts:66</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L66">src/renderer/services/core/ServiceContainer.ts:66</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -195,7 +195,7 @@ Cleans up resources and prepares for app shutdown.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#dispose">dispose</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L166">renderer/services/core/ServiceContainer.ts:166</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L166">src/renderer/services/core/ServiceContainer.ts:166</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="initialize"><span>initialize</span><a href="#initialize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -210,7 +210,7 @@ during app startup. Domain services are deferred until first use.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html">IServiceContainer</a>.<a href="../interfaces/renderer_services_core_ServiceContainer.IServiceContainer.html#initialize">initialize</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L128">renderer/services/core/ServiceContainer.ts:128</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L128">src/renderer/services/core/ServiceContainer.ts:128</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -237,7 +237,7 @@ during app startup. Domain services are deferred until first use.</p>
 <div><a href="#dispose"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#initialize"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>initialize</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.0.4</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

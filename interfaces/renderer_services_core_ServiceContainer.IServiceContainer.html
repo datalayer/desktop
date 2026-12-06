@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IServiceContainer | Datalayer Desktop - v0.0.4</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.0.4</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>IServiceContainer | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -15,7 +15,7 @@
 <div class="tsd-comment tsd-typography"><p>Service container interface defining all available services.</p>
 </div></section>
 <div class="tsd-signature"><span class="tsd-signature-keyword">interface</span> <span class="tsd-kind-interface">IServiceContainer</span> <span class="tsd-signature-symbol">{</span><br/>    <a class="tsd-kind-property" href="#authservice">authService</a><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_IAuthService.IAuthService.html" class="tsd-signature-type tsd-kind-interface">IAuthService</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#environmentservice">environmentService</a><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_IEnvironmentService.IEnvironmentService.html" class="tsd-signature-type tsd-kind-interface">IEnvironmentService</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#logger">logger</a><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_ILogger.ILogger.html" class="tsd-signature-type tsd-kind-interface">ILogger</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#loggermanager">loggerManager</a><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_ILogger.ILoggerManager.html" class="tsd-signature-type tsd-kind-interface">ILoggerManager</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#runtimeservice">runtimeService</a><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_IRuntimeService.IRuntimeService.html" class="tsd-signature-type tsd-kind-interface">IRuntimeService</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#sdk">sdk</a><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AgentRuntimesClient</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-property" href="#state">state</a><span class="tsd-signature-symbol">:</span> <a href="../enums/renderer_services_interfaces_ILifecycle.ServiceState.html" class="tsd-signature-type tsd-kind-enum">ServiceState</a><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#dispose-1">dispose</a><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/>    <a class="tsd-kind-call-signature" href="#initialize-1">initialize</a><span class="tsd-signature-symbol">()</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol">;</span><br/><span class="tsd-signature-symbol">}</span></div>
-<section class="tsd-panel tsd-hierarchy" data-refl="853">
+<section class="tsd-panel tsd-hierarchy" data-refl="2162">
 <h4>Hierarchy (<a href="../hierarchy.html#renderer/services/core/ServiceContainer.IServiceContainer">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="renderer_services_interfaces_ILifecycle.ILifecycle.html" class="tsd-signature-type tsd-kind-interface">ILifecycle</a>
@@ -26,7 +26,7 @@
 <ul class="tsd-hierarchy">
 <li><a href="../classes/renderer_services_core_ServiceContainer.ServiceContainer.html" class="tsd-signature-type tsd-kind-class">ServiceContainer</a></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L27">renderer/services/core/ServiceContainer.ts:27</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L27">src/renderer/services/core/ServiceContainer.ts:27</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -54,32 +54,32 @@
 <h3 class="tsd-anchor-link" id="authservice"><code class="tsd-tag">Readonly</code><span>auth<wbr/>Service</span><a href="#authservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">authService</span><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_IAuthService.IAuthService.html" class="tsd-signature-type tsd-kind-interface">IAuthService</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L34">renderer/services/core/ServiceContainer.ts:34</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L34">src/renderer/services/core/ServiceContainer.ts:34</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="environmentservice"><code class="tsd-tag">Readonly</code><span>environment<wbr/>Service</span><a href="#environmentservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">environmentService</span><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_IEnvironmentService.IEnvironmentService.html" class="tsd-signature-type tsd-kind-interface">IEnvironmentService</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L35">renderer/services/core/ServiceContainer.ts:35</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L35">src/renderer/services/core/ServiceContainer.ts:35</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="logger"><code class="tsd-tag">Readonly</code><span>logger</span><a href="#logger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">logger</span><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_ILogger.ILogger.html" class="tsd-signature-type tsd-kind-interface">ILogger</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L31">renderer/services/core/ServiceContainer.ts:31</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L31">src/renderer/services/core/ServiceContainer.ts:31</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="loggermanager"><code class="tsd-tag">Readonly</code><span>logger<wbr/>Manager</span><a href="#loggermanager" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">loggerManager</span><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_ILogger.ILoggerManager.html" class="tsd-signature-type tsd-kind-interface">ILoggerManager</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L30">renderer/services/core/ServiceContainer.ts:30</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L30">src/renderer/services/core/ServiceContainer.ts:30</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="runtimeservice"><code class="tsd-tag">Readonly</code><span>runtime<wbr/>Service</span><a href="#runtimeservice" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">runtimeService</span><span class="tsd-signature-symbol">:</span> <a href="renderer_services_interfaces_IRuntimeService.IRuntimeService.html" class="tsd-signature-type tsd-kind-interface">IRuntimeService</a></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L36">renderer/services/core/ServiceContainer.ts:36</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L36">src/renderer/services/core/ServiceContainer.ts:36</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="sdk"><code class="tsd-tag">Readonly</code><span>sdk</span><a href="#sdk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">sdk</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AgentRuntimesClient</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L29">renderer/services/core/ServiceContainer.ts:29</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/ServiceContainer.ts#L29">src/renderer/services/core/ServiceContainer.ts:29</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="state"><code class="tsd-tag">Readonly</code><span>state</span><a href="#state" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">state</span><span class="tsd-signature-symbol">:</span> <a href="../enums/renderer_services_interfaces_ILifecycle.ServiceState.html" class="tsd-signature-type tsd-kind-enum">ServiceState</a></div>
@@ -87,7 +87,7 @@
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="renderer_services_interfaces_ILifecycle.ILifecycle.html">ILifecycle</a>.<a href="renderer_services_interfaces_ILifecycle.ILifecycle.html#state">state</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/interfaces/ILifecycle.ts#L26">renderer/services/interfaces/ILifecycle.ts:26</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/interfaces/ILifecycle.ts#L26">src/renderer/services/interfaces/ILifecycle.ts:26</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -103,7 +103,7 @@ Should be called during application shutdown.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from <a href="renderer_services_interfaces_ILifecycle.ILifecycle.html">ILifecycle</a>.<a href="renderer_services_interfaces_ILifecycle.ILifecycle.html#dispose">dispose</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/interfaces/ILifecycle.ts#L38">renderer/services/interfaces/ILifecycle.ts:38</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/interfaces/ILifecycle.ts#L38">src/renderer/services/interfaces/ILifecycle.ts:38</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="initialize"><span>initialize</span><a href="#initialize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -116,7 +116,7 @@ Should be called before any other service methods.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Inherited from <a href="renderer_services_interfaces_ILifecycle.ILifecycle.html">ILifecycle</a>.<a href="renderer_services_interfaces_ILifecycle.ILifecycle.html#initialize">initialize</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/interfaces/ILifecycle.ts#L32">renderer/services/interfaces/ILifecycle.ts:32</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/interfaces/ILifecycle.ts#L32">src/renderer/services/interfaces/ILifecycle.ts:32</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -139,7 +139,7 @@ Should be called before any other service methods.</p>
 <div><a href="#dispose" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#initialize" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>initialize</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.0.4</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

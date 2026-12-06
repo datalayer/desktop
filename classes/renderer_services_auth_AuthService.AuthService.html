@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>AuthService | Datalayer Desktop - v0.0.4</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.0.4</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>AuthService | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -15,7 +15,7 @@
 <div class="tsd-comment tsd-typography"><p>Authentication service implementation using dependency injection.
 No global state - all state managed internally.</p>
 </div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="757">
+<section class="tsd-panel tsd-hierarchy" data-refl="2061">
 <h4>Hierarchy (<a href="../hierarchy.html#renderer/services/auth/AuthService.AuthService">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><a href="renderer_services_core_BaseService.BaseService.html" class="tsd-signature-type tsd-kind-class">BaseService</a>
@@ -26,7 +26,7 @@ No global state - all state managed internally.</p>
 <ul class="tsd-hierarchy">
 <li><a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html" class="tsd-signature-type tsd-kind-interface">IAuthService</a></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L32">renderer/services/auth/AuthService.ts:32</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L32">src/renderer/services/auth/AuthService.ts:32</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -57,6 +57,7 @@ No global state - all state managed internally.</p>
 <a href="#initialize" class="tsd-index-link tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>initialize</span></a>
 <a href="#isauthenticated" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Authenticated</span></a>
 <a href="#login" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>login</span></a>
+<a href="#loginwithpassword" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>login<wbr/>With<wbr/>Password</span></a>
 <a href="#logout" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>logout</span></a>
 <a href="#onauthstatechanged" class="tsd-index-link"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Auth<wbr/>State<wbr/>Changed</span></a>
 <a href="#ondispose" class="tsd-index-link tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Dispose</span></a>
@@ -80,7 +81,7 @@ No global state - all state managed internally.</p>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">AuthService</a></h4><aside class="tsd-sources">
 <p>Overrides <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#constructor">constructor</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L42">renderer/services/auth/AuthService.ts:42</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L42">src/renderer/services/auth/AuthService.ts:42</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -88,7 +89,7 @@ No global state - all state managed internally.</p>
 <h3 class="tsd-anchor-link" id="authstate"><code class="tsd-tag">Private</code><span>auth<wbr/>State</span><a href="#authstate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">authState</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/renderer_services_interfaces_IAuthService.AuthState.html" class="tsd-signature-type tsd-kind-interface">AuthState</a><span class="tsd-signature-symbol"> = ...</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L33">renderer/services/auth/AuthService.ts:33</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L33">src/renderer/services/auth/AuthService.ts:33</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="logger"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Readonly</code><span>logger</span><a href="#logger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">logger</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/renderer_services_interfaces_ILogger.ILogger.html" class="tsd-signature-type tsd-kind-interface">ILogger</a></div>
@@ -96,7 +97,7 @@ No global state - all state managed internally.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#logger">logger</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L53">renderer/services/core/BaseService.ts:53</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L53">src/renderer/services/core/BaseService.ts:53</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="name"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Readonly</code><span>name</span><a href="#name" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
@@ -104,17 +105,17 @@ No global state - all state managed internally.</p>
 </div><aside class="tsd-sources">
 <p>Inherited from <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#name">name</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L52">renderer/services/core/BaseService.ts:52</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L52">src/renderer/services/core/BaseService.ts:52</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="sdk"><code class="tsd-tag">Private</code> <code class="tsd-tag">Readonly</code><span>sdk</span><a href="#sdk" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">sdk</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">AgentRuntimesClient</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L44">renderer/services/auth/AuthService.ts:44</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L44">src/renderer/services/auth/AuthService.ts:44</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="statechangecallbacks"><code class="tsd-tag">Private</code><span>state<wbr/>Change<wbr/>Callbacks</span><a href="#statechangecallbacks" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">stateChangeCallbacks</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Set</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">AuthStateCallback</span><span class="tsd-signature-symbol">&gt;</span><span class="tsd-signature-symbol"> = ...</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L40">renderer/services/auth/AuthService.ts:40</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L40">src/renderer/services/auth/AuthService.ts:40</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -130,7 +131,7 @@ No global state - all state managed internally.</p>
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#state">state</a></p>
 <p>Inherited from BaseService.state</p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L59">renderer/services/core/BaseService.ts:59</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L59">src/renderer/services/core/BaseService.ts:59</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -150,7 +151,7 @@ Throws an error if the service is not in the Ready state.</p>
 </div></div><aside class="tsd-sources">
 <p>Inherited from <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#assertready">assertReady</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L119">renderer/services/core/BaseService.ts:119</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L119">src/renderer/services/core/BaseService.ts:119</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="dispose"><span>dispose</span><a href="#dispose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -164,7 +165,7 @@ Ensures disposal only happens once.</p>
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#dispose">dispose</a></p>
 <p>Inherited from <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#dispose">dispose</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L94">renderer/services/core/BaseService.ts:94</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L94">src/renderer/services/core/BaseService.ts:94</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getauthstate"><span>get<wbr/>Auth<wbr/>State</span><a href="#getauthstate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -176,7 +177,7 @@ Ensures disposal only happens once.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/renderer_services_interfaces_IAuthService.AuthState.html" class="tsd-signature-type tsd-kind-interface">AuthState</a><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#getauthstate">getAuthState</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L86">renderer/services/auth/AuthService.ts:86</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L86">src/renderer/services/auth/AuthService.ts:86</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="getcurrentuser"><span>get<wbr/>Current<wbr/>User</span><a href="#getcurrentuser" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -188,7 +189,7 @@ Ensures disposal only happens once.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">UserJSON</span> <span class="tsd-signature-symbol">|</span> <span class="tsd-signature-type">null</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#getcurrentuser">getCurrentUser</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L168">renderer/services/auth/AuthService.ts:168</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L195">src/renderer/services/auth/AuthService.ts:195</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-inherited">
 <h3 class="tsd-anchor-link" id="initialize"><span>initialize</span><a href="#initialize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-inherited">
@@ -202,7 +203,7 @@ Ensures initialization only happens once and tracks state.</p>
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#initialize">initialize</a></p>
 <p>Inherited from <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#initialize">initialize</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L67">renderer/services/core/BaseService.ts:67</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L67">src/renderer/services/core/BaseService.ts:67</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="isauthenticated"><span>is<wbr/>Authenticated</span><a href="#isauthenticated" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -214,7 +215,7 @@ Ensures initialization only happens once and tracks state.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">boolean</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#isauthenticated">isAuthenticated</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L161">renderer/services/auth/AuthService.ts:161</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L188">src/renderer/services/auth/AuthService.ts:188</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="login"><span>login</span><a href="#login" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -231,7 +232,26 @@ Ensures initialization only happens once and tracks state.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">UserJSON</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#login">login</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L94">renderer/services/auth/AuthService.ts:94</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L94">src/renderer/services/auth/AuthService.ts:94</a></li></ul></aside></div></li></ul></section>
+<section class="tsd-panel tsd-member">
+<h3 class="tsd-anchor-link" id="loginwithpassword"><span>login<wbr/>With<wbr/>Password</span><a href="#loginwithpassword" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul class="tsd-signatures">
+<li class="">
+<div class="tsd-signature tsd-anchor-link" id="loginwithpassword-1"><span class="tsd-kind-call-signature">loginWithPassword</span><span class="tsd-signature-symbol">(</span><br/>    <span class="tsd-kind-parameter">runUrl</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">handle</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/>    <span class="tsd-kind-parameter">password</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span><span class="tsd-signature-symbol">,</span><br/><span class="tsd-signature-symbol">)</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">UserJSON</span><span class="tsd-signature-symbol">&gt;</span><a href="#loginwithpassword-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></div>
+<div class="tsd-description">
+<div class="tsd-comment tsd-typography"><p>Sign in with a handle and password: the main process exchanges them for a
+token with IAM and signs in with it; the password is never kept.</p>
+</div>
+<div class="tsd-parameters">
+<h4 class="tsd-parameters-title">Parameters</h4>
+<ul class="tsd-parameter-list">
+<li><span><span class="tsd-kind-parameter">runUrl</span>: <span class="tsd-signature-type">string</span></span></li>
+<li><span><span class="tsd-kind-parameter">handle</span>: <span class="tsd-signature-type">string</span></span></li>
+<li><span><span class="tsd-kind-parameter">password</span>: <span class="tsd-signature-type">string</span></span></li></ul></div>
+<h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">UserJSON</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
+<p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#loginwithpassword">loginWithPassword</a></p>
+<ul>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L133">src/renderer/services/auth/AuthService.ts:133</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="logout"><span>logout</span><a href="#logout" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -243,7 +263,7 @@ Ensures initialization only happens once and tracks state.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#logout">logout</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L132">renderer/services/auth/AuthService.ts:132</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L159">src/renderer/services/auth/AuthService.ts:159</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="onauthstatechanged"><span>on<wbr/>Auth<wbr/>State<wbr/>Changed</span><a href="#onauthstatechanged" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -259,7 +279,7 @@ Ensures initialization only happens once and tracks state.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-symbol">()</span> <span class="tsd-signature-symbol">=&gt;</span> <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html">IAuthService</a>.<a href="../interfaces/renderer_services_interfaces_IAuthService.IAuthService.html#onauthstatechanged">onAuthStateChanged</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L175">renderer/services/auth/AuthService.ts:175</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L202">src/renderer/services/auth/AuthService.ts:202</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="ondispose"><code class="tsd-tag">Protected</code><span>on<wbr/>Dispose</span><a href="#ondispose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
@@ -272,7 +292,7 @@ Called once during dispose().</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Overrides <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#ondispose">onDispose</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L73">renderer/services/auth/AuthService.ts:73</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L73">src/renderer/services/auth/AuthService.ts:73</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="oninitialize"><code class="tsd-tag">Protected</code><span>on<wbr/>Initialize</span><a href="#oninitialize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
@@ -285,7 +305,7 @@ Called once during initialize().</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Overrides <a href="renderer_services_core_BaseService.BaseService.html">BaseService</a>.<a href="renderer_services_core_BaseService.BaseService.html#oninitialize">onInitialize</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L50">renderer/services/auth/AuthService.ts:50</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L50">src/renderer/services/auth/AuthService.ts:50</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-private">
 <h3 class="tsd-anchor-link" id="updateauthstate"><code class="tsd-tag">Private</code><span>update<wbr/>Auth<wbr/>State</span><a href="#updateauthstate" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-private">
@@ -300,7 +320,7 @@ Called once during initialize().</p>
 <li><span><span class="tsd-kind-parameter">newState</span>: <span class="tsd-signature-type">Partial</span><span class="tsd-signature-symbol">&lt;</span><a href="../interfaces/renderer_services_interfaces_IAuthService.AuthState.html" class="tsd-signature-type tsd-kind-interface">AuthState</a><span class="tsd-signature-symbol">&gt;</span></span></li></ul></div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">void</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L185">renderer/services/auth/AuthService.ts:185</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/auth/AuthService.ts#L212">src/renderer/services/auth/AuthService.ts:212</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -324,10 +344,10 @@ Called once during initialize().</p>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Accessors</summary>
 <div><a href="#state" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Accessor"><use href="../assets/icons.svg#icon-262144"></use></svg><span>state</span></a></div></details>
 <details open class="tsd-accordion tsd-page-navigation-section"><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>Methods</summary>
-<div><a href="#assertready" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>assert<wbr/>Ready</span></a><a href="#dispose" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#getauthstate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Auth<wbr/>State</span></a><a href="#getcurrentuser"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Current<wbr/>User</span></a><a href="#initialize" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>initialize</span></a><a href="#isauthenticated"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Authenticated</span></a><a href="#login"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>login</span></a><a href="#logout"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>logout</span></a><a href="#onauthstatechanged"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Auth<wbr/>State<wbr/>Changed</span></a><a href="#ondispose" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Dispose</span></a><a href="#oninitialize" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Initialize</span></a><a href="#updateauthstate" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>update<wbr/>Auth<wbr/>State</span></a></div></details></div></details></div>
+<div><a href="#assertready" class="tsd-is-protected tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>assert<wbr/>Ready</span></a><a href="#dispose" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#getauthstate"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Auth<wbr/>State</span></a><a href="#getcurrentuser"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>get<wbr/>Current<wbr/>User</span></a><a href="#initialize" class="tsd-is-inherited"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>initialize</span></a><a href="#isauthenticated"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>is<wbr/>Authenticated</span></a><a href="#login"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>login</span></a><a href="#loginwithpassword"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>login<wbr/>With<wbr/>Password</span></a><a href="#logout"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>logout</span></a><a href="#onauthstatechanged"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Auth<wbr/>State<wbr/>Changed</span></a><a href="#ondispose" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Dispose</span></a><a href="#oninitialize" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Initialize</span></a><a href="#updateauthstate" class="tsd-is-private"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>update<wbr/>Auth<wbr/>State</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.0.4</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

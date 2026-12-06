@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>BaseService | Datalayer Desktop - v0.0.4</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.0.4</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>BaseService | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -17,11 +17,11 @@ Handles initialization, disposal, and state tracking.</p>
 </div>
 <div class="tsd-comment tsd-typography">
 <div class="tsd-tag-example">
-<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-5">export</span><span class="hl-1"> </span><span class="hl-5">class</span><span class="hl-1"> </span><span class="hl-0">MyService</span><span class="hl-1"> </span><span class="hl-5">extends</span><span class="hl-1"> </span><span class="hl-0">BaseService</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-5">constructor</span><span class="hl-1">(</span><span class="hl-7">logger</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">ILogger</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-4">super</span><span class="hl-1">(</span><span class="hl-2">&#39;MyService&#39;</span><span class="hl-1">, logger);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-5">protected</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> </span><span class="hl-0">onInitialize</span><span class="hl-1">()</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">Promise</span><span class="hl-1">&lt;</span><span class="hl-4">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-3">// Service initialization logic</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-5">protected</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> </span><span class="hl-0">onDispose</span><span class="hl-1">()</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">Promise</span><span class="hl-1">&lt;</span><span class="hl-4">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-3">// Cleanup logic</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-5">public</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> </span><span class="hl-0">doWork</span><span class="hl-1">()</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">Promise</span><span class="hl-1">&lt;</span><span class="hl-4">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-4">this</span><span class="hl-1">.</span><span class="hl-0">assertReady</span><span class="hl-1">(); </span><span class="hl-3">// Ensures service is initialized</span><br/><span class="hl-1">    </span><span class="hl-3">// Work logic</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span>
+<h4 class="tsd-anchor-link" id="example">Example<a href="#example" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><pre><code class="typescript"><span class="hl-5">export</span><span class="hl-1"> </span><span class="hl-5">class</span><span class="hl-1"> </span><span class="hl-0">MyService</span><span class="hl-1"> </span><span class="hl-5">extends</span><span class="hl-1"> </span><span class="hl-0">BaseService</span><span class="hl-1"> {</span><br/><span class="hl-1">  </span><span class="hl-5">constructor</span><span class="hl-1">(</span><span class="hl-6">logger</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">ILogger</span><span class="hl-1">) {</span><br/><span class="hl-1">    </span><span class="hl-3">super</span><span class="hl-1">(</span><span class="hl-2">&#39;MyService&#39;</span><span class="hl-1">, logger);</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-5">protected</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> </span><span class="hl-0">onInitialize</span><span class="hl-1">()</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">Promise</span><span class="hl-1">&lt;</span><span class="hl-3">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-4">// Service initialization logic</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-5">protected</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> </span><span class="hl-0">onDispose</span><span class="hl-1">()</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">Promise</span><span class="hl-1">&lt;</span><span class="hl-3">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-4">// Cleanup logic</span><br/><span class="hl-1">  }</span><br/><br/><span class="hl-1">  </span><span class="hl-5">public</span><span class="hl-1"> </span><span class="hl-5">async</span><span class="hl-1"> </span><span class="hl-0">doWork</span><span class="hl-1">()</span><span class="hl-5">:</span><span class="hl-1"> </span><span class="hl-0">Promise</span><span class="hl-1">&lt;</span><span class="hl-3">void</span><span class="hl-1">&gt; {</span><br/><span class="hl-1">    </span><span class="hl-3">this</span><span class="hl-1">.</span><span class="hl-0">assertReady</span><span class="hl-1">(); </span><span class="hl-4">// Ensures service is initialized</span><br/><span class="hl-1">    </span><span class="hl-4">// Work logic</span><br/><span class="hl-1">  }</span><br/><span class="hl-1">}</span>
 </code><button type="button">Copy</button></pre>
 
 </div></div></section>
-<section class="tsd-panel tsd-hierarchy" data-refl="800">
+<section class="tsd-panel tsd-hierarchy" data-refl="2109">
 <h4>Hierarchy (<a href="../hierarchy.html#renderer/services/core/BaseService.BaseService">View Summary</a>)</h4>
 <ul class="tsd-hierarchy">
 <li class="tsd-hierarchy-item"><span class="tsd-hierarchy-target">BaseService</span>
@@ -34,7 +34,7 @@ Handles initialization, disposal, and state tracking.</p>
 <ul class="tsd-hierarchy">
 <li><a href="../interfaces/renderer_services_interfaces_ILifecycle.ILifecycle.html" class="tsd-signature-type tsd-kind-interface">ILifecycle</a></li></ul></section><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L42">renderer/services/core/BaseService.ts:42</a></li></ul></aside>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L42">src/renderer/services/core/BaseService.ts:42</a></li></ul></aside>
 <section class="tsd-panel-group tsd-index-group">
 <section class="tsd-panel tsd-index-panel">
 <details class="tsd-index-content tsd-accordion" open><summary class="tsd-accordion-summary tsd-index-summary"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
@@ -84,7 +84,7 @@ Handles initialization, disposal, and state tracking.</p>
 </div></li></ul></div>
 <h4 class="tsd-returns-title">Returns <a href="" class="tsd-signature-type tsd-kind-class">BaseService</a></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L51">renderer/services/core/BaseService.ts:51</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L51">src/renderer/services/core/BaseService.ts:51</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Properties"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="properties-1">Properties<a href="#properties-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -92,21 +92,21 @@ Handles initialization, disposal, and state tracking.</p>
 <h3 class="tsd-anchor-link" id="_state"><code class="tsd-tag">Private</code><span>_<wbr/>state</span><a href="#_state" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">_state</span><span class="tsd-signature-symbol">:</span> <a href="../enums/renderer_services_interfaces_ILifecycle.ServiceState.html" class="tsd-signature-type tsd-kind-enum">ServiceState</a><span class="tsd-signature-symbol"> = ServiceState.Uninitialized</span></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L43">renderer/services/core/BaseService.ts:43</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L43">src/renderer/services/core/BaseService.ts:43</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="logger"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Readonly</code><span>logger</span><a href="#logger" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">logger</span><span class="tsd-signature-symbol">:</span> <a href="../interfaces/renderer_services_interfaces_ILogger.ILogger.html" class="tsd-signature-type tsd-kind-interface">ILogger</a></div>
 <div class="tsd-comment tsd-typography"><p>Logger instance for this service</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L53">renderer/services/core/BaseService.ts:53</a></li></ul></aside></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L53">src/renderer/services/core/BaseService.ts:53</a></li></ul></aside></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="name"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Readonly</code><span>name</span><a href="#name" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <div class="tsd-signature"><span class="tsd-kind-property">name</span><span class="tsd-signature-symbol">:</span> <span class="tsd-signature-type">string</span></div>
 <div class="tsd-comment tsd-typography"><p>Service name for logging</p>
 </div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L52">renderer/services/core/BaseService.ts:52</a></li></ul></aside></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L52">src/renderer/services/core/BaseService.ts:52</a></li></ul></aside></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Accessors"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="accessors-1">Accessors<a href="#accessors-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -121,7 +121,7 @@ Handles initialization, disposal, and state tracking.</p>
 <h4 class="tsd-returns-title">Returns <a href="../enums/renderer_services_interfaces_ILifecycle.ServiceState.html" class="tsd-signature-type tsd-kind-enum">ServiceState</a></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_ILifecycle.ILifecycle.html">ILifecycle</a>.<a href="../interfaces/renderer_services_interfaces_ILifecycle.ILifecycle.html#state">state</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L59">renderer/services/core/BaseService.ts:59</a></li></ul></aside></div></li></ul></section></section></details>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L59">src/renderer/services/core/BaseService.ts:59</a></li></ul></aside></div></li></ul></section></section></details>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Methods"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="methods-1">Methods<a href="#methods-1" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary>
 <section>
@@ -140,7 +140,7 @@ Throws an error if the service is not in the Ready state.</p>
 <h4 class="tsd-anchor-link" id="throws">Throws<a href="#throws" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h4><p>Error if service is not ready</p>
 </div></div><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L119">renderer/services/core/BaseService.ts:119</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L119">src/renderer/services/core/BaseService.ts:119</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="dispose"><span>dispose</span><a href="#dispose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -153,7 +153,7 @@ Ensures disposal only happens once.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_ILifecycle.ILifecycle.html">ILifecycle</a>.<a href="../interfaces/renderer_services_interfaces_ILifecycle.ILifecycle.html#dispose">dispose</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L94">renderer/services/core/BaseService.ts:94</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L94">src/renderer/services/core/BaseService.ts:94</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member">
 <h3 class="tsd-anchor-link" id="initialize"><span>initialize</span><a href="#initialize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures">
@@ -166,7 +166,7 @@ Ensures initialization only happens once and tracks state.</p>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <p>Implementation of <a href="../interfaces/renderer_services_interfaces_ILifecycle.ILifecycle.html">ILifecycle</a>.<a href="../interfaces/renderer_services_interfaces_ILifecycle.ILifecycle.html#initialize">initialize</a></p>
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L67">renderer/services/core/BaseService.ts:67</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L67">src/renderer/services/core/BaseService.ts:67</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="ondispose"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Abstract</code><span>on<wbr/>Dispose</span><a href="#ondispose" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
@@ -178,7 +178,7 @@ Called once during dispose().</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L137">renderer/services/core/BaseService.ts:137</a></li></ul></aside></div></li></ul></section>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L137">src/renderer/services/core/BaseService.ts:137</a></li></ul></aside></div></li></ul></section>
 <section class="tsd-panel tsd-member tsd-is-protected">
 <h3 class="tsd-anchor-link" id="oninitialize"><code class="tsd-tag">Protected</code> <code class="tsd-tag">Abstract</code><span>on<wbr/>Initialize</span><a href="#oninitialize" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul class="tsd-signatures tsd-is-protected">
@@ -190,7 +190,7 @@ Called once during initialize().</p>
 </div>
 <h4 class="tsd-returns-title">Returns <span class="tsd-signature-type">Promise</span><span class="tsd-signature-symbol">&lt;</span><span class="tsd-signature-type">void</span><span class="tsd-signature-symbol">&gt;</span></h4><aside class="tsd-sources">
 <ul>
-<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L131">renderer/services/core/BaseService.ts:131</a></li></ul></aside></div></li></ul></section></section></details></div>
+<li>Defined in <a href="https://github.com/datalayer/desktop/blob/main/src/renderer/services/core/BaseService.ts#L131">src/renderer/services/core/BaseService.ts:131</a></li></ul></aside></div></li></ul></section></section></details></div>
 <div class="col-sidebar">
 <div class="page-menu">
 <div class="tsd-navigation settings">
@@ -217,7 +217,7 @@ Called once during initialize().</p>
 <div><a href="#assertready" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>assert<wbr/>Ready</span></a><a href="#dispose"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>dispose</span></a><a href="#initialize"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>initialize</span></a><a href="#ondispose" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Dispose</span></a><a href="#oninitialize" class="tsd-is-protected"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Method"><use href="../assets/icons.svg#icon-2048"></use></svg><span>on<wbr/>Initialize</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.0.4</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

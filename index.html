@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="./"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Datalayer Desktop - v0.0.4</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="assets/style.css"/><link rel="stylesheet" href="assets/highlight.css"/><script defer src="assets/main.js"></script><script async src="assets/icons.js" id="tsd-icons-script"></script><script async src="assets/search.js" id="tsd-search-script"></script><script async src="assets/navigation.js" id="tsd-nav-script"></script><script async src="assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="index.html" class="title">Datalayer Desktop - v0.0.4</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="./"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="assets/style.css"/><link rel="stylesheet" href="assets/highlight.css"/><script defer src="assets/main.js"></script><script async src="assets/icons.js" id="tsd-icons-script"></script><script async src="assets/search.js" id="tsd-search-script"></script><script async src="assets/navigation.js" id="tsd-nav-script"></script><script async src="assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="index.html" class="title">Datalayer Desktop - v0.1.5</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -7,35 +7,53 @@
 <div class="container container-main">
 <div class="col-content">
 <div class="tsd-page-title">
-<h1>Datalayer Desktop - v0.0.4</h1></div>
+<h1>Datalayer Desktop - v0.1.5</h1></div>
 <div class="tsd-panel tsd-typography"><p><a href="https://datalayer.ai"><img src="https://images.datalayer.io/legacy/datalayer-25.svg" alt="Datalayer"></a></p>
 <p><a href="https://github.com/sponsors/datalayer"><img src="https://img.shields.io/static/v1?label=Become%20a%20Sponsor&amp;message=%E2%9D%A4&amp;logo=GitHub&amp;style=flat&amp;color=1ABC9C" alt="Become a Sponsor"></a></p>
 <h1 id="☰-🖥️-datalayer-desktop" class="tsd-anchor-link">☰ 🖥️ Datalayer Desktop<a href="#☰-🖥️-datalayer-desktop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
-<p>A desktop application for data science and machine learning, with Jupyter notebooks and cloud computing.</p>
-<h2 id="✨-features" class="tsd-anchor-link">✨ Features<a href="#✨-features" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<h3 id="core-capabilities" class="tsd-anchor-link">Core Capabilities<a href="#core-capabilities" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p>A desktop that supports chat sessions: the sessions you opened on Datalayer and on this machine in one list, each one resumed, swapped to another agent, cloned, exported and imported; a new one started with an application of yours on Datalayer, or with a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, its approvals answered in the app and said by your OS. Your applications are in the Apps tab: their Appspec, their chat, their sessions and their deployments. Notebooks and documents on cloud runtimes stay as they were.</p>
+<h2 id="✨-what-it-does" class="tsd-anchor-link">✨ What it does<a href="#✨-what-it-does" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<h3 id="sessions" class="tsd-anchor-link">Sessions<a href="#sessions" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul>
+<li><strong>One list, two places.</strong> Your sessions on Datalayer (the ones Apps' Activity lists) and the sessions on this machine, marked, grouped by place and application, filtered by place, application, state and title, fifty at a time (<em>Show more</em>). Each row says its state and turn, its agent, its turns, where it comes from (cloned, imported) and where it runs — <em>on this machine · <folder></em>.</li>
+<li><strong>One chat.</strong> A session of either place opens in the app's own chat, with the thread's <code>⋯</code> menu: <em>Resume</em>, <em>Switch agent…</em>, <em>Clone from here</em>, <em>Export</em>, <em>Import…</em>, and the app's own <em>Rename…</em>, <em>Archive</em>, <em>End</em>, <em>Reveal in Finder</em> and <em>Open in Apps</em>. The same entries are on each row's <code>⋯</code> on the list, so a session is renamed, exported or cloned without opening it. A refusal of the runtime — a turn still running, an agent it lacks — is shown as the runtime said it.</li>
+<li><strong>A coding agent in your folder.</strong> <em>File → Work in a folder…</em> picks a folder, a coding agent and an application; the agent runs in that folder, behind the Shield, with your folder's own <code>CLAUDE.md</code>, <code>AGENTS.md</code>, <code>GEMINI.md</code> or <code>.goosehints</code> kept.</li>
+<li><strong>Waiting for you.</strong> When a rule says <em>ask me first</em>, the request appears whole in the chat — a write's diff, a command — and is approved or declined there. With another window in front, your OS shows a notification naming the application and the action's class (never its arguments), the dock badge counts the sessions waiting, the tray lists them.</li>
+<li><strong>Nothing syncs silently.</strong> A session moves between the places by <em>Export</em> (a <code>&lt;uid&gt;.session.jsonl</code> file where you choose) and <em>Import…</em> (the place asked each time).</li>
+</ul>
+<h3 id="apps" class="tsd-anchor-link">Apps<a href="#apps" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p>The <strong>Apps</strong> tab is the app's own page, not a web page: your applications, newest first, each with what its deployments say. Pick one:</p>
+<ul>
+<li><strong>Build</strong> shows its Appspec — its kind, agent, model, skills, connections and rules, and the Appspec itself as YAML — read-only.</li>
+<li><strong>Try</strong> opens its chat on the runtime a deployment of it is kept on (turn on <em>Always on</em> in its Ship tab), with its approvals answered in the chat; or says why it cannot be talked to here.</li>
+<li><strong>Activity</strong> lists its sessions, on Datalayer and on this machine, with where each comes from (cloned, imported); a row opens the session on the Sessions page.</li>
+<li><strong>Deployments</strong> lists each deployment's state, version and runtime, with <em>Pause</em> and <em>Resume</em> for the version it runs.</li>
+</ul>
+<p>Editing an application, Validate, Ship, the Preview of a draft and usage are on <a href="http://datalayer.ai">datalayer.ai</a>: each section has <em>Open on <a href="http://datalayer.ai">datalayer.ai</a></em>, and <em>New application on <a href="http://datalayer.ai">datalayer.ai</a></em> is above the list. <em>Open in Apps</em> on a session opens its application's Activity here.</p>
+<h3 id="notebooks-documents-runtimes" class="tsd-anchor-link">Notebooks, documents, runtimes<a href="#notebooks-documents-runtimes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul>
 <li>📓 <strong>Jupyter Notebooks</strong> - Full-featured notebook editing with live kernel execution.</li>
 <li>📝 <strong>Documents</strong> - Rich text editor with embedded Jupyter cells for narrative documentation.</li>
-<li>📚 <strong>Spaces Library</strong> - Browse and manage your notebooks and documents across Datalayer spaces</li>
+<li>📚 <strong>Spaces Library</strong> - Browse and manage your notebooks and documents across Datalayer spaces.</li>
 <li>⚙️ <strong>Runtime Management</strong> - Create, monitor, and terminate cloud computing runtimes.</li>
 <li>🌍 <strong>Environment Selection</strong> - Choose from Python, R, Julia, and specialized ML environments.</li>
 </ul>
-<h3 id="collaboration-cloud" class="tsd-anchor-link">Collaboration &amp; Cloud<a href="#collaboration-cloud" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<ul>
-<li>☁️ <strong>Cloud Computing</strong> - Access powerful cloud runtimes for your computations</li>
-<li>🔄 <strong>Real-time Collaboration</strong> - Work together on Lexical documents with live editing (beta)</li>
-<li>🔐 <strong>Secure</strong> - Enterprise-grade security with encrypted connections and token storage</li>
-<li>💾 <strong>Auto-save</strong> - Never lose your work with automatic cloud synchronization</li>
-</ul>
 <h2 id="📥-installation" class="tsd-anchor-link">📥 Installation<a href="#📥-installation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
-<h3 id="download-pre-built-application" class="tsd-anchor-link">Download Pre-built Application<a href="#download-pre-built-application" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<p>Download the latest version for your operating system:</p>
+<h3 id="download-the-application" class="tsd-anchor-link">Download the application<a href="#download-the-application" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p>Download the latest version for your operating system from the <a href="https://github.com/datalayer/desktop/releases/latest">releases page</a>:</p>
 <ul>
-<li><strong>macOS</strong>: <a href="https://github.com/datalayer/desktop/releases/latest">Download .dmg</a> (Universal - works on Intel &amp; Apple Silicon)</li>
-<li><strong>Windows</strong>: <a href="https://github.com/datalayer/desktop/releases/latest">Download .exe</a></li>
-<li><strong>Linux</strong>: <a href="https://github.com/datalayer/desktop/releases/latest">Download .AppImage</a></li>
+<li><strong>macOS</strong>: <code>.dmg</code> (Universal - works on Intel &amp; Apple Silicon)</li>
+<li><strong>Windows</strong>: <code>.exe</code></li>
+<li><strong>Linux</strong>: <code>.AppImage</code></li>
 </ul>
+<p><strong>0.1.0 is a development build.</strong> The installers are not signed: on macOS, right-click the app and choose <em>Open</em> the first time; on Windows, <em>More info → Run anyway</em>. The app does not update itself yet: download the next version from the releases page.</p>
+<h3 id="a-coding-agent-on-your-machine" class="tsd-anchor-link">A coding agent on your machine<a href="#a-coding-agent-on-your-machine" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p>To work with a coding agent in a folder of yours, the app needs <code>agent</code> — the Datalayer agent runtime — installed on your machine, with the Shield, at <strong>1.10.11 or later</strong> (the release whose <code>agent serve local:</code> is a server on this machine):</p>
+<pre><code class="bash"><span class="hl-0">uv</span><span class="hl-1"> </span><span class="hl-2">tool</span><span class="hl-1"> </span><span class="hl-2">install</span><span class="hl-1"> </span><span class="hl-2">&#39;agent-runtimes[shield]&#39;</span>
+</code><button type="button">Copy</button></pre>
+
+<p>(or <code>pipx install 'agent-runtimes[shield]'</code>). The app finds it on your <code>PATH</code>, in <code>uv tool</code>'s and <code>pipx</code>'s folders, or at the path you set in its settings; an older <code>agent</code>, or none, is refused in a sentence naming this line. Nothing is bundled: the same <code>agent</code> serves your terminal (<code>agent sessions list</code>) and the Datalayer extension for VS Code.</p>
+<p>For the agent itself (Claude Code, Codex), the app checks what the agent needs — Node, the agent's adapter, its credential (<code>ANTHROPIC_API_KEY</code> for Claude Code, from your environment or typed once into the app's keychain, never shown or logged) — and offers to install the missing part, showing the command whole before it runs.</p>
 <h3 id="system-requirements" class="tsd-anchor-link">System Requirements<a href="#system-requirements" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <ul>
 <li><strong>Operating System</strong>: macOS 10.12+, Windows 10+, or Linux</li>
@@ -45,14 +63,60 @@
 </ul>
 <h2 id="🚀-getting-started" class="tsd-anchor-link">🚀 Getting Started<a href="#🚀-getting-started" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ol>
-<li><strong>Download and Install</strong> the application for your operating system</li>
-<li><strong>Launch</strong> Datalayer Desktop from your Applications folder or Start menu</li>
-<li><strong>Sign In</strong> with your GitHub account through Datalayer authentication</li>
-<li><strong>Select an Environment</strong> - Choose your preferred runtime environment (Python, AI/ML, etc.)</li>
-<li><strong>Browse Spaces</strong> - Access your notebooks and documents from the library</li>
-<li><strong>Create or Open</strong> a notebook or document to start working</li>
-<li><strong>Create Runtimes</strong> - Spin up cloud computing resources when needed for execution</li>
+<li><strong>Download and Install</strong> the application for your operating system.</li>
+<li><strong>Launch</strong> Datalayer Desktop.</li>
+<li><strong>Sign in</strong> - <em>Sign in with GitHub</em> or <em>Sign in with Google</em> opens Datalayer's sign-in in a small window of the app, closed once you are signed in. A token typed with its Run URL (<em>or with a token</em>, under the buttons) is the second way, for a self-hosted Datalayer or a machine without the browser flow. Your token is held by the app's main process only and kept in your OS keychain; no page of the app ever receives it.</li>
+<li><strong>Sessions</strong> - the app opens on your sessions: the ones on Datalayer, and <em>No session on this machine yet — File → Work in a folder…</em> until you open a folder.</li>
+<li><strong>Work in a folder</strong> - <em>File → Work in a folder…</em>, pick a folder, Claude Code and the blank harness application: the session's first line says your folder's instructions file is kept. Ask for an edit: the diff appears in the chat and the file changes in your folder. When a rule asks you first, decide in the chat.</li>
+<li><strong>A session on Datalayer</strong> - <em>File → New session on Datalayer…</em> lists your applications kept always on (turn on <em>Always on</em> in the application's Ship tab in Apps); pick one and talk to it in the same chat. A session listed <em>on Datalayer</em> opens on the kept runtime of its application; one whose application is not kept always on says so.</li>
+<li><strong>Come back</strong> - quit and reopen: the local session is listed <em>paused</em> with its folder and resumes on it. <code>agent sessions list</code> in a terminal and VS Code's Sessions view show the same sessions; a session started in VS Code appears here as <em>open in VS Code or a terminal</em> until VS Code pauses it.</li>
 </ol>
+<h3 id="where-things-live" class="tsd-anchor-link">Where things live<a href="#where-things-live" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<ul>
+<li><strong>Sessions on this machine</strong>: <code>~/.datalayer/sessions/&lt;uid&gt;/entries.jsonl</code>, one store for every local runtime on the machine (the app's, your terminal's, VS Code's).</li>
+<li><strong>The app's settings and keychain entries</strong>: Desktop's user data folder — <code>~/.config/Datalayer Desktop</code> on Linux, <code>~/Library/Application Support/Datalayer Desktop</code> on macOS, <code>%APPDATA%\Datalayer Desktop</code> on Windows.</li>
+<li><strong>An exported session</strong>: the <code>&lt;uid&gt;.session.jsonl</code> file you chose; credentials never travel with it.</li>
+</ul>
+<h3 id="the-menu" class="tsd-anchor-link">The menu<a href="#the-menu" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p><em>File</em>: Work in a folder…, New session on Datalayer…, Import a session…, Stop the local runtime. <em>Sessions</em>: Resume last, Export…, Open in Apps. <em>View</em>: Sessions, Apps, Spaces, Agents, Environments, the developer tools. <em>Help</em>: Datalayer docs, Report a problem. <em>Sign out</em> is in the app menu on macOS and under <em>File</em> elsewhere. The shortcuts are in the menu.</p>
+<h2 id="🧑💻-running-from-source" class="tsd-anchor-link">🧑‍💻 Running from source<a href="#🧑💻-running-from-source" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
+<pre><code class="bash"><span class="hl-0">git</span><span class="hl-1"> </span><span class="hl-2">clone</span><span class="hl-1"> </span><span class="hl-2">https://github.com/datalayer/desktop.git</span><br/><span class="hl-3">cd</span><span class="hl-1"> </span><span class="hl-2">desktop</span><br/><span class="hl-0">git</span><span class="hl-1"> </span><span class="hl-2">checkout</span><span class="hl-1"> </span><span class="hl-2">feat/agent-chat-apps</span><span class="hl-1">   </span><span class="hl-4"># until 0.1.0 is released</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">install</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">start</span><span class="hl-1">                            </span><span class="hl-4"># development mode, hot reload, DevTools</span>
+</code><button type="button">Copy</button></pre>
+
+<p><code>DATALAYER_IAM_URL</code> points the app at another Datalayer; <code>DATALAYER_LANDING_URL</code> at another site for what the Apps tab opens on the web (the development server, <code>http://localhost:3063</code>, is used in development by default).</p>
+<h3 id="tests" class="tsd-anchor-link">Tests<a href="#tests" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<pre><code class="bash"><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">test:unit</span><span class="hl-1">     </span><span class="hl-4"># vitest: the main process&#39;s services, the pure modules, the renderer&#39;s pages</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">build</span><span class="hl-1">         </span><span class="hl-4"># the app&#39;s bundle (not an installer)</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">test:e2e</span><span class="hl-1">      </span><span class="hl-4"># Playwright: the app launched from its build with a stub `agent` and a stub sign-in</span>
+</code><button type="button">Copy</button></pre>
+
+<p>The e2e suite needs no Datalayer account, no Python and no model: <code>tests/mocks/agent</code> stands in for <code>agent</code>, <code>tests/mocks/iam.ts</code> for Datalayer's sign-in and Apps' services. On a Linux box without a display: <code>xvfb-run -a npm run test:e2e</code>. Both suites run in CI on every push.</p>
+<h3 id="the-pass-before-010" class="tsd-anchor-link">The pass before 0.1.0<a href="#the-pass-before-010" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p>What is checked on a real machine, with Claude Code and a funded key, before the version is tagged:</p>
+<ol>
+<li><code>uv tool install 'agent-runtimes[shield]'</code> at 1.10.11 or later; an older <code>agent</code> is refused in a sentence.</li>
+<li><code>npm start</code> on the branch, or the development build from the GitHub pre-release.</li>
+<li><em>Sign in with GitHub</em> inside the app; the app lands on <strong>Sessions</strong> with the sessions Datalayer's Activity lists, and <em>No session on this machine yet</em>.</li>
+<li><em>File → Work in a folder…</em> on a folder <strong>with</strong> its own <code>CLAUDE.md</code>, Claude Code, the blank harness application: the session's first line says the file is kept.</li>
+<li>A turn edits a file: the diff row in the chat, the file changed in the folder.</li>
+<li>A <code>git push</code> asked: with another window in front, the OS notification names the class and not the arguments, the badge says 1, the chat shows the request whole; <em>Decline</em> from the chat, the agent told.</li>
+<li><em>Switch agent…</em> to Codex, the sentence shown and the agent told; <em>Clone from here</em> at turn 1 gives a <em>paused</em> row; <em>Export</em> to a file; <em>Import…</em> of that file with <em>on Datalayer</em> picked gives a new <em>paused</em> row on Datalayer, resumed in the same chat.</li>
+<li>A session on Datalayer from the web's Activity opened from the list and resumed.</li>
+<li>The app quit and reopened: the local session listed <em>paused</em> with its folder, resumed on the folder's runtime; <code>agent sessions list</code> and VS Code's Sessions view show the same local sessions; a session started in VS Code appears as <em>open in VS Code or a terminal</em> until VS Code pauses it.</li>
+<li>Then the tag <code>v0.1.0</code>.</li>
+</ol>
+<h3 id="a-coding-agent-in-your-folder" class="tsd-anchor-link">A coding agent in your folder<a href="#a-coding-agent-in-your-folder" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
+<p>Datalayer Desktop runs a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, as a <strong>session</strong> on this machine. It needs <code>agent</code> from Agent Runtimes on your machine, at 1.10.11 or later, installed once:</p>
+<pre><code class="bash"><span class="hl-0">uv</span><span class="hl-1"> </span><span class="hl-2">tool</span><span class="hl-1"> </span><span class="hl-2">install</span><span class="hl-1"> </span><span class="hl-2">&#39;agent-runtimes[shield]&#39;</span>
+</code><button type="button">Copy</button></pre>
+
+<p>Desktop looks for <code>agent</code> on your <code>PATH</code>, then under <code>uv tool</code>'s and <code>pipx</code>'s folders; to point it elsewhere, put <code>{ &quot;agentPath&quot;: &quot;/path/to/agent&quot; }</code> in <code>settings.json</code> in Desktop's user data folder (<code>~/.config/Datalayer Desktop</code> on Linux, <code>~/Library/Application Support/Datalayer Desktop</code> on macOS, <code>%APPDATA%\Datalayer Desktop</code> on Windows). When <code>agent</code> is missing or too old, Desktop says so and names the install line; nothing is bundled.</p>
+<ul>
+<li><strong>One runtime per folder.</strong> For each folder you work in, Desktop starts its own <code>agent serve local:</code> on a port of this machine and stops it when you quit or choose <strong>File → Stop the local runtime</strong>. At launch it starts the runtime of the last folder you worked in, so your sessions on this machine are listed right away; the last ten folders are remembered.</li>
+<li><strong>Where sessions live.</strong> On this machine, in <code>~/.datalayer/sessions</code> — the same store <code>agent sessions …</code> in a terminal and the Datalayer VS Code extension use, so a session started there is listed here too (one that is still open elsewhere says so, and is resumed here once it is paused). On Datalayer, in your account; the list shows both places.</li>
+<li><strong>What the agent gets.</strong> A trimmed environment (your <code>PATH</code>, home and locale, never your whole shell), the folder as its workspace, and only the credential its harness declares — <code>ANTHROPIC_API_KEY</code> for Claude Code — taken from your environment first, else from the key you give Desktop once, kept encrypted in the OS keychain (never in settings, never shown, never logged). Desktop says which it used. A machine without an OS keychain keeps nothing: set the key in your environment instead. Signed in, the agent also gets your Datalayer token and IAM address so the Shield can read your organization's policy.</li>
+<li><strong>Before the agent starts</strong>, Desktop checks what the harness needs — Node and its version, git, the pinned adapter, the credential — and offers <code>agent-shield setup --harness &lt;id&gt;</code> for what is missing, the command shown whole before it runs.</li>
+<li><strong>Approvals.</strong> When a rule says <em>ask me first</em>, the request appears whole in the chat, and you approve or decline it there — on this machine over the runtime's own channel, on Datalayer through Tool Approvals; one answered elsewhere says so.</li>
+<li><strong>Desktop tells you.</strong> When a session not in front asks for a decision, asks you a question, finishes a turn or loses its runtime, the OS shows a notification that names the application, the action and its class (<code>execute</code>, <code>write</code>, …) and never the arguments; clicking it opens that session. While Desktop is the frontmost window the dock icon bounces or the taskbar flashes instead. The dock badge and the tray count the sessions waiting for you. A sound is off unless you put <code>{ &quot;attentionSound&quot;: true }</code> in <code>settings.json</code>.</li>
+</ul>
 <h2 id="📚-documentation" class="tsd-anchor-link">📚 Documentation<a href="#📚-documentation" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <ul>
 <li><strong>User Guide</strong>: <a href="https://datalayer.ai/docs">datalayer.ai/docs</a></li>
@@ -72,22 +136,6 @@
 <li><a href="media/RELEASE.md">RELEASE.md</a> - Release and packaging instructions</li>
 <li><a href="media/AGENTS.md">AGENTS.md</a> - Coding agent instructions and troubleshooting guide</li>
 </ul>
-<h3 id="testing-january-2025-🧪" class="tsd-anchor-link">Testing (January 2025) 🧪<a href="#testing-january-2025-🧪" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
-<p>A comprehensive test suite has been implemented with <strong>40+ test assertions</strong> covering:</p>
-<ul>
-<li><strong>Unit Tests</strong>: Components, utilities, and stores</li>
-<li><strong>Integration Tests</strong>: IPC communication and service integration</li>
-<li><strong>E2E Tests</strong>: Full user flows with Playwright</li>
-</ul>
-<p><strong>Quick Start</strong>:</p>
-<pre><code class="bash"><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">test</span><span class="hl-1">              </span><span class="hl-3"># Run all tests</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">test:watch</span><span class="hl-1">    </span><span class="hl-3"># Watch mode for development</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">test:coverage</span><span class="hl-1"> </span><span class="hl-3"># Generate coverage report</span><br/><span class="hl-0">npm</span><span class="hl-1"> </span><span class="hl-2">run</span><span class="hl-1"> </span><span class="hl-2">test:ui</span><span class="hl-1">       </span><span class="hl-3"># Visual test runner</span>
-</code><button type="button">Copy</button></pre>
-
-<p><strong>Documentation</strong>:</p>
-<ul>
-<li><a href="media/TESTING.md">TESTING.md</a> - Testing guide and quick start</li>
-</ul>
-<p><strong>Coverage Goals</strong>: 70%+ overall, 90%+ critical path</p>
 <h2 id="📄-license" class="tsd-anchor-link">📄 License<a href="#📄-license" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
 <p>This project is licensed under the BSD-3-Clause License - see the <a href="media/LICENSE.txt">LICENSE</a> file for details.</p>
 <h2 id="☰-about-datalayer" class="tsd-anchor-link">☰ About Datalayer<a href="#☰-about-datalayer" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h2>
@@ -114,28 +162,37 @@
 <h3>On This Page</h3></summary>
 <div class="tsd-accordion-details"><a href="#☰-🖥️-datalayer-desktop"><span>☰ 🖥️ <wbr/>Datalayer <wbr/>Desktop</span></a>
 <ul>
-<li><a href="#✨-features"><span>✨ <wbr/>Features</span></a></li>
+<li><a href="#✨-what-it-does"><span>✨ <wbr/>What it does</span></a></li>
 <li>
 <ul>
-<li><a href="#core-capabilities"><span>Core <wbr/>Capabilities</span></a></li>
-<li><a href="#collaboration-cloud"><span>Collaboration &amp; <wbr/>Cloud</span></a></li></ul></li>
+<li><a href="#sessions"><span>Sessions</span></a></li>
+<li><a href="#apps"><span>Apps</span></a></li>
+<li><a href="#notebooks-documents-runtimes"><span>Notebooks, documents, runtimes</span></a></li></ul></li>
 <li><a href="#📥-installation"><span>📥 <wbr/>Installation</span></a></li>
 <li>
 <ul>
-<li><a href="#download-pre-built-application"><span>Download <wbr/>Pre-<wbr/>built <wbr/>Application</span></a></li>
+<li><a href="#download-the-application"><span>Download the application</span></a></li>
+<li><a href="#a-coding-agent-on-your-machine"><span>A coding agent on your machine</span></a></li>
 <li><a href="#system-requirements"><span>System <wbr/>Requirements</span></a></li></ul></li>
 <li><a href="#🚀-getting-started"><span>🚀 <wbr/>Getting <wbr/>Started</span></a></li>
+<li>
+<ul>
+<li><a href="#where-things-live"><span>Where things live</span></a></li>
+<li><a href="#the-menu"><span>The menu</span></a></li></ul></li>
+<li><a href="#🧑💻-running-from-source"><span>🧑‍💻 <wbr/>Running from source</span></a></li>
+<li>
+<ul>
+<li><a href="#tests"><span>Tests</span></a></li>
+<li><a href="#the-pass-before-010"><span>The pass before 0.1.0</span></a></li>
+<li><a href="#a-coding-agent-in-your-folder"><span>A coding agent in your folder</span></a></li></ul></li>
 <li><a href="#📚-documentation"><span>📚 <wbr/>Documentation</span></a></li>
 <li><a href="#🤝-community-support"><span>🤝 <wbr/>Community &amp; <wbr/>Support</span></a></li>
 <li><a href="#🔧-for-developers"><span>🔧 <wbr/>For <wbr/>Developers</span></a></li>
-<li>
-<ul>
-<li><a href="#testing-january-2025-🧪"><span>Testing (<wbr/>January 2025) 🧪</span></a></li></ul></li>
 <li><a href="#📄-license"><span>📄 <wbr/>License</span></a></li>
 <li><a href="#☰-about-datalayer"><span>☰ <wbr/>About <wbr/>Datalayer</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="modules.html">Datalayer Desktop - v0.0.4</a>
+<nav class="tsd-navigation"><a href="modules.html">Datalayer Desktop - v0.1.5</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
