@@ -5,14 +5,14 @@
 
 /**
  * The Apps page's view model (DESKTOP DK-02): the applications with what
- * their deployments say, Build from the Appspec (agent-runtimes' reader and
+ * their deployments say, Build from the spec (agent-runtimes' reader and
  * writer), Try's deployment or why not, Activity's rows from the Sessions
  * list with their lineage, Deployments' rows and the change offered; and
  * *Open in Apps* kept until the page takes it.
  */
 
 import { describe, expect, it } from 'vitest';
-import { readAppspecYaml } from '@datalayer/agent-runtimes/lib/apps/apps/yaml';
+import { readAgentspecYaml } from '@datalayer/agent-runtimes/lib/agents/agents/yaml';
 import {
   listedSessionOf,
   mergePlaces,
@@ -36,8 +36,8 @@ const DEPLOYMENTS = appDeploymentsOf({
   deployments: [
     {
       uid: 'd1',
-      app_uid: 'u1',
-      app_name: 'Desk',
+      agent_uid: 'u1',
+      agentspec_name: 'Desk',
       version: 3,
       state: 'live',
       target: 'hosted',
@@ -47,16 +47,16 @@ const DEPLOYMENTS = appDeploymentsOf({
     },
     {
       uid: 'd2',
-      app_uid: 'u1',
-      app_name: 'Desk',
+      agent_uid: 'u1',
+      agentspec_name: 'Desk',
       version: 2,
       state: 'paused',
       target: 'embedded',
     },
     {
       uid: 'd3',
-      app_uid: 'u2',
-      app_name: 'Other',
+      agent_uid: 'u2',
+      agentspec_name: 'Other',
       version: 1,
       state: 'paused',
     },
@@ -86,18 +86,18 @@ describe('the applications listed', () => {
 });
 
 describe('Build', () => {
-  it('lists the Appspec’s facts and writes its YAML, which reads back', () => {
+  it('lists the spec’s facts and writes its YAML, which reads back', () => {
     const document: AppDocument = {
       uid: 'u1',
       name: 'Desk',
       description: '',
       revision: 4,
       spec: {
-        schema: 'agent.app/v1',
+        schema: 'agent/v1',
         name: 'Desk',
         kind: 'chat',
         description: 'Answers the books.',
-        agent: 'accountant',
+        extends: 'accountant',
         skills: ['ledger'],
       },
       problem: '',
@@ -110,16 +110,16 @@ describe('Build', () => {
       expect.arrayContaining([
         { label: 'Name', value: 'Desk' },
         { label: 'Kind', value: 'chat' },
-        { label: 'Agent', value: 'accountant' },
+        { label: 'Extends', value: 'accountant' },
         { label: 'Skills', value: 'ledger' },
         { label: 'Revision', value: '4' },
       ])
     );
     expect(view.yaml).toContain('name: Desk');
-    expect(readAppspecYaml(view.yaml).app.agent).toBe('accountant');
+    expect(readAgentspecYaml(view.yaml).app.extends).toBe('accountant');
   });
 
-  it('says why there is no Appspec', () => {
+  it('says why there is no spec', () => {
     expect(
       buildViewOf({
         uid: 'u1',
@@ -136,7 +136,7 @@ describe('Build', () => {
 describe('Try', () => {
   const handle = {
     uid: 'd1',
-    appUid: 'u1',
+    agentspecUid: 'u1',
     name: 'Desk',
     version: 3,
     target: 'hosted',
@@ -162,7 +162,7 @@ describe('Try', () => {
     expect(
       closedSentencesOf(
         choices,
-        DEPLOYMENTS.filter(one => one.appUid === 'u2')
+        DEPLOYMENTS.filter(one => one.agentspecUid === 'u2')
       )
     ).toEqual(['Other is paused.']);
   });
@@ -176,7 +176,7 @@ describe('Activity', () => {
       state: 'open',
       title: `Session ${uid}`,
       agent: 'desk-agent',
-      app_uid: 'u1',
+      agentspec_uid: 'u1',
       version: 3,
       ...more,
     });
@@ -192,7 +192,7 @@ describe('Activity', () => {
             lineage: { forked_from: { uid: 'a', at_turn: 2 } },
           }),
           raw('c', { started_at: '2026-10-04', archived: true }),
-          raw('d', { started_at: '2026-10-05', app_uid: 'u2' }),
+          raw('d', { started_at: '2026-10-05', agentspec_uid: 'u2' }),
         ],
       },
     ]);

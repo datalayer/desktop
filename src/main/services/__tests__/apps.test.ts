@@ -22,7 +22,7 @@ vi.mock('../datalayer-sdk-bridge', () => ({
   sdkBridge: { isAuthenticated: () => false, getConfig: () => ({}) },
 }));
 vi.mock('../app-chat', () => ({
-  servicesOf: () => ({ aiAgentsUrl: '', spacerUrl: '' }),
+  servicesOf: () => ({ aiAgentsUrl: '', runtimesUrl: '' }),
 }));
 vi.mock('../../app/environment', () => ({ isDevelopment: () => false }));
 
@@ -30,7 +30,7 @@ import { APPS_SIGNED_OUT, appsCalls } from '../apps';
 
 const SERVICES = {
   aiAgentsUrl: 'https://agents.example',
-  spacerUrl: 'https://spacer.example',
+  runtimesUrl: 'https://runtimes.example',
 };
 
 function world(answers: Array<{ status: number; body: unknown }>) {
@@ -55,15 +55,15 @@ function world(answers: Array<{ status: number; body: unknown }>) {
 }
 
 describe('appsCalls', () => {
-  it('lists the applications with the token, and says where Apps on the web is', async () => {
+  it('lists the agents with the token, and says where Apps on the web is', async () => {
     const { asked, calls } = world([
-      { status: 200, body: { items: [{ uid: 'u1', name_t: 'Desk' }] } },
+      { status: 200, body: { agents: [{ uid: 'u1', name: 'Desk' }] } },
     ]);
     const listed = await calls.list();
     expect(listed.landing).toBe('https://datalayer.ai');
     expect(listed.apps.map(app => app.uid)).toEqual(['u1']);
     expect(asked[0].url).toBe(
-      'https://spacer.example/api/spacer/v1/spaces/items/types/app'
+      'https://runtimes.example/api/runtimes/v1/agents'
     );
     expect(
       (asked[0].init?.headers as Record<string, string>).Authorization
@@ -87,7 +87,12 @@ describe('appsCalls', () => {
       {
         status: 200,
         body: {
-          deployment: { uid: 'd1', app_uid: 'u1', version: 3, state: 'paused' },
+          deployment: {
+            uid: 'd1',
+            agent_uid: 'u1',
+            version: 3,
+            state: 'paused',
+          },
         },
       },
     ]);
@@ -98,7 +103,7 @@ describe('appsCalls', () => {
     });
     expect(changed).toMatchObject({ uid: 'd1', state: 'paused', version: 3 });
     expect(asked[0].url).toBe(
-      'https://agents.example/api/ai-agents/v1/apps/deployments/d1'
+      'https://agents.example/api/ai-agents/v1/agents/deployments/d1'
     );
     expect(asked[0].init?.method).toBe('PATCH');
     expect(JSON.parse(String(asked[0].init?.body))).toEqual({

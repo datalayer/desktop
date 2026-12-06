@@ -57,7 +57,8 @@ function listed(raw: Record<string, unknown>, workspace = '') {
       harness: 'claude-code',
       title: 'Fix the tests',
       turns: 3,
-      app_uid: 'app-1',
+      agent_uid: '01JQ0000000000000000000AAA',
+      agentspec_uid: 'app-1',
       ...raw,
     }),
     application: { key: 'app-1', name: 'Shield MVP' },
@@ -209,7 +210,7 @@ describe('opening a row', () => {
     kind: 'talk',
     handle: {
       uid: 'd-1',
-      appUid: 'app-1',
+      agentspecUid: 'app-1',
       name: 'Shield MVP',
       version: 3,
       target: 'hosted',
@@ -235,6 +236,7 @@ describe('opening a row', () => {
       kind: 'local',
       uid: 's-1',
       agent: 'shield-mvp-claude-code',
+      agentUid: '01JQ0000000000000000000AAA',
       place: LOCAL,
     });
     expect(decision.said).toBe(
@@ -297,7 +299,10 @@ describe('opening a row', () => {
   });
 
   it('opens a session on Datalayer on the always-on deployment of its application, else says why not', () => {
-    const opened = openDecision(entry({}, DATALAYER), RUNNING, [closed, alwaysOn]);
+    const opened = openDecision(entry({}, DATALAYER), RUNNING, [
+      closed,
+      alwaysOn,
+    ]);
     expect(opened.target).toMatchObject({
       kind: 'datalayer',
       uid: 's-1',

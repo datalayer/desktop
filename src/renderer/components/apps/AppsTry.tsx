@@ -18,7 +18,11 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Box, Flash, Text } from '@primer/react';
-import type { AppChatChoice, NotebookContext } from '../../../shared/appChat';
+import type {
+  AppChatChoice,
+  AppChatServices,
+  NotebookContext,
+} from '../../../shared/appChat';
 import type { PendingApproval } from '../../../shared/types/ipc.types';
 import AppChat from '../appChat/AppChat';
 import { approvalsForChat, decisionSaid } from '../sessions/approvalsBanner';
@@ -32,7 +36,7 @@ export interface AppsTryProps {
   choices: AppChatChoice[] | null;
   /** The sentences of this application's deployments that cannot be talked to. */
   closed: string[];
-  services: { aiAgentsUrl: string; spacerUrl: string } | null;
+  services: AppChatServices | null;
   user: { handle: string } | null;
   /** The web Apps' Try of this application (the Preview of a draft). */
   webUrl: string;

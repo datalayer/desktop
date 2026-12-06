@@ -76,16 +76,16 @@ describe('the application picker', () => {
     });
   });
 
-  it('builds the blank harness application: the harness as the agent, deleting and running asked first', () => {
+  it('builds the blank harness agent: extending the harness’s coding agent, deleting and running asked first', () => {
     const spec = blankHarnessApp(
       { id: 'claude-code', name: 'Claude Code' },
       'app'
     );
     expect(spec).toMatchObject({
-      schema: 'agent.app/v1',
+      schema: 'agent/v1',
       id: 'desktop-claude-code',
       name: 'Claude Code in app',
-      agent: 'example-harness-claude-code',
+      extends: 'coding-agent-claude-code',
       tags: ['harness', 'desktop'],
     });
     const rules = spec.rules as { applies_to: string; behaviour: string }[];
@@ -94,21 +94,21 @@ describe('the application picker', () => {
     ).toEqual({
       read: 'do_it',
       write: 'do_it',
-      delete: 'ask_me_first',
-      execute: 'ask_me_first',
+      delete: 'ask_first',
+      execute: 'ask_first',
       host_context: 'do_it',
     });
-    expect(configureBody(spec)).toEqual({ app: spec });
+    expect(configureBody(spec)).toEqual({ agentspec: spec });
   });
 });
 
 describe('the runtime’s answers', () => {
-  it('reads the agent the runtime made, the runtime’s default when it names none', () => {
+  it('reads the agent the runtime made, and refuses an answer naming none', () => {
     expect(agentIdOf({ agent_id: 'desktop-claude-code' })).toBe(
       'desktop-claude-code'
     );
-    expect(agentIdOf({ id: 'x' })).toBe('x');
-    expect(agentIdOf({})).toBe('default');
+    expect(() => agentIdOf({ id: 'x' })).toThrow(/named no agent_id/);
+    expect(() => agentIdOf({})).toThrow(/named no agent_id/);
   });
 
   it('reads the session the start stream names, and refuses a stream naming none', () => {
@@ -149,19 +149,23 @@ describe('the runtime’s answers', () => {
 });
 
 describe('the chat’s protocol on a local runtime', () => {
-  it('speaks the session API’s AG-UI route of the agent, with its ui channel and sessions route, unsigned', () => {
+  it('speaks the agent’s AG-UI route, with its ui channel and its sessions under its ULID, unsigned', () => {
     const protocol = localSessionProtocol(
       'http://127.0.0.1:4321/',
-      'desktop-claude-code'
-    ) as Record<string, unknown>;
+      'desktop-claude-code',
+      '01JQ0000000000000000000AAA'
+    ) as unknown as Record<string, unknown>;
     expect(protocol).toMatchObject({
       type: 'ag-ui',
       endpoint:
-        'http://127.0.0.1:4321/api/v1/apps/agents/desktop-claude-code/ag-ui/',
+        'http://127.0.0.1:4321/api/v1/agents/agents/desktop-claude-code/ag-ui/',
       agentId: 'desktop-claude-code',
       configEndpoint: 'http://127.0.0.1:4321/api/v1/configure',
-      uiSocket: 'ws://127.0.0.1:4321/api/v1/apps/ui',
-      appSessions: 'http://127.0.0.1:4321/api/v1/apps/sessions',
+      uiSocket: 'ws://127.0.0.1:4321/api/v1/agents/ui',
+      uiFiles:
+        'http://127.0.0.1:4321/api/v1/agents/agents/desktop-claude-code/files',
+      agentSessions:
+        'http://127.0.0.1:4321/api/v1/agents/01JQ0000000000000000000AAA/sessions',
     });
     expect(protocol.authToken).toBeUndefined();
   });

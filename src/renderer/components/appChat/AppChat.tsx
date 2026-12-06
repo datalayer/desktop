@@ -7,15 +7,17 @@
  * A deployed application's agent, talked to in Desktop (APPS A-20).
  *
  * The conversation is `@datalayer/agent-runtimes`' `<Chat>` over the
- * runtime's session API — an AG-UI run on
- * `<always-on runtime>/api/v1/apps/agents/<agent>/ag-ui/`, each thread a session
- * (R-02), as the application's hosted page speaks to it. The view never
- * asks for the person's token: the main process lends it to the requests
- * under the runtimes listed, Tool Approvals and Spacer's items.
+ * agent's session API — an AG-UI run on
+ * `<always-on runtime>/api/v1/agents/agents/<agent>/ag-ui/`, each thread a
+ * session of the agent under its ULID (read from the runtime,
+ * `GET /api/v1/runtime-agents`), as the agent's hosted page speaks to it.
+ * The view never asks for the person's token: the main process lends it to
+ * the requests under the runtimes listed, Tool Approvals and the Operator's
+ * agents.
  *
- * Before the chat opens, the application's Appspec is read from its Spacer
- * item, and only the version the deployment runs decides — another one is
- * refused in a sentence. One that takes only a signed user (D-21) is opened
+ * Before the chat opens, the spec of the version the deployment runs is
+ * read from the Operator (`GET /api/runtimes/v1/agents/{uid}/versions/{n}`):
+ * only that version decides. One that takes only a signed user (D-21) is opened
  * with a user token ai-agents signs for the person (asked by the main
  * process, `appChatAPI.userToken`), put in each run's body as
  * `forwardedProps.agent.user_token` (`signedRunFetch`) while the chat is
@@ -44,17 +46,18 @@ import {
   type ChatSessionActions,
 } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
+import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
 import {
-  agUiEndpoint,
+  agentVersionUrl,
   APP_CHAT_WORDS,
   appHostOf,
-  appItemUrl,
   type AppChatHandle,
+  type AppChatServices,
   type AppHost,
+  deploymentProtocol,
   hostContextTool,
   notebookContextRefusal,
   type NotebookContext,
-  revisionRefusal,
   type SignedUser,
   signedRunFetch,
   signedUserFresh,
@@ -67,8 +70,8 @@ import {
 export interface AppChatProps {
   /** The deployment talked to. */
   handle: AppChatHandle;
-  /** The ai-agents and Spacer base URLs. */
-  services: { aiAgentsUrl: string; spacerUrl: string };
+  /** The ai-agents and Runtimes base URLs. */
+  services: AppChatServices;
   /** The person signed in. */
   user: { handle: string } | null;
   /** Reads the notebook last in front; `undefined` when none is open. */
@@ -138,26 +141,37 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     decideApproval,
   } = props;
   const [host, setHost] = useState<AppHost | null>(null);
+  const [agentUid, setAgentUid] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
   const [lines, setLines] = useState<string[]>([]);
 
-  // The Appspec, from the application's Spacer item.
+  // The deployed version's spec, from the Operator; the agent's ULID, from
+  // its runtime.
   useEffect(() => {
     let live = true;
     setHost(null);
+    setAgentUid('');
     setProblem(null);
     setLines([]);
     void (async () => {
       try {
         const response = await fetch(
-          appItemUrl(services.spacerUrl, handle.appUid)
+          agentVersionUrl(services.runtimesUrl, {
+            agentspecUid: handle.agentspecUid,
+            version: handle.version,
+          })
         );
         if (!response.ok) {
-          throw new Error(await refusalOf(response, 'Reading the application'));
+          throw new Error(await refusalOf(response, 'Reading the agent'));
         }
         const read = appHostOf(await response.json());
+        const uid = await readAgentUid({
+          baseUrl: handle.url,
+          agentId: handle.agentId,
+        });
         if (live) {
           setHost(read);
+          setAgentUid(uid);
         }
       } catch (error) {
         if (live) {
@@ -168,11 +182,16 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     return () => {
       live = false;
     };
-  }, [handle.appUid, services.spacerUrl]);
+  }, [
+    handle.agentspecUid,
+    handle.version,
+    handle.url,
+    handle.agentId,
+    services.runtimesUrl,
+  ]);
 
-  // Only the version deployed decides who its user is and what is passed.
-  const revisionRefused = host ? revisionRefusal(handle, host) : '';
-  const signed = Boolean(host && !revisionRefused && takesSignedUser(host));
+  // The version deployed decides who its user is and what is passed.
+  const signed = Boolean(host && takesSignedUser(host));
   const [signedRefused, setSignedRefused] = useState('');
   const [signedReady, setSignedReady] = useState(false);
   const signedUser = useRef<SignedUser | null>(null);
@@ -221,21 +240,30 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     };
   }, [signed, handle, userToken]);
 
-  const refused = revisionRefused || signedRefused;
+  const refused = signedRefused;
   const waiting = signed && !signedReady && !signedRefused;
 
-  // What Desktop passes as the host (D-10): only the version deployed's
-  // terms, never a guess.
+  // What Desktop passes as the host (D-10): the version deployed's terms.
   const notebookLine = host ? notebookContextRefusal(handle, host) : '';
   const frontendTools = useMemo(() => {
-    if (!host || revisionRefusal(handle, host)) {
+    if (!host) {
       return [];
     }
     const tool = hostContextTool(host, readNotebook, user);
     return tool ? [tool] : [];
-  }, [host, handle, readNotebook, user]);
+  }, [host, readNotebook, user]);
+  const protocol = useMemo(
+    () =>
+      agentUid
+        ? deploymentProtocol(
+            { url: handle.url, agentId: handle.agentId },
+            agentUid
+          )
+        : null,
+    [handle.url, handle.agentId, agentUid]
+  );
 
-  if (problem || !host || refused || waiting) {
+  if (problem || !host || !protocol || refused || waiting) {
     return (
       <Box
         sx={{
@@ -286,7 +314,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
         <Chat
           // Another session opened is another conversation.
           key={`${handle.uid} ${openUid ?? ''}`}
-          protocol="ag-ui"
+          protocol={protocol}
           // The session opened from the Sessions page (DK-08), read from
           // the always-on runtime by uid; its menu beside the header (DK-10).
           thread={
@@ -296,8 +324,6 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
           }
           sessionActions={sessionActions}
           baseUrl={handle.url}
-          endpoint={agUiEndpoint(handle)}
-          configEndpoint={`${handle.url}/api/v1/configure`}
           agentId={handle.agentId}
           title={handle.name}
           height="100%"

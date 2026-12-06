@@ -5,8 +5,8 @@
 
 /**
  * The Apps page's pure parts (DESKTOP DK-02): the applications listed
- * with what their deployments say, an application's Build (its Appspec's
- * facts and its YAML, written by agent-runtimes' `writeAppspecYaml`), Try
+ * with what their deployments say, an agent's Build (its spec's facts and
+ * its YAML, written by agent-runtimes' `writeAgentspecYaml`), Try
  * (the always-on deployment the chat opens on, or why there is none), Activity
  * (its sessions from the Sessions page's list, with their lineage) and
  * Deployments (each one's state and the one change offered), with the
@@ -15,8 +15,8 @@
  * @module renderer/pages/appsPage
  */
 
-import { parseAppspec } from '@datalayer/agent-runtimes/lib/apps/apps/appspec';
-import { writeAppspecYaml } from '@datalayer/agent-runtimes/lib/apps/apps/yaml';
+import { parseAgentspec } from '@datalayer/agent-runtimes/lib/agents/agents/agentspec';
+import { writeAgentspecYaml } from '@datalayer/agent-runtimes/lib/agents/agents/yaml';
 import {
   sessionAgentSaid,
   sessionLineageSaid,
@@ -44,7 +44,7 @@ export const APPS_WORDS = {
   newOnWeb: 'New application on datalayer.ai',
   pickOne: 'Pick an application on the left.',
   pickOneSaid:
-    'Build shows its Appspec, Try talks to it, Activity lists its sessions, Deployments pauses and resumes it.',
+    'Build shows its spec, Try talks to it, Activity lists its sessions, Deployments pauses and resumes it.',
   openOnWeb: 'Open on datalayer.ai',
   sections: {
     build: 'Build',
@@ -55,7 +55,7 @@ export const APPS_WORDS = {
   readingApp: 'Reading the application…',
   buildReadOnly:
     'Read here; edit, validate and ship it on datalayer.ai, where the editors of Apps are.',
-  yamlTitle: 'Its Appspec',
+  yamlTitle: 'Its spec',
   noSession: 'No session of this application yet.',
   openSession: 'Open in Sessions',
   noDeployment: 'This application is not deployed: ship it on datalayer.ai.',
@@ -112,7 +112,7 @@ export function deploymentsOf(
   deployments: readonly AppDeployment[],
   appUid: string
 ): AppDeployment[] {
-  return deployments.filter(one => one.appUid === appUid);
+  return deployments.filter(one => one.agentspecUid === appUid);
 }
 
 /**
@@ -161,17 +161,17 @@ export function buildViewOf(document: AppDocument): BuildView {
   if (!document.spec) {
     return { kind: 'none', sentence: document.problem };
   }
-  const { app, problems } = parseAppspec(document.spec);
+  const { app, problems } = parseAgentspec(document.spec);
   const facts: BuildFact[] = [
     { label: 'Name', value: app.name || document.name },
     { label: 'Kind', value: app.kind },
     { label: 'Description', value: app.description },
-    { label: 'Agent', value: app.team ? `team ${app.team}` : app.agent },
+    { label: 'Extends', value: app.extends },
     { label: 'Model', value: app.model },
     { label: 'Skills', value: listed(app.skills) },
     {
       label: 'Connections',
-      value: listed(app.connections.map(connection => connection.server)),
+      value: listed(app.mcpServers.map(connection => connection.server)),
     },
     {
       label: 'Rules',
@@ -184,7 +184,7 @@ export function buildViewOf(document: AppDocument): BuildView {
       value: document.revision > 0 ? String(document.revision) : '',
     },
   ].filter(fact => fact.value);
-  return { kind: 'spec', facts, yaml: writeAppspecYaml(app), problems };
+  return { kind: 'spec', facts, yaml: writeAgentspecYaml(app), problems };
 }
 
 /** What Try opens: the always-on deployment's chat, or why not. */
@@ -208,7 +208,7 @@ export function tryDecisionOf(
 ): TryDecision {
   const talk = choices.find(
     (choice): choice is Extract<AppChatChoice, { kind: 'talk' }> =>
-      choice.kind === 'talk' && choice.handle.appUid === appUid
+      choice.kind === 'talk' && choice.handle.agentspecUid === appUid
   );
   if (talk) {
     return { kind: 'talk', handle: talk.handle };

@@ -28,9 +28,9 @@ import { registerReactor } from '@datalayer/reactor/react';
 import {
   AgentSessionAction,
   type SessionActionContribution,
-} from '@datalayer/agent-runtimes/lib/apps/core';
-import { CHAT_SESSION_ACTIONS } from '@datalayer/agent-runtimes/lib/apps/plugins/chat/sessionActions';
-import { ShieldDisplaysPlugin } from '@datalayer/agent-runtimes/lib/apps/plugins/shield-displays';
+} from '@datalayer/agent-runtimes/lib/agents/core';
+import { CHAT_SESSION_ACTIONS } from '@datalayer/agent-runtimes/lib/agents/plugins/chat/sessionActions';
+import { ShieldDisplaysPlugin } from '@datalayer/agent-runtimes/lib/agents/plugins/shield-displays';
 
 /** The plugin carrying the session entries. */
 export const DESKTOP_SESSIONS_PLUGIN_NAME =
@@ -52,7 +52,7 @@ export function desktopSessionsPlugin(
     name: DESKTOP_SESSIONS_PLUGIN_NAME,
     displayName: 'Sessions in Datalayer Desktop',
     description:
-      'What a session’s menu offers: resume, switch agent, clone, export, import; rename, archive, end; the folder revealed, Apps opened.',
+      'What a session’s menu offers: resume, switch agent, clone, export, import; rename, end; the folder revealed, Apps opened.',
     octicon: 'comment-discussion',
     emoji: '\u{1F4AC}',
     contributes: entries.map(entry =>

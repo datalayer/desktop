@@ -6,7 +6,7 @@
 /**
  * A stub IAM and landing for the suite (DESKTOP DK-15, DK-03): one HTTP
  * server on loopback that answers what sign-in asks of IAM and what the
- * Apps tab reads of Spacer and ai-agents, so no test needs a Datalayer
+ * Apps tab reads of Runtimes and ai-agents, so no test needs a Datalayer
  * account. The app is pointed at it with `DATALAYER_IAM_URL` and
  * `DATALAYER_LANDING_URL`.
  *
@@ -19,13 +19,13 @@
  * - `GET /stub/provider?state=`: the provider's page, which sends the
  *   browser on to the callback as IAM does — `window.location.replace(
  *   '<callback>?_xsrf=<nonce>&user=…&token=…')`;
- * - Apps' routes, for a launch that points `DATALAYER_SPACER_URL`
- *   and `DATALAYER_AI_AGENTS_URL` here: Spacer's applications
- *   (`/api/spacer/v1/spaces/items/types/app`, one application `app-1`) and
- *   its item (`/api/spacer/v1/lexicals/app-1`, with its Appspec);
- *   ai-agents' deployments (`/api/ai-agents/v1/apps/deployments`, one live,
- *   not always on) and their change (`PATCH …/{uid}`, recorded in
- *   `stateChanges`), its sessions (one of `app-1`, cloned) and its pending
+ * - Apps' routes, for a launch that points `DATALAYER_RUNTIMES_URL`
+ *   and `DATALAYER_AI_AGENTS_URL` here: the Operator's agents
+ *   (`/api/runtimes/v1/agents`, one agent `app-1`) and its draft definition
+ *   (`/api/runtimes/v1/agents/app-1/definition`, with its `agent/v1` spec);
+ *   ai-agents' deployments (`/api/ai-agents/v1/agents/deployments`, one
+ *   live, not always on) and their change (`PATCH …/{uid}`, recorded in
+ *   `stateChanges`), its sessions (one of `app-1`, forked) and its pending
  *   Tool Approvals (none).
  *
  * @module tests/mocks/iam
@@ -48,7 +48,7 @@ export interface StubIam {
     firstName: string;
     lastName: string;
   };
-  /** The deployment changes asked (`PATCH /apps/deployments/{uid}`), in order. */
+  /** The deployment changes asked (`PATCH /agents/deployments/{uid}`), in order. */
   stateChanges: Array<{ uid: string; version: number; state: string }>;
   /** The authorization URLs asked for, with their callback URIs. */
   authzAsked: Array<{ provider: string; callbackUri: string; nonce: string }>;
@@ -102,8 +102,8 @@ export async function startStubIam(
   const stateChanges: StubIam['stateChanges'] = [];
   const deployment = {
     uid: 'dep-1',
-    app_uid: 'app-1',
-    app_name: 'Desk',
+    agent_uid: 'app-1',
+    agentspec_name: 'Desk',
     version: 3,
     state: 'live',
     target: 'hosted',
@@ -200,51 +200,46 @@ export async function startStubIam(
           `<script>window.location.replace(${JSON.stringify(target)});</script></body></html>`
       );
     }
-    if (path.startsWith('/api/spacer/') || path.startsWith('/api/ai-agents/')) {
+    if (
+      path.startsWith('/api/runtimes/v1/agents') ||
+      path.startsWith('/api/ai-agents/')
+    ) {
       if (bearer !== token) {
         return json(401, { detail: 'The token is not one IAM issued.' });
       }
     }
-    if (path === '/api/spacer/v1/spaces/items/types/app') {
+    if (path === '/api/runtimes/v1/agents') {
       return json(200, {
-        success: true,
-        items: [
+        agents: [
           {
             uid: 'app-1',
-            type_s: 'app',
-            name_t: 'Desk',
-            description_t: 'Answers the books.',
-            last_update_ts_dt: '2026-10-20T10:00:00Z',
+            name: 'Desk',
+            description: 'Answers the books.',
+            since: Date.parse('2026-10-20T10:00:00Z') / 1000,
+            created_at: '2026-10-01T10:00:00Z',
           },
         ],
       });
     }
-    if (path === '/api/spacer/v1/lexicals/app-1') {
+    if (path === '/api/runtimes/v1/agents/app-1/definition') {
       return json(200, {
-        success: true,
-        document: {
-          uid: 'app-1',
-          type_s: 'app',
-          name_t: 'Desk',
-          model_s: JSON.stringify({
-            format: 'agent.app.item/v1',
-            spec: {
-              schema: 'agent.app/v1',
-              name: 'Desk',
-              kind: 'chat',
-              description: 'Answers the books.',
-              agent: 'accountant',
-            },
-            state: { revision: 3 },
-          }),
+        definition: {
+          spec: {
+            schema: 'agent/v1',
+            name: 'Desk',
+            kind: 'chat',
+            description: 'Answers the books.',
+            extends: 'accountant',
+          },
+          state: { revision: 3 },
         },
       });
     }
-    if (path === '/api/ai-agents/v1/apps/deployments' && method === 'GET') {
+    if (path === '/api/ai-agents/v1/agents/deployments' && method === 'GET') {
       return json(200, { deployments: [deployment] });
     }
     if (
-      path === `/api/ai-agents/v1/apps/deployments/${deployment.uid}` &&
+      path === `/api/ai-agents/v1/agents/deployments/${deployment.uid}` &&
       method === 'PATCH'
     ) {
       let body = '';
@@ -265,14 +260,15 @@ export async function startStubIam(
       });
       return;
     }
-    if (path === '/api/ai-agents/v1/apps/sessions') {
+    if (path === '/api/ai-agents/v1/agents/sessions') {
       return json(200, {
         sessions: [
           {
             uid: 'ses-2',
             state: 'paused',
             title: 'Close the books',
-            app_uid: 'app-1',
+            agent_uid: '01JQ0000000000000000000DDD',
+            agentspec_uid: 'app-1',
             agent: 'accountant',
             version: 3,
             started_at: '2026-10-20T11:00:00Z',

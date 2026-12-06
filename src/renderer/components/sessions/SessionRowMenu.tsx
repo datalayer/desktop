@@ -24,7 +24,7 @@ import {
   AgentSessionAction,
   type SessionActionContext,
   sessionActionsFor,
-} from '@datalayer/agent-runtimes/lib/apps/core';
+} from '@datalayer/agent-runtimes/lib/agents/core';
 import type { SessionEntry } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 
 /** Props for {@link SessionRowMenu}. */

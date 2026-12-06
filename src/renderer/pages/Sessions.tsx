@@ -54,8 +54,9 @@ import { useContributions } from '@datalayer/reactor/react';
 import {
   AgentSessionAction,
   type SessionActionContext,
-} from '@datalayer/agent-runtimes/lib/apps/core';
-import { SessionChooseDialog } from '@datalayer/agent-runtimes/lib/apps/plugins/chat/SessionChooseDialog';
+} from '@datalayer/agent-runtimes/lib/agents/core';
+import { SessionChooseDialog } from '@datalayer/agent-runtimes/lib/agents/plugins/chat/SessionChooseDialog';
+import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
 import type { ChatSessionActions } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import {
   entryDescription,
@@ -66,9 +67,10 @@ import {
   type SessionFilter,
   type SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
-import { appSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
+import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import {
   type AppChatChoice,
+  type AppChatServices,
   cellReadOf,
   notebookContextOf,
   type NotebookContext,
@@ -178,10 +180,7 @@ const Sessions: React.FC<SessionsProps> = ({
   const [shown, setShown] = useState(PAGE_SIZE);
   const [running, setRunning] = useState<LocalRuntimeInfo[]>([]);
   const [deployments, setDeployments] = useState<AppChatChoice[] | null>(null);
-  const [services, setServices] = useState<{
-    aiAgentsUrl: string;
-    spacerUrl: string;
-  } | null>(null);
+  const [services, setServices] = useState<AppChatServices | null>(null);
   const [deploymentsProblem, setDeploymentsProblem] = useState('');
   const [pending, setPending] = useState<PendingApproval[]>([]);
   const [target, setTarget] = useState<ChatTarget | null>(null);
@@ -391,7 +390,37 @@ const Sessions: React.FC<SessionsProps> = ({
     [download, choose, pickFile, refresh]
   );
 
-  // A row's context: the runtime that answers for it, or none.
+  // The context of one agent's sessions on the runtime that answers for them.
+  const contextAt = useCallback(
+    (baseUrl: string, agentUid: string): SessionActionContext => ({
+      client: agentSessionsClient({
+        baseUrl,
+        agentUid,
+        getAccessToken: () => undefined,
+        fetch: (input, init) => fetch(input, init),
+      }),
+      say: sentence => {
+        setSaid(sentence);
+        void refresh();
+      },
+      openThread: uid => {
+        void refresh().then(() => {
+          const opened = entryOf.get(uid);
+          if (opened) {
+            void openEntry(opened);
+          } else if (target) {
+            setTarget({ ...target, uid });
+          }
+        });
+      },
+      download,
+      choose,
+      pickFile,
+    }),
+    [refresh, entryOf, openEntry, target, download, choose, pickFile]
+  );
+
+  // A row's context: the runtime that answers for its agent, or none.
   const contextFor = useCallback(
     (entry: SessionEntry): SessionActionContext | null => {
       const baseUrl =
@@ -399,48 +428,15 @@ const Sessions: React.FC<SessionsProps> = ({
           ? entry.place.url
           : (deployments ?? []).flatMap(choice =>
               choice.kind === 'talk' &&
-              choice.handle.appUid === entry.row.appUid
+              choice.handle.agentspecUid === entry.row.agentspecUid
                 ? [choice.handle.url]
                 : []
             )[0];
-      if (!baseUrl) {
-        return null;
-      }
-      return {
-        client: appSessionsClient({
-          baseUrl,
-          getAccessToken: () => undefined,
-          fetch: (input, init) => fetch(input, init),
-        }),
-        say: sentence => {
-          setSaid(sentence);
-          void refresh();
-        },
-        openThread: uid => {
-          void refresh().then(() => {
-            const opened = entryOf.get(uid);
-            if (opened) {
-              void openEntry(opened);
-            } else if (target) {
-              setTarget({ ...target, uid });
-            }
-          });
-        },
-        download,
-        choose,
-        pickFile,
-      };
+      return baseUrl && entry.row.agentUid
+        ? contextAt(baseUrl, entry.row.agentUid)
+        : null;
     },
-    [
-      deployments,
-      refresh,
-      entryOf,
-      openEntry,
-      target,
-      download,
-      choose,
-      pickFile,
-    ]
+    [deployments, contextAt]
   );
 
   // The chat in front: its approvals, its decisions through the main process.
@@ -489,28 +485,30 @@ const Sessions: React.FC<SessionsProps> = ({
         return;
       }
       const entry = entries.find(item => item.value.id === id)?.value;
-      const context = contextFor({
-        row: {
-          uid: target.uid,
-          appUid: target.kind === 'datalayer' ? target.handle.appUid : '',
-        } as SessionEntry['row'],
-        application: { key: '', name: '' },
-        workspace: '',
-        place: target.place,
-        elsewhere: false,
-      });
-      if (!entry || !context) {
+      if (!entry || !target.uid) {
         setSaid(SESSIONS_WORDS.pickASession);
         return;
       }
       try {
+        // The agent's ULID on its runtime: the local row's, else the
+        // deployment's runtime asked for it.
+        const context =
+          target.kind === 'local'
+            ? contextAt(target.place.url, target.agentUid)
+            : contextAt(
+                target.handle.url,
+                await readAgentUid({
+                  baseUrl: target.handle.url,
+                  agentId: target.handle.agentId,
+                })
+              );
         const facts = await context.client.described(target.uid);
         await entry.run(facts, context);
       } catch (error) {
         setSaid(message(error));
       }
     },
-    [target, entries, contextFor]
+    [target, entries, contextAt]
   );
   const targetRef = useRef(target);
   targetRef.current = target;

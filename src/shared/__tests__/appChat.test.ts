@@ -4,9 +4,9 @@
  */
 
 /**
- * A deployed application's agent in Desktop (APPS A-20): the picker's
- * choices from ai-agents' deployments, the session API's address, the
- * Appspec's host terms (D-10, D-21), `host_context`, the transcript's lines
+ * A deployed agent in Desktop (APPS A-20): the picker's choices from
+ * ai-agents' deployments, the session API's address, the deployed version's
+ * host terms (D-10, D-21), `host_context`, the transcript's lines
  * (A-06), the approvals (R-05) and what the main process lends the person's
  * token to — as the VS Code extension's (A-18) and Jupyter AI Agents' (A-19)
  * suites hold them.
@@ -14,13 +14,14 @@
 
 import { describe, expect, it, vi } from 'vitest';
 import {
+  agentVersionUrl,
   agUiEndpoint,
   appHostOf,
-  appItemUrl,
   behaviourOf,
   cellReadOf,
   decideApprovalUrl,
   deploymentChoicesOf,
+  deploymentProtocol,
   deploymentsUrl,
   NOTEBOOK_TEXT_LIMIT,
   notebookContextOf,
@@ -35,7 +36,6 @@ import {
   isRunOf,
   noneTalkableSentence,
   pickedHandleOf,
-  revisionRefusal,
   signedRunFetch,
   signedUserFresh,
   signedUserOf,
@@ -52,8 +52,8 @@ import {
 
 const running = {
   uid: 'd1',
-  app_uid: 'app-1',
-  app_name: 'Support Desk',
+  agent_uid: 'app-1',
+  agentspec_name: 'Support Desk',
   version: 3,
   target: 'hosted',
   slug: 'support-desk',
@@ -66,15 +66,11 @@ const running = {
   },
 };
 
-/** An application's Spacer item as Spacer answers it. */
-const item = (spec: Record<string, unknown>, revision = 3) => ({
-  document: {
-    name_t: 'Support Desk',
-    model_s: JSON.stringify({
-      format: 'agent.app.item/v1',
-      spec: { schema: 'agent.app/v1', name: 'Support Desk', ...spec },
-      state: { revision },
-    }),
+/** A version of an agent's definition, as the Operator answers it. */
+const item = (spec: Record<string, unknown>) => ({
+  definition: {
+    spec: { schema: 'agent/v1', name: 'Support Desk', ...spec },
+    state: { revision: 3 },
   },
 });
 
@@ -85,7 +81,7 @@ describe("the picker's choices", () => {
       kind: 'talk',
       handle: {
         uid: 'd1',
-        appUid: 'app-1',
+        agentspecUid: 'app-1',
         name: 'Support Desk',
         version: 3,
         target: 'hosted',
@@ -104,7 +100,10 @@ describe("the picker's choices", () => {
         {
           ...running,
           uid: 'down',
-          always_on_record: { state: 'waiting', why: 'Its computer could not be started.' },
+          always_on_record: {
+            state: 'waiting',
+            why: 'Its computer could not be started.',
+          },
         },
         running,
         { nothing: true },
@@ -131,16 +130,36 @@ describe("the picker's choices", () => {
 });
 
 describe('the addresses', () => {
-  it("asks ai-agents, Spacer and the runtime's session API", () => {
+  it("asks ai-agents, the Operator and the agent's session API", () => {
     expect(deploymentsUrl('https://run1.datalayer.run/')).toBe(
-      'https://run1.datalayer.run/api/ai-agents/v1/apps/deployments'
+      'https://run1.datalayer.run/api/ai-agents/v1/agents/deployments'
     );
-    expect(appItemUrl('https://core1.datalayer.run', 'app 1')).toBe(
-      'https://core1.datalayer.run/api/spacer/v1/lexicals/app%201'
+    expect(
+      agentVersionUrl('https://run1.datalayer.run/', {
+        agentspecUid: 'app 1',
+        version: 3,
+      })
+    ).toBe(
+      'https://run1.datalayer.run/api/runtimes/v1/agents/app%201/versions/3'
     );
     expect(
       agUiEndpoint({ url: 'https://run1/agent-runtimes/p/', agentId: 'a/b' })
-    ).toBe('https://run1/agent-runtimes/p/api/v1/apps/agents/a%2Fb/ag-ui/');
+    ).toBe('https://run1/agent-runtimes/p/api/v1/agents/agents/a%2Fb/ag-ui/');
+    expect(
+      deploymentProtocol(
+        { url: 'https://run1/agent-runtimes/p/', agentId: 'a' },
+        '01JAGENT0000000000000000AA'
+      )
+    ).toEqual({
+      type: 'ag-ui',
+      endpoint: 'https://run1/agent-runtimes/p/api/v1/agents/agents/a/ag-ui/',
+      agentId: 'a',
+      configEndpoint: 'https://run1/agent-runtimes/p/api/v1/configure',
+      enableConfigQuery: true,
+      agentSessions:
+        'https://run1/agent-runtimes/p/api/v1/agents/01JAGENT0000000000000000AA/sessions',
+      ownRoutesOnly: true,
+    });
     expect(pendingApprovalsUrl('https://run1', 'agent-1')).toBe(
       'https://run1/api/ai-agents/v1/tool-approvals?agent_id=agent-1&status=pending'
     );
@@ -153,7 +172,7 @@ describe('the addresses', () => {
   });
 });
 
-describe("the Appspec's host terms", () => {
+describe("the deployed version's host terms", () => {
   it('reads what the host passes, who its user is, its rules and connections', () => {
     const host = appHostOf(
       item({
@@ -166,12 +185,11 @@ describe("the Appspec's host terms", () => {
           },
         },
         rules: [{ action: 'Read', applies_to: ['read'], behaviour: 'do_it' }],
-        connections: [{ server: 'odoo-accounting', tools: ['aged_balance'] }],
+        mcp_servers: [{ server: 'odoo-accounting', only: ['aged_balance'] }],
       })
     );
     expect(host).toEqual({
       name: 'Support Desk',
-      revision: 3,
       context: ['page', 'user'],
       user: 'claimed',
       functions: ['open_ticket'],
@@ -180,28 +198,21 @@ describe("the Appspec's host terms", () => {
     });
   });
 
-  it('refuses an item that holds no Appspec', () => {
-    expect(() => appHostOf({ document: { model_s: '{}' } })).toThrow(
-      'The application holds no Appspec that can be read: open it in Apps and save it.'
+  it('refuses a definition that holds no agent/v1 spec', () => {
+    expect(() =>
+      appHostOf({ definition: { spec: { schema: 'agent.app/v1' } } })
+    ).toThrow(
+      'The deployed version holds no agent/v1 spec that can be read: open the agent in the Studio and deploy it again.'
     );
     expect(() => appHostOf({})).toThrow();
   });
 
-  it('decides on the version deployed only, and signs a signed user (D-21)', () => {
+  it('signs a signed user (D-21)', () => {
     const signed = appHostOf(
       item({ deployment: { embedded: { host: { user: 'signed' } } } })
     );
-    const handle = { name: 'Support Desk', version: 3 };
-    expect(revisionRefusal(handle, signed)).toBe('');
     expect(takesSignedUser(signed)).toBe(true);
     expect(takesSignedUser(appHostOf(item({})))).toBe(false);
-    // Another version's Appspec decides nothing: closed, never guessed.
-    const later = appHostOf(
-      item({ deployment: { embedded: { host: { user: 'claimed' } } } }, 4)
-    );
-    expect(revisionRefusal(handle, later)).toBe(
-      'Support Desk runs version 3, and its Appspec read is version 4: what the version it runs says of its host and its user is not known, so it is not opened here. Deploy the version you are at to talk to it here.'
-    );
     expect(
       userTokenRefusal(
         'Support Desk',
@@ -213,20 +224,13 @@ describe("the Appspec's host terms", () => {
   });
 
   it('reads the notebook only when the deployed version names the page', () => {
-    const handle = { name: 'Support Desk', version: 3 };
+    const handle = { name: 'Support Desk' };
     const page = item({
       deployment: { embedded: { host: { context: ['page'] } } },
     });
     expect(notebookContextRefusal(handle, appHostOf(page))).toBe('');
     expect(notebookContextRefusal(handle, appHostOf(item({})))).toBe(
       'Support Desk does not let its host pass the page (deployment.embedded.host.context), so your notebook is not read.'
-    );
-    const later = item(
-      { deployment: { embedded: { host: { context: ['page'] } } } },
-      4
-    );
-    expect(notebookContextRefusal(handle, appHostOf(later))).toBe(
-      'Support Desk runs version 3, and its Appspec read is version 4: what the deployed version lets its host pass is not known, so your notebook is not read.'
     );
   });
 });
@@ -332,7 +336,7 @@ describe('host_context (D-10)', () => {
     expect(read).not.toHaveBeenCalled();
   });
 
-  it('is not given when the Appspec names nothing passed', () => {
+  it('is not given when the spec names nothing passed', () => {
     expect(
       hostContextTool(appHostOf(item({})), async () => undefined, null)
     ).toBeUndefined();
@@ -460,16 +464,16 @@ describe("what the main process lends the person's token to", () => {
     [{ url: 'https://run1.datalayer.run/agent-runtimes/pool/pod-1' }],
     {
       aiAgentsUrl: 'https://run1.datalayer.run',
-      spacerUrl: 'https://core1.datalayer.run/',
+      runtimesUrl: 'https://run1.datalayer.run/',
     }
   );
 
-  it("signs the always-on runtime, Tool Approvals and Spacer's items", () => {
+  it("signs the always-on runtime, Tool Approvals and the Operator's agents", () => {
     for (const url of [
-      'https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/apps/agents/a/ag-ui/',
+      'https://run1.datalayer.run/agent-runtimes/pool/pod-1/api/v1/agents/agents/a/ag-ui/',
       'https://run1.datalayer.run/api/ai-agents/v1/tool-approvals?agent_id=a&status=pending',
       'https://run1.datalayer.run/api/ai-agents/v1/tool-approvals/x/approve',
-      'https://core1.datalayer.run/api/spacer/v1/lexicals/app-1',
+      'https://run1.datalayer.run/api/runtimes/v1/agents/app-1/versions/3',
     ]) {
       expect(signsRequest(url, prefixes)).toBe(true);
     }
@@ -477,9 +481,9 @@ describe("what the main process lends the person's token to", () => {
 
   it('signs nothing else', () => {
     for (const url of [
-      'https://run1.datalayer.run/agent-runtimes/pool/pod-2/api/v1/apps/agents/a/ag-ui/',
+      'https://run1.datalayer.run/agent-runtimes/pool/pod-2/api/v1/agents/agents/a/ag-ui/',
       'https://run1.datalayer.run/agent-runtimes/pool/pod-1/../pod-2/api',
-      'https://run1.datalayer.run/api/ai-agents/v1/apps/deployments',
+      'https://run1.datalayer.run/api/ai-agents/v1/agents/deployments',
       'https://run1.datalayer.run.evil.example/agent-runtimes/pool/pod-1/x',
       'http://run1.datalayer.run/agent-runtimes/pool/pod-1/x',
       'https://user:pw@run1.datalayer.run/agent-runtimes/pool/pod-1/x',
@@ -628,7 +632,7 @@ describe('the review of 2026-10-07: live only, the version said, a signed user s
       [{ url: 'https://RUN1.DATALAYER.RUN:443/agent-runtimes/pool/pod-1' }],
       {
         aiAgentsUrl: 'https://run1.datalayer.run:443',
-        spacerUrl: 'https://Core1.Datalayer.Run',
+        runtimesUrl: 'https://Run1.Datalayer.Run',
       }
     );
     expect(
@@ -645,7 +649,7 @@ describe('the review of 2026-10-07: live only, the version said, a signed user s
     ).toBe(true);
     expect(
       signsRequest(
-        'https://core1.datalayer.run/api/spacer/v1/lexicals/app-1',
+        'https://run1.datalayer.run/api/runtimes/v1/agents/app-1/versions/3',
         prefixes
       )
     ).toBe(true);
@@ -659,7 +663,7 @@ describe('the review of 2026-10-07: live only, the version said, a signed user s
 
   it('asks ai-agents to sign the person, with their own token', async () => {
     expect(userTokenUrl('https://run1.datalayer.run/', 'd 1')).toBe(
-      'https://run1.datalayer.run/api/ai-agents/v1/apps/deployments/d%201/user-token'
+      'https://run1.datalayer.run/api/ai-agents/v1/agents/deployments/d%201/user-token'
     );
     const asked: Array<[string, RequestInit]> = [];
     const answer =
@@ -676,7 +680,7 @@ describe('the review of 2026-10-07: live only, the version said, a signed user s
     );
     expect(signed).toEqual({ token: 'u.t.k', exp: 2000 });
     expect(asked[0][0]).toBe(
-      'https://run1.datalayer.run/api/ai-agents/v1/apps/deployments/d1/user-token'
+      'https://run1.datalayer.run/api/ai-agents/v1/agents/deployments/d1/user-token'
     );
     expect(asked[0][1]).toMatchObject({
       method: 'POST',

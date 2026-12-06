@@ -70,7 +70,7 @@ export interface LaunchOptions {
    */
   rememberedFolders?: string[];
   /**
-   * Spacer and ai-agents on the stub IAM too (`DATALAYER_SPACER_URL`,
+   * Runtimes and ai-agents on the stub IAM too (`DATALAYER_RUNTIMES_URL`,
    * `DATALAYER_AI_AGENTS_URL`): Apps' journeys read them there.
    */
   appsServices?: boolean;
@@ -110,7 +110,7 @@ export async function launchApp(
       DATALAYER_IAM_URL: iam.url,
       DATALAYER_LANDING_URL: iam.url,
       ...(options.appsServices
-        ? { DATALAYER_SPACER_URL: iam.url, DATALAYER_AI_AGENTS_URL: iam.url }
+        ? { DATALAYER_RUNTIMES_URL: iam.url, DATALAYER_AI_AGENTS_URL: iam.url }
         : {}),
       DATALAYER_DESKTOP_USER_DATA: userData,
       AGENT_RUNTIMES_WORKSPACE_ROOT: options.workspace || '',

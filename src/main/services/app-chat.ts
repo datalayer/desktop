@@ -7,11 +7,11 @@
  * A deployed application's agent, the main process's side (APPS A-20).
  *
  * The main process lists the person's deployments at ai-agents
- * (`GET /api/ai-agents/v1/apps/deployments`, on the runtimes plane) with the
- * token it holds, and answers the renderer each one talked to or said why
- * not (`deploymentChoicesOf`). Those deployments' always-on runtimes,
- * ai-agents' Tool Approvals and Spacer's items become the prefixes it
- * signs: the session's `webRequest` lends the person's token to the
+ * (`GET /api/ai-agents/v1/agents/deployments`, on the runtimes plane) with
+ * the token it holds, and answers the renderer each one talked to or said
+ * why not (`deploymentChoicesOf`). Those deployments' always-on runtimes,
+ * ai-agents' Tool Approvals and the Operator's agents (Runtimes) become the
+ * prefixes it signs: the session's `webRequest` lends the person's token to the
  * renderer's requests under them (`lentHeaders`), and to nothing else — the
  * view of an application never asks for it, as VS Code's network bridge
  * lends it to its webview (A-18).
@@ -39,6 +39,7 @@ import { DEFAULT_PLANE_URLS } from '@datalayer/core/lib/config/planes';
 import {
   type AppChatChoice,
   type AppChatDeployments,
+  type AppChatServices,
   deploymentChoicesOf,
   deploymentsUrl,
   fetchUserToken,
@@ -59,18 +60,19 @@ let signedPrefixes: string[] = [];
 let lending = false;
 
 /**
- * The ai-agents and Spacer base URLs, from the client's configuration:
+ * The ai-agents and Runtimes base URLs, from the client's configuration:
  * ai-agents is core's `aiAgentsUrl` (on the runtimes plane unless set
- * otherwise with `DATALAYER_AI_AGENTS_URL`), never the runtimes' URL.
+ * otherwise with `DATALAYER_AI_AGENTS_URL`); Runtimes, where the Operator's
+ * agents are read, is the client's `runtimesUrl`.
  *
  * @returns The two base URLs.
  */
-export function servicesOf(): { aiAgentsUrl: string; spacerUrl: string } {
+export function servicesOf(): AppChatServices {
   const config = sdkBridge.getConfig();
   return {
     aiAgentsUrl:
       process.env.DATALAYER_AI_AGENTS_URL || DEFAULT_PLANE_URLS.aiAgentsUrl,
-    spacerUrl: config.spacerUrl || DEFAULT_PLANE_URLS.spacerUrl,
+    runtimesUrl: config.runtimesUrl || DEFAULT_PLANE_URLS.runtimesUrl,
   };
 }
 
@@ -113,8 +115,8 @@ export function appChatConnectSources(): string[] {
   const services = servicesOf();
   const configured = [
     config.iamUrl,
-    config.runtimesUrl,
-    services.spacerUrl,
+    services.runtimesUrl,
+    config.spacerUrl,
     services.aiAgentsUrl,
   ]
     .map(httpsOrigin)

@@ -36,7 +36,7 @@ vi.mock('electron-log/main', () => ({
 vi.mock('@datalayer/core/lib/config/planes', () => ({
   DEFAULT_PLANE_URLS: {
     aiAgentsUrl: 'https://run1.datalayer.run',
-    spacerUrl: 'https://core1.datalayer.run',
+    runtimesUrl: 'https://run1.datalayer.run',
   },
 }));
 
@@ -70,7 +70,7 @@ describe('the deployments listed', () => {
         deployments: [
           {
             uid: 'dep-1',
-            app_name: 'Support Desk',
+            agentspec_name: 'Support Desk',
             state: 'live',
             version: 2,
             always_on: false,
@@ -94,8 +94,8 @@ describe('the deployments listed', () => {
 
     const listed = await chat.listAppChatDeployments();
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(String(fetchMock.mock.calls[0][0])).toContain(
-      'https://run1.datalayer.run/'
+    expect(String(fetchMock.mock.calls[0][0])).toBe(
+      'https://run1.datalayer.run/api/ai-agents/v1/agents/deployments'
     );
     expect(listed.deployments).toEqual([
       {

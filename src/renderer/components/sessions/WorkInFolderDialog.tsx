@@ -7,10 +7,11 @@
  * Work in a folder (DESKTOP DK-07), the dialog: a folder picked, the
  * folder's runtime started by the main process (`local-runtime:start`),
  * a harness picked from the runtime's catalogue with the machine checked
- * for it (DK-06), an application picked, then the application configured
- * on the folder's runtime (`POST /api/v1/apps/configure`) and a session
- * opened on it (`POST /api/v1/apps/sessions`, agent-runtimes'
- * `appSessionsClient`) — the harness started in it over ACP behind the
+ * for it (DK-06), an agent picked, then the agent configured on the
+ * folder's runtime (`POST /api/v1/agents/configure`), its ULID read
+ * (`GET /api/v1/runtime-agents`) and a session of it opened
+ * (`POST /api/v1/agents/{agent_uid}/sessions`, agent-runtimes'
+ * `agentSessionsClient`) — the harness started in it over ACP behind the
  * Shield, the folder's own instructions file kept and said by the runtime
  * in the session's first line (VS-23, 1.5.70). A refusal of the runtime
  * is shown as it said it.
@@ -22,7 +23,8 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Dialog, Flash, Text } from '@primer/react';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import { type AgUiEvent } from '@datalayer/agent-runtimes/lib/portable/agui';
-import { appSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
+import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
+import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
 import type {
   HarnessCheckResult,
   LocalRuntimeInfo,
@@ -38,6 +40,7 @@ import HarnessPicker from './HarnessPicker';
 import {
   agentIdOf,
   appChoices,
+  CONFIGURE_PATH,
   configureBody,
   runtimeRefusal,
   sessionUidOfEvents,
@@ -150,7 +153,7 @@ export function WorkInFolderDialog(
     setProblem('');
     setBusy(WORK_IN_FOLDER_WORDS.configuring);
     try {
-      const configured = await fetch(`${runtime.url}/api/v1/apps/configure`, {
+      const configured = await fetch(`${runtime.url}${CONFIGURE_PATH}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -169,14 +172,19 @@ export function WorkInFolderDialog(
       }
       const agent = agentIdOf(await configured.json());
       setBusy(WORK_IN_FOLDER_WORDS.opening);
-      const client = appSessionsClient({
+      const agentUid = await readAgentUid({
         baseUrl: runtime.url,
+        agentId: agent,
+      });
+      const client = agentSessionsClient({
+        baseUrl: runtime.url,
+        agentUid,
         getAccessToken: () => undefined,
         fetch: (input, init) => fetch(input, init),
       });
       const events: AgUiEvent[] = [];
       await client.start(
-        { agent, opener: '' },
+        { opener: '' },
         { onEvent: event => events.push(event) }
       );
       const uid = sessionUidOfEvents(events);
@@ -187,6 +195,7 @@ export function WorkInFolderDialog(
           kind: 'local',
           uid,
           agent,
+          agentUid,
           place: localPlaceOf(runtime),
           title: name,
           state: 'open',

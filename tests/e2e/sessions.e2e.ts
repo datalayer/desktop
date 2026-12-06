@@ -213,7 +213,7 @@ test('the session in front is exported to a file, imported back and reopened fro
   const url = await runtimeUrl(launched);
   const file = join(
     mkdtempSync(join(tmpdir(), 'desktop-e2e-export-')),
-    'exported.session.jsonl'
+    'exported.conversation.json'
   );
   // The OS dialogs answer with the file: the save dialog, then the open one.
   await launched.app.evaluate(({ dialog }, path) => {
@@ -229,13 +229,11 @@ test('the session in front is exported to a file, imported back and reopened fro
 
   await clickMenu(launched, 'Sessions', 'Export…');
   await expect.poll(() => existsSync(file), { timeout: 30_000 }).toBe(true);
-  const [head] = readFileSync(file, 'utf8').split('\n');
-  expect(JSON.parse(head)).toMatchObject({
-    kind: 'session',
-    uid: 'stub00000001',
-    agent: 'default',
+  // The conversation exported whole, as the agent's session API answers it.
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+    session_uid: 'stub00000001',
+    details: { agent: 'default' },
   });
-  const exportedAt = String(JSON.parse(head).exported_at);
 
   await clickMenu(launched, 'File', 'Import a session…');
   // The runtime holds a new session, paused, imported from that file.
@@ -243,13 +241,17 @@ test('the session in front is exported to a file, imported back and reopened fro
   await expect
     .poll(
       async () => {
+        const { agents } = (await (
+          await fetch(`${url}/api/v1/runtime-agents`)
+        ).json()) as { agents: Row[] };
         const { sessions } = (await (
-          await fetch(`${url}/api/v1/apps/sessions`)
+          await fetch(
+            `${url}/api/v1/agents/${String(agents[0].agent_uid)}/sessions`
+          )
         ).json()) as { sessions: Row[] };
         found.row = sessions.find(
           session =>
             (session.lineage as { imported_from?: Row | null })?.imported_from
-              ?.exported_at === exportedAt
         );
         return found.row?.state;
       },

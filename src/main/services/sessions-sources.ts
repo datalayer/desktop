@@ -5,12 +5,14 @@
 
 /**
  * The two sources of the sessions list (DESKTOP DK-09), read by the main
- * process: the person's sessions **on Datalayer** — the record, through
- * ai-agents' `GET /api/ai-agents/v1/apps/sessions?opened_by=` with the
- * token this process holds — and **on this machine** — each running local
- * runtime's `GET /api/v1/apps/sessions` over loopback, with no token (the
- * file store is one, so any runtime lists every local session, `held` true
- * only for its own). The rows and the merge are agent-runtimes'
+ * process: the person's sessions **on Datalayer** — the open and paused
+ * ones the Operator holds, through ai-agents' `GET
+ * /api/ai-agents/v1/agents/sessions` with the token this process holds — and
+ * **on this machine** — each running local runtime's agents
+ * (`GET /api/v1/runtime-agents`), and each agent's sessions under its ULID
+ * (`GET /api/v1/agents/{agent_uid}/sessions`) over loopback, with no token
+ * (the file store is one, so any runtime lists every local session, `held`
+ * true only for its own). The rows and the merge are agent-runtimes'
  * `portable/sessionList.ts` (DK-25); the renderer gets the merged places
  * over `sessions:list` and never the token.
  *
@@ -30,7 +32,7 @@ import {
   type ListedSession,
   listedSessionOf,
   listedSessionsOf,
-  LOCAL_SESSIONS_PATH,
+  localSessionsPath,
   mergePlaces,
   NO_LOCAL_SESSION_YET,
   noLocalRuntimeSentence,
@@ -40,6 +42,7 @@ import {
   type SessionsOfPlace,
   SIGNED_OUT_SENTENCE,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
+import { runtimeAgentsOf } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
 import type {
   LocalRuntimeInfo,
   RememberedFolders,
@@ -50,8 +53,8 @@ import { sdkBridge } from './datalayer-sdk-bridge';
 
 /** What the sources read from, so the tests give their own. */
 export interface SessionsSourcesDeps {
-  /** The person's token, their uid and ai-agents' base URL when signed in; null otherwise. */
-  signedIn: () => { token: string; uid: string; aiAgentsUrl: string } | null;
+  /** The person's token and ai-agents' base URL when signed in; null otherwise. */
+  signedIn: () => { token: string; aiAgentsUrl: string } | null;
   /** The local runtimes running now. */
   runtimes: () => LocalRuntimeInfo[];
   folders: () => RememberedFolders;
@@ -99,7 +102,7 @@ export function createSessionsSources(
     }
     try {
       const response = await deps.fetch(
-        datalayerSessionsUrl(signedIn.aiAgentsUrl, signedIn.uid),
+        datalayerSessionsUrl(signedIn.aiAgentsUrl),
         { headers: { Authorization: `Bearer ${signedIn.token}` } }
       );
       if (!response.ok) {
@@ -114,7 +117,7 @@ export function createSessionsSources(
     }
   };
 
-  /** A held row's folder read again at `GET /sessions/{uid}` when the list's row names none (before 1.5.71). */
+  /** A held row's folder read again at `GET …/sessions/{session_uid}` when the list's row names none (before 1.5.71). */
   const withWorkspace = async (
     url: string,
     listed: ListedSession
@@ -124,7 +127,7 @@ export function createSessionsSources(
     }
     try {
       const response = await deps.fetch(
-        `${url}${LOCAL_SESSIONS_PATH}/${encodeURIComponent(listed.row.uid)}`
+        `${url}${localSessionsPath(listed.row.agentUid)}/${encodeURIComponent(listed.row.uid)}`
       );
       if (!response.ok) {
         return listed;
@@ -164,17 +167,36 @@ export function createSessionsSources(
         url: runtime.url,
       };
       try {
-        const response = await deps.fetch(
-          `${runtime.url}${LOCAL_SESSIONS_PATH}`
+        const listedAgents = await deps.fetch(
+          `${runtime.url}/api/v1/runtime-agents`
         );
-        if (!response.ok) {
+        if (!listedAgents.ok) {
           places.push({
             place,
-            problem: `the runtime answered ${response.status}`,
+            problem: `the runtime answered ${listedAgents.status} for its agents`,
           });
           continue;
         }
-        const sessions = listedSessionsOf(await response.json());
+        // Each agent that keeps sessions lists its own, under its ULID.
+        const agentUids = runtimeAgentsOf(await listedAgents.json())
+          .map(agent => agent.agentUid)
+          .filter(Boolean);
+        const sessions: ListedSession[] = [];
+        let refused = '';
+        for (const agentUid of agentUids) {
+          const response = await deps.fetch(
+            `${runtime.url}${localSessionsPath(agentUid)}`
+          );
+          if (!response.ok) {
+            refused = `the runtime answered ${response.status} for the sessions of ${agentUid}`;
+            break;
+          }
+          sessions.push(...listedSessionsOf(await response.json()));
+        }
+        if (refused) {
+          places.push({ place, problem: refused });
+          continue;
+        }
         for (const listed of sessions) {
           if (listed.row.held === true) {
             heldByOurs.add(listed.row.uid);
@@ -256,16 +278,11 @@ export const sessionsSources: SessionsSources = createSessionsSources({
       return null;
     }
     const state = sdkBridge.getAuthState();
-    const uid =
-      state.user && typeof (state.user as { uid?: unknown }).uid === 'string'
-        ? (state.user as { uid: string }).uid
-        : '';
-    if (!state.token || !uid) {
+    if (!state.token) {
       return null;
     }
     return {
       token: state.token,
-      uid,
       aiAgentsUrl:
         process.env.DATALAYER_AI_AGENTS_URL || DEFAULT_PLANE_URLS.aiAgentsUrl,
     };

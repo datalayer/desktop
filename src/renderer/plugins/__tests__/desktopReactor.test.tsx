@@ -13,7 +13,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
 import { Renderers } from '@datalayer/reactor/ui';
-import { AgentSessionAction } from '@datalayer/agent-runtimes/lib/apps/core';
+import { AgentSessionAction } from '@datalayer/agent-runtimes/lib/agents/core';
 import {
   SHIELD_DIFF_TYPE,
   SHIELD_TERMINAL_TYPE,
@@ -42,13 +42,12 @@ describe('the desktop Reactor (DK-01)', () => {
       .map(entry => entry.value.id);
     expect(ids).toEqual([
       'switch-agent',
-      'clone-from-here',
+      'fork',
       'session-rules',
       'export',
       'import',
       'resume',
       'desktop-rename',
-      'desktop-archive',
       'desktop-end',
       'desktop-reveal-in-finder',
       'desktop-open-in-apps',

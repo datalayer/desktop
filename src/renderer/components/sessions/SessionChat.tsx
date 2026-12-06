@@ -23,7 +23,7 @@ import {
   type ChatSessionActions,
 } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
-import type { NotebookContext } from '../../../shared/appChat';
+import type { AppChatServices, NotebookContext } from '../../../shared/appChat';
 import AppChat from '../appChat/AppChat';
 import type { ChatTarget } from '../../pages/sessionsPage';
 import { localSessionProtocol } from './workInFolder';
@@ -32,8 +32,8 @@ import { localSessionProtocol } from './workInFolder';
 export interface SessionChatProps {
   /** The session opened, or the new conversation to start. */
   target: ChatTarget;
-  /** The ai-agents and Spacer base URLs, for a session on Datalayer. */
-  services: { aiAgentsUrl: string; spacerUrl: string } | null;
+  /** The ai-agents and Runtimes base URLs, for a session on Datalayer. */
+  services: AppChatServices | null;
   /** The person signed in. */
   user: { handle: string } | null;
   /** Reads the notebook last in front; `undefined` when none is open. */
@@ -94,7 +94,11 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
       <Chat
         // Another session is another conversation.
         key={`${target.place.url} ${target.agent} ${target.uid}`}
-        protocol={localSessionProtocol(target.place.url, target.agent)}
+        protocol={localSessionProtocol(
+          target.place.url,
+          target.agent,
+          target.agentUid
+        )}
         baseUrl={target.place.url}
         agentId={target.agent}
         thread={{ id: target.uid, messages: [], fromRuntime: true }}

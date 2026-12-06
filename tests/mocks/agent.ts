@@ -16,15 +16,17 @@
  *
  * - `GET /health` (`routes/health.py`, at the root as the runtime mounts it);
  * - `GET /api/v1/harnesses` (the catalogue: Claude Code and a fake harness);
- * - `GET /api/v1/apps`, `POST /api/v1/apps/configure`;
- * - `GET|POST /api/v1/apps/sessions` with the rows `agent sessions list`
- *   prints (state, turn, agent, harness, turns, title, lineage, `held`),
- *   filtered as the route is (`?state=`, `?agent=`, `?app=`, `?q=`,
- *   `?archived=`, `?held=`), and by uid: `GET`, `/messages`, `/resume`,
- *   `/stop`, `/end`, `/clone`, `/export`, `/import`, `/agent` (swap),
- *   `/title`, `/archived` — a session's folder on `GET /sessions/{uid}` as
- *   `harness_session.workspace` (DK-26's seam answers it on the list later);
- * - `POST /api/v1/apps/agents/{agent}/ag-ui/`: one turn answered by the
+ * - `GET /api/v1/runtime-agents` (its one agent, `default`, with its ULID),
+ *   `POST /api/v1/agents/configure` (an `agent/v1` spec);
+ * - the agent's sessions under its ULID, `GET|POST
+ *   /api/v1/agents/{agent_uid}/sessions`, with the rows the runtime describes
+ *   (state, turn, agent, harness, turns, title, lineage, `held`), filtered as
+ *   the route is (`?state=`, `?q=`, `?limit=`), and by uid: `GET`, `PUT`
+ *   (rename), `DELETE` (removed, its export answered), `/messages`,
+ *   `/resume`, `/stop`, `/fork`, `/conversation` (export, and import with
+ *   `PUT`), `/agent` (swap) — a session's folder on `GET …/sessions/{uid}`
+ *   as `harness_session.workspace`;
+ * - `POST /api/v1/agents/agents/{agent}/ag-ui/`: one turn answered by the
  *   fake harness as AG-UI events, a diff display on the second turn;
  * - the approvals websocket `/api/v1/tool-approvals/ws`: `agent.snapshot`
  *   out, `tool_approval_decision` in (VS-07 as built); one approval raised
@@ -33,9 +35,9 @@
  *   `{uid}` (the suite's own back door: the decisions taken, a session
  *   planted, an approval raised for a session that exists).
  *
- * Shapes follow `routes/apps.py`, `routes/harnesses.py` and
- * `routes/tool_approvals.py` of agent-runtimes 1.5.70 and VS Code's stub
- * (`src/test/fixtures/stub-agent`). Anything else is a 404 in a sentence.
+ * Shapes follow `routes/agentspecs.py`, `routes/harnesses.py` and
+ * `routes/tool_approvals.py` of agent-runtimes 1.13.31. Anything else is a
+ * 404 in a sentence.
  */
 
 import {
@@ -117,13 +119,18 @@ const CATALOGUE = {
   ],
 };
 
-/** The blank harness application the catalogue's examples configure. */
+/** The blank harness agent the catalogue's examples configure. */
 const BLANK_APP = {
   id: 'shield-mvp-claude-code',
   version: '0.1.0',
   name: 'Shield MVP (Claude Code)',
-  kind: 'harness',
 };
+
+/** The ULID of the runtime's one agent, `default`, under which its sessions are addressed. */
+const AGENT_UID = '01JQ5TVB00000000000000000A';
+
+/** The session routes of the agent: `/api/v1/agents/{agent_uid}/sessions`. */
+const SESSIONS = `/api/v1/agents/${AGENT_UID}/sessions`;
 
 /**
  * The sessions the file store holds when the stub starts: one paused in a
@@ -142,7 +149,7 @@ function plantedSessions(): Row[] {
       uid: 'stub00000001',
       state: 'paused',
       agent: 'default',
-      app: BLANK_APP,
+      agentspec: BLANK_APP,
       title: 'Rename the helpers',
       turns: 2,
       harness: 'claude-code',
@@ -153,7 +160,7 @@ function plantedSessions(): Row[] {
       uid: 'stub00000002',
       state: 'ended',
       agent: 'default',
-      app: BLANK_APP,
+      agentspec: BLANK_APP,
       title: 'Add the changelog',
       turns: 1,
       harness: 'claude-code',
@@ -163,12 +170,12 @@ function plantedSessions(): Row[] {
   ];
 }
 
-/** One row as `GET /api/v1/apps/sessions` prints it (`describe()`). */
+/** One row as `GET …/sessions` describes it (`describe()`). */
 function sessionRow(given: {
   uid: string;
   state: string;
   agent: string;
-  app: Row;
+  agentspec: Row;
   title: string;
   turns: number;
   harness: string | null;
@@ -178,9 +185,11 @@ function sessionRow(given: {
 }): Row {
   return {
     uid: given.uid,
+    agent_uid: AGENT_UID,
+    address: `${AGENT_UID}:${given.uid}`,
     agent: given.agent,
-    app: { ...given.app },
-    instance: { app_uid: '', deployment_uid: '', version: 0 },
+    agentspec: { id: given.agentspec.id, name: given.agentspec.name },
+    instance: { agentspec_uid: '', deployment_uid: '', version: 0 },
     preview: true,
     acts_as: { kind: 'person', uid: 'person-1' },
     opened_by: { kind: 'person', uid: 'person-1' },
@@ -304,43 +313,68 @@ function serve(): Promise<void> {
               detail: `There is no harness named '${oneHarness[1]}' on this runtime: GET /api/v1/harnesses lists them.`,
             });
       }
-      if (method === 'GET' && path === '/api/v1/apps')
-        return json(200, { apps: configured });
-      if (method === 'POST' && path === '/api/v1/apps/configure') {
-        const asked = JSON.parse((await body(request)) || '{}');
-        if (!asked.app || asked.app.schema !== 'agent.app/v1') {
-          return json(422, {
-            detail: {
-              problems: [
-                'The application is not an Appspec (schema agent.app/v1).',
-              ],
+      if (method === 'GET' && path === '/api/v1/runtime-agents')
+        return json(200, {
+          agents: [
+            {
+              id: 'default',
+              agent_uid: AGENT_UID,
+              agent_spec_id: String(configured[configured.length - 1].id),
             },
+          ],
+        });
+      if (method === 'POST' && path === '/api/v1/agents/configure') {
+        const asked = JSON.parse((await body(request)) || '{}');
+        if (!asked.agentspec || asked.agentspec.schema !== 'agent/v1') {
+          return json(422, {
+            detail: { problems: ['The spec is not an agent/v1 spec.'] },
           });
         }
-        const app = {
-          id: asked.app.id,
-          version: asked.app.version,
-          name: asked.app.name,
-          kind: asked.app.kind || 'harness',
+        const agentspec = {
+          id: asked.agentspec.id,
+          version: asked.agentspec.version,
+          name: asked.agentspec.name,
         };
-        if (!configured.some(c => c.id === app.id)) configured.push(app);
-        return json(200, { agent_id: 'default', app: { id: app.id } });
+        if (!configured.some(c => c.id === agentspec.id))
+          configured.push(agentspec);
+        return json(200, { success: true, agent_id: 'default', agentspec });
       }
 
-      if (method === 'POST' && path === '/api/v1/apps/sessions') {
+      const agentRoutes = path.match(/^\/api\/v1\/agents\/([0-9A-Z]{26})\//i);
+      if (agentRoutes && agentRoutes[1].toUpperCase() !== AGENT_UID) {
+        return json(404, {
+          detail: `There is no agent ${agentRoutes[1]} on this runtime.`,
+        });
+      }
+      /** A session as an SSE answer: its `agent.session` event. */
+      const streamed = (session: Row) => {
+        response.writeHead(200, { 'Content-Type': 'text/event-stream' });
+        response.write(
+          `data: ${JSON.stringify({ type: 'CUSTOM', name: 'agent.session', value: session })}\n\n`
+        );
+        response.end();
+      };
+      /** A session's conversation, exported whole. */
+      const exportOf = (session: Row) => ({
+        address: session.address,
+        agent_uid: AGENT_UID,
+        session_uid: session.uid,
+        details: { title: session.title, agent: session.agent },
+        revision: `rev-${session.turns}`,
+        messages: messages.get(String(session.uid)) || [],
+        usage: {},
+      });
+
+      if (method === 'POST' && path === SESSIONS) {
         const asked = JSON.parse((await body(request)) || '{}');
-        const app = configured.find(c => c.id === asked.app) || configured[0];
-        if (!app)
-          return json(404, {
-            detail: `There is no agent ${asked.agent} on this runtime.`,
-          });
-        const uid = newUid();
+        const agentspec = configured[configured.length - 1];
+        const uid = String(asked.session_uid || newUid());
         const session = sessionRow({
           uid,
           state: 'open',
-          agent: asked.agent || 'default',
-          app,
-          title: String(app.name),
+          agent: 'default',
+          agentspec,
+          title: String(asked.title || agentspec.name),
           turns: 0,
           harness: 'claude-code',
           workspace: process.env.AGENT_RUNTIMES_WORKSPACE_ROOT,
@@ -348,88 +382,71 @@ function serve(): Promise<void> {
         sessions.push(session);
         messages.set(uid, []);
         raise(uid);
-        response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-        response.write(
-          `data: ${JSON.stringify({ type: 'CUSTOM', name: 'agent.session', value: session })}\n\n`
-        );
-        response.end();
-        return;
+        return streamed(session);
       }
-      if (method === 'GET' && path === '/api/v1/apps/sessions') {
+      if (method === 'GET' && path === SESSIONS) {
         const want = (name: string) => url.searchParams.get(name) || '';
         const state = want('state');
-        if (state && !['open', 'paused', 'ended'].includes(state)) {
+        if (state && !['open', 'paused'].includes(state)) {
           return json(422, {
-            detail: `'${state}' is not a session state: open, paused or ended.`,
+            detail: `'${state}' is not a state of a held session: open or paused.`,
           });
         }
-        const archived = want('archived') === 'true';
-        const held = want('held') === 'true';
         const listed = sessions.filter(
           s =>
-            (!want('agent') || s.agent === want('agent')) &&
             (!state || s.state === state) &&
-            (!want('app') || (s.app as Row).id === want('app')) &&
             (!want('q') ||
-              String(s.title)
-                .toLowerCase()
-                .includes(want('q').toLowerCase())) &&
-            (archived || !s.archived) &&
-            (!held || s.held)
+              String(s.title).toLowerCase().includes(want('q').toLowerCase()))
         );
         const limit = Math.max(1, Math.min(Number(want('limit')) || 50, 200));
-        return json(200, {
-          sessions: listed.slice(0, limit),
-          has_more: listed.length > limit,
-        });
-      }
-      if (method === 'POST' && path === '/api/v1/apps/sessions/import') {
-        const text = await body(request);
-        const lines = text
-          .split('\n')
-          .filter(Boolean)
-          .map(line => JSON.parse(line) as Row);
-        const head = lines[0] || {};
-        if (!head.agent && !url.searchParams.get('agent')) {
-          return json(422, {
-            detail: 'The file names no agent: say ?agent= to import it.',
-          });
-        }
-        const uid = newUid();
-        const session = sessionRow({
-          uid,
-          state: 'paused',
-          agent: String(url.searchParams.get('agent') || head.agent),
-          app: (head.app as Row) || configured[0],
-          title: String(head.title || 'Imported session'),
-          turns: lines.filter(l => l.role === 'user').length,
-          harness: 'claude-code',
-          workspace: process.env.AGENT_RUNTIMES_WORKSPACE_ROOT,
-          // As the route says it: the file's digest, when and by whom it
-          // was exported (never the source session's uid).
-          lineage: {
-            forked_from: null,
-            imported_from: {
-              digest: `sha256:${createHash('sha256').update(text).digest('hex')}`,
-              exported_at: String(head.exported_at || ''),
-              exported_by: head.exported_by ?? null,
-            },
-          },
-        });
-        sessions.push(session);
-        messages.set(
-          uid,
-          lines.filter(l => l.role === 'user' || l.role === 'assistant')
-        );
-        return json(201, session);
+        return json(200, { sessions: listed.slice(0, limit) });
       }
 
       const byUid = path.match(
-        /^\/api\/v1\/apps\/sessions\/([^/]+)(?:\/([a-z]+))?$/
+        new RegExp(`^${SESSIONS}/([^/]+)(?:/([a-z]+))?$`)
       );
       if (byUid) {
         const [, uid, verb] = byUid;
         const session = find(uid);
+        if (method === 'PUT' && verb === 'conversation') {
+          if (session && url.searchParams.get('replace') !== 'true') {
+            return json(409, {
+              detail: `Session ${uid} is kept already: say ?replace=true.`,
+            });
+          }
+          const text = await body(request);
+          const exported = JSON.parse(text || '{}') as Row;
+          if (!Array.isArray(exported.messages)) {
+            return json(422, {
+              detail:
+                'The body is not a conversation export: it has no messages.',
+            });
+          }
+          const details = (exported.details as Row) || {};
+          const imported = sessionRow({
+            uid,
+            state: 'paused',
+            agent: 'default',
+            agentspec: configured[configured.length - 1],
+            title: String(details.title || 'Imported session'),
+            turns: (exported.messages as Row[]).filter(m => m.role === 'user')
+              .length,
+            harness: 'claude-code',
+            workspace: process.env.AGENT_RUNTIMES_WORKSPACE_ROOT,
+            // As the route says it: the export's digest (never the source session's uid).
+            lineage: {
+              forked_from: null,
+              imported_from: {
+                digest: `sha256:${createHash('sha256').update(text).digest('hex')}`,
+                exported_at: '',
+                exported_by: null,
+              },
+            },
+          });
+          sessions.push(imported);
+          messages.set(uid, exported.messages as Row[]);
+          return json(201, imported);
+        }
         if (!session)
           return json(404, { detail: `No session ${uid} is held here.` });
         if (method === 'GET' && !verb) {
@@ -444,35 +461,26 @@ function serve(): Promise<void> {
               : null,
           });
         }
+        if (method === 'PUT' && !verb) {
+          const asked = JSON.parse((await body(request)) || '{}');
+          session.title =
+            String(asked.title || '').slice(0, 200) || session.title;
+          return json(200, session);
+        }
+        if (method === 'DELETE' && !verb) {
+          sessions.splice(sessions.indexOf(session), 1);
+          const exported = exportOf(session);
+          messages.delete(uid);
+          return json(200, exported);
+        }
         if (method === 'GET' && verb === 'messages')
           return json(200, { messages: messages.get(uid) || [] });
-        if (method === 'GET' && verb === 'export') {
-          const lines = [
-            {
-              kind: 'session',
-              uid,
-              agent: session.agent,
-              app: session.app,
-              title: session.title,
-              harness: session.harness,
-              exported_at: new Date().toISOString(),
-              exported_by: { kind: 'person', uid: 'person-1' },
-            },
-            ...(messages.get(uid) || []),
-          ];
-          response.writeHead(200, {
-            'Content-Type': 'application/x-ndjson',
-            'Content-Disposition': `attachment; filename="${uid}.session.jsonl"`,
-          });
-          response.end(
-            lines.map(line => JSON.stringify(line)).join('\n') + '\n'
-          );
-          return;
-        }
+        if (method === 'GET' && verb === 'conversation')
+          return json(200, exportOf(session));
         if (
           method === 'POST' &&
           session.state === 'ended' &&
-          ['resume', 'stop', 'agent', 'clone'].includes(verb || '')
+          ['resume', 'stop', 'agent', 'fork'].includes(verb || '')
         ) {
           return json(409, {
             detail: `Session ${uid} has ended: nothing runs in it any more.`,
@@ -480,7 +488,7 @@ function serve(): Promise<void> {
         }
         if (method === 'POST' && verb === 'resume') {
           Object.assign(session, { state: 'open', held: true, resumed: true });
-          return json(200, session);
+          return streamed(session);
         }
         if (method === 'POST' && verb === 'stop') {
           Object.assign(session, {
@@ -490,30 +498,29 @@ function serve(): Promise<void> {
           });
           return json(200, session);
         }
-        if (method === 'POST' && verb === 'end') {
-          Object.assign(session, { state: 'ended', held: false, turn: 'idle' });
-          return json(200, session);
-        }
-        if (method === 'POST' && verb === 'clone') {
+        if (method === 'POST' && verb === 'fork') {
           const asked = JSON.parse((await body(request)) || '{}');
-          const at = Number(asked.turn ?? session.turns);
-          const clone = sessionRow({
+          const at = Number(asked.at ?? (messages.get(uid) || []).length);
+          const fork = sessionRow({
             uid: newUid(),
-            state: 'paused',
+            state: 'open',
             agent: String(session.agent),
-            app: session.app as Row,
-            title: String(session.title),
-            turns: at,
+            agentspec: session.agentspec as Row,
+            title: String(asked.title || session.title),
+            turns: Math.floor(at / 2),
             harness: session.harness as string | null,
             workspace: session.workspace as string | undefined,
-            lineage: { forked_from: { uid, at_turn: at }, imported_from: null },
+            lineage: {
+              forked_from: { uid, at_turn: Math.floor(at / 2) },
+              imported_from: null,
+            },
           });
-          sessions.push(clone);
+          sessions.push(fork);
           messages.set(
-            String(clone.uid),
-            (messages.get(uid) || []).slice(0, at * 2)
+            String(fork.uid),
+            (messages.get(uid) || []).slice(0, at)
           );
-          return json(201, clone);
+          return json(201, fork);
         }
         if (method === 'POST' && verb === 'agent') {
           const asked = JSON.parse((await body(request)) || '{}');
@@ -530,20 +537,9 @@ function serve(): Promise<void> {
           });
           return json(200, { ...session, said });
         }
-        if (method === 'PUT' && verb === 'title') {
-          const asked = JSON.parse((await body(request)) || '{}');
-          session.title =
-            String(asked.title || '').slice(0, 200) || session.title;
-          return json(200, session);
-        }
-        if (method === 'PUT' && verb === 'archived') {
-          const asked = JSON.parse((await body(request)) || '{}');
-          session.archived = Boolean(asked.archived);
-          return json(200, session);
-        }
       }
 
-      const run = path.match(/^\/api\/v1\/apps\/agents\/([^/]+)\/ag-ui\/?$/);
+      const run = path.match(/^\/api\/v1\/agents\/agents\/([^/]+)\/ag-ui\/?$/);
       if (method === 'POST' && run) {
         const asked = JSON.parse((await body(request)) || '{}');
         const threadId = String(asked.threadId || asked.thread_id || '');
@@ -612,7 +608,7 @@ function serve(): Promise<void> {
           uid,
           state: String(asked.state || 'paused'),
           agent: String(asked.agent || 'default'),
-          app: (asked.app as Row) || BLANK_APP,
+          agentspec: (asked.agentspec as Row) || BLANK_APP,
           title: String(asked.title || 'Planted session'),
           turns: Number(asked.turns || 0),
           harness: (asked.harness as string | null) ?? 'claude-code',

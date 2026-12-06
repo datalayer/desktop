@@ -8,9 +8,10 @@
 /**
  * The stub `agent` answers what the app's main process asks of a local
  * runtime (DESKTOP DK-15): its version, the port line, the health, the
- * harness catalogue, the sessions list with its filters, a session opened,
- * described, resumed, cloned, exported and imported, a turn answered as
- * AG-UI events, and an approval decided over its websocket. Run here as the
+ * harness catalogue, its agent and the agent's ULID, the agent's sessions
+ * with their filters, a session opened, described, renamed, resumed,
+ * forked, exported, imported and removed, a turn answered as AG-UI events,
+ * and an approval decided over its websocket. Run here as the
  * app will run it: spawned from `tests/mocks/agent`, on `PATH`.
  */
 
@@ -63,6 +64,12 @@ describe('the stub agent', () => {
   });
 
   const get = async (path: string) => (await fetch(`${base}${path}`)).json();
+  /** The agent's session routes, under the ULID the runtime lists it with. */
+  const sessionsOf = async (): Promise<string> => {
+    const listed = await get('/api/v1/runtime-agents');
+    expect(listed.agents[0]).toMatchObject({ id: 'default' });
+    return `/api/v1/agents/${listed.agents[0].agent_uid}/sessions`;
+  };
   const post = async (path: string, body?: unknown) =>
     fetch(`${base}${path}`, {
       method: 'POST',
@@ -100,38 +107,48 @@ describe('the stub agent', () => {
     expect(missing.status).toBe(404);
   });
 
+  it('configures an agent/v1 spec, and refuses another', async () => {
+    const configured = await post('/api/v1/agents/configure', {
+      agentspec: { schema: 'agent/v1', id: 'desktop-fake', name: 'Fake' },
+    });
+    expect(await configured.json()).toMatchObject({ agent_id: 'default' });
+    const refused = await post('/api/v1/agents/configure', {
+      app: { schema: 'agent.app/v1' },
+    });
+    expect(refused.status).toBe(422);
+  });
+
   it('lists the planted sessions, filtered as the route is', async () => {
-    const all = await get('/api/v1/apps/sessions');
-    expect(all.has_more).toBe(false);
+    const SESSIONS = await sessionsOf();
+    const all = await get(SESSIONS);
     expect(
       all.sessions.map((s: { uid: string; state: string }) => [s.uid, s.state])
     ).toEqual([
       ['stub00000001', 'paused'],
       ['stub00000002', 'ended'],
     ]);
+    expect((await get(`${SESSIONS}?state=paused`)).sessions).toHaveLength(1);
+    expect((await get(`${SESSIONS}?q=changelog`)).sessions[0].uid).toBe(
+      'stub00000002'
+    );
+    expect((await fetch(`${base}${SESSIONS}?state=ended`)).status).toBe(422);
     expect(
-      (await get('/api/v1/apps/sessions?state=paused')).sessions
-    ).toHaveLength(1);
-    expect(
-      (await get('/api/v1/apps/sessions?q=changelog')).sessions[0].uid
-    ).toBe('stub00000002');
-    expect(
-      (await get('/api/v1/apps/sessions?held=true')).sessions
-    ).toHaveLength(0);
-    expect(
-      (await fetch(`${base}/api/v1/apps/sessions?state=weird`)).status
-    ).toBe(422);
+      (await fetch(`${base}/api/v1/agents/01JQ0000000000000000000ZZZ/sessions`))
+        .status
+    ).toBe(404);
   });
 
   it('describes a session with its folder, and its messages', async () => {
-    const described = await get('/api/v1/apps/sessions/stub00000001');
+    const SESSIONS = await sessionsOf();
+    const described = await get(`${SESSIONS}/stub00000001`);
     expect(described).toMatchObject({
       uid: 'stub00000001',
+      address: `${SESSIONS.split('/')[4]}:stub00000001`,
       harness: 'claude-code',
       turns: 2,
       harness_session: { harness: 'claude-code', workspace: '/tmp/a-folder' },
     });
-    const thread = await get('/api/v1/apps/sessions/stub00000001/messages');
+    const thread = await get(`${SESSIONS}/stub00000001/messages`);
     expect(thread.messages.map((m: { role: string }) => m.role)).toEqual([
       'user',
       'assistant',
@@ -139,18 +156,16 @@ describe('the stub agent', () => {
   });
 
   it('opens a session, raises an approval, answers a turn and decides over the websocket', async () => {
-    const opened = await post('/api/v1/apps/sessions', {
-      agent: 'default',
-      app: 'shield-mvp-claude-code',
-    });
+    const SESSIONS = await sessionsOf();
+    const opened = await post(SESSIONS, { opener: '' });
     const text = await opened.text();
     const session = JSON.parse(text.replace(/^data: /, '')).value;
     expect(session).toMatchObject({ state: 'open', held: true, turns: 0 });
-    expect((await get('/api/v1/apps/sessions?held=true')).sessions[0].uid).toBe(
+    expect((await get(`${SESSIONS}?state=open`)).sessions[0].uid).toBe(
       session.uid
     );
 
-    const run = await post('/api/v1/apps/agents/default/ag-ui/', {
+    const run = await post('/api/v1/agents/agents/default/ag-ui/', {
       threadId: session.uid,
       messages: [{ id: 'm1', role: 'user', content: 'rename the helpers' }],
     });
@@ -165,7 +180,7 @@ describe('the stub agent', () => {
       'TEXT_MESSAGE_END',
       'RUN_FINISHED',
     ]);
-    expect((await get(`/api/v1/apps/sessions/${session.uid}`)).turns).toBe(1);
+    expect((await get(`${SESSIONS}/${session.uid}`)).turns).toBe(1);
 
     const socket = new WebSocket(
       `${base.replace('http', 'ws')}/api/v1/tool-approvals/ws`
@@ -203,46 +218,52 @@ describe('the stub agent', () => {
     socket.close();
   });
 
-  it('clones, exports and imports, and refuses what has ended', async () => {
-    const clone = await (
-      await post('/api/v1/apps/sessions/stub00000001/clone', { turn: 1 })
+  it('renames, forks, exports, imports and removes, and refuses what has ended', async () => {
+    const SESSIONS = await sessionsOf();
+    const put = (path: string, body: unknown) =>
+      fetch(`${base}${path}`, {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+    const renamed = await (
+      await put(`${SESSIONS}/stub00000001`, { title: 'Renamed' })
     ).json();
-    expect(clone).toMatchObject({
-      state: 'paused',
+    expect(renamed.title).toBe('Renamed');
+    const fork = await (
+      await post(`${SESSIONS}/stub00000001/fork`, { at: 2, title: '' })
+    ).json();
+    expect(fork).toMatchObject({
+      state: 'open',
       turns: 1,
       lineage: { forked_from: { uid: 'stub00000001', at_turn: 1 } },
     });
-    const exported = await fetch(
-      `${base}/api/v1/apps/sessions/stub00000001/export`
-    );
-    expect(exported.headers.get('content-disposition')).toContain(
-      'stub00000001.session.jsonl'
-    );
-    const lines = (await exported.text()).trim().split('\n');
-    expect(lines).toHaveLength(3);
-    const imported = await fetch(`${base}/api/v1/apps/sessions/import`, {
-      method: 'POST',
-      body: lines.join('\n'),
+    const exported = await get(`${SESSIONS}/stub00000001/conversation`);
+    expect(exported).toMatchObject({ session_uid: 'stub00000001' });
+    expect(exported.messages).toHaveLength(2);
+    const imported = await put(`${SESSIONS}/stub0000new1/conversation`, {
+      ...exported,
+      session_uid: 'stub0000new1',
     });
     expect(imported.status).toBe(201);
     expect(await imported.json()).toMatchObject({
+      uid: 'stub0000new1',
       state: 'paused',
       lineage: {
         forked_from: null,
         imported_from: {
           digest: expect.stringMatching(/^sha256:[0-9a-f]{64}$/),
-          exported_at: JSON.parse(lines[0]).exported_at,
-          exported_by: { kind: 'person', uid: 'person-1' },
         },
       },
     });
     expect(
-      (await post('/api/v1/apps/sessions/stub00000002/resume')).status
+      (await put(`${SESSIONS}/stub0000new1/conversation`, exported)).status
     ).toBe(409);
-    const missing = await fetch(`${base}/api/v1/apps/sessions/import`, {
-      method: 'POST',
-      body: '{"kind":"session"}\n',
+    expect((await post(`${SESSIONS}/stub00000002/resume`)).status).toBe(409);
+    const removed = await fetch(`${base}${SESSIONS}/stub0000new1`, {
+      method: 'DELETE',
     });
-    expect(missing.status).toBe(422);
+    expect((await removed.json()).session_uid).toBe('stub0000new1');
+    expect((await fetch(`${base}${SESSIONS}/stub0000new1`)).status).toBe(404);
   });
 });

@@ -5,21 +5,24 @@
 
 /**
  * Work in a folder (DESKTOP DK-07), the pure parts: the harnesses as the
- * picker lists them with their terms; the applications offered — the blank
- * harness application (the harness as the application's agent, reading and
- * editing in the folder done, deleting and running a command asked first,
- * every action in the record), then the folder's own Appspecs; the body of
- * `POST /api/v1/apps/configure`; the agent the runtime made; the session
+ * picker lists them with their terms; the agents offered — the blank
+ * harness agent (extending the harness's coding agent, reading and editing
+ * in the folder done, deleting and running a command asked first, every
+ * action in the record), then the folder's own specs; the body of
+ * `POST /api/v1/agents/configure`; the agent the runtime made; the session
  * the start stream names (`agent.session`); a refusal as the runtime said
- * it; the chat's protocol on a local runtime — the session API's AG-UI
- * route of the agent, each thread a session, with its ui channel and its
- * sessions route, nothing signed (the runtime is this machine's own).
+ * it; the chat's protocol on a local runtime — the agent's AG-UI route,
+ * each thread a session of the agent under its ULID, with its ui channel
+ * and its sessions route, nothing signed (the runtime is this machine's
+ * own).
  *
  * Pure: no React, no `window`, no network.
  *
  * @module renderer/components/sessions/workInFolder
  */
 
+import { AGENT_SCHEMA } from '@datalayer/agent-runtimes/lib/agents/agents/agentspec';
+import { sessionsPathOf } from '@datalayer/agent-runtimes/lib/portable/addresses';
 import type { AgUiEvent } from '@datalayer/agent-runtimes/lib/portable/agui';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import type { ProtocolConfig } from '@datalayer/agent-runtimes/lib/types/protocol';
@@ -55,11 +58,12 @@ export const WORK_IN_FOLDER_WORDS = {
   cancel: 'Cancel',
 } as const;
 
-/** The Appspec schema an application declares. */
-export const APPSPEC_SCHEMA = 'agent.app/v1';
-
-/** The id prefix of the blank harness application. */
+/** The id prefix of the blank harness agent. */
 export const BLANK_APP_PREFIX = 'desktop-';
+
+/** The catalogue's coding agent of a harness, which the blank one extends. */
+export const codingAgentOf = (harnessId: string): string =>
+  `coding-agent-${harnessId}`;
 
 /** A harness as the picker offers it: the name, the credential it takes, its terms. */
 export interface HarnessChoice {
@@ -90,24 +94,24 @@ export function harnessChoices(
 }
 
 /**
- * The blank harness application: the harness as the application's agent,
- * reading and editing in the folder done, deleting and running a command
- * asked first, the notebook in front passed when it asks (`host_context`),
- * every action in the record.
+ * The blank harness agent (`agent/v1`): extending the harness's coding
+ * agent of the catalogue, reading and editing in the folder done, deleting
+ * and running a command asked first, the notebook in front passed when it
+ * asks (`host_context`), every action in the record.
  */
 export function blankHarnessApp(
   harness: { id: string; name: string },
   folderName: string
 ): Record<string, unknown> {
   return {
-    schema: APPSPEC_SCHEMA,
+    schema: AGENT_SCHEMA,
     id: `${BLANK_APP_PREFIX}${harness.id}`,
     version: '0.0.1',
     name: `${harness.name} in ${folderName}`,
     kind: 'chat',
     description: `${harness.name} working in the folder ${folderName}, behind the Shield.`,
-    agent: `example-harness-${harness.id}`,
-    instructions:
+    extends: codingAgentOf(harness.id),
+    system_prompt_append:
       'You work in the open folder only. Do what is asked, in as few steps as possible, then stop with one short sentence.',
     rules: [
       { action: 'Read files', applies_to: 'read', behaviour: 'do_it' },
@@ -115,12 +119,12 @@ export function blankHarnessApp(
       {
         action: 'Delete files',
         applies_to: 'delete',
-        behaviour: 'ask_me_first',
+        behaviour: 'ask_first',
       },
       {
         action: 'Run a command',
         applies_to: 'execute',
-        behaviour: 'ask_me_first',
+        behaviour: 'ask_first',
       },
       {
         action: 'Read the notebook in front',
@@ -140,10 +144,8 @@ export function blankHarnessApp(
       ],
     },
     deployment: { embedded: { host: { context: ['page'] } } },
-    interface: {
-      layout: 'chat',
-      welcome: `Ask ${harness.name} to read, write or run something in ${folderName}.`,
-    },
+    interface: { layout: 'chat' },
+    welcome_message: `Ask ${harness.name} to read, write or run something in ${folderName}.`,
     tags: ['harness', 'desktop'],
   };
 }
@@ -197,20 +199,33 @@ export function appChoices(
   return choices;
 }
 
-/** The body of `POST /api/v1/apps/configure`. */
+/** Where a local runtime is made to run an agent spec. */
+export const CONFIGURE_PATH = '/api/v1/agents/configure';
+
+/** The body of `POST /api/v1/agents/configure`. */
 export function configureBody(spec: Record<string, unknown>): {
-  app: Record<string, unknown>;
+  agentspec: Record<string, unknown>;
 } {
-  return { app: spec };
+  return { agentspec: spec };
 }
 
-/** The agent the runtime made for the application, from `configure`'s answer. */
+/**
+ * The agent the runtime made for the spec, from `configure`'s answer.
+ *
+ * @throws Error when the answer names none.
+ */
 export function agentIdOf(answer: unknown): string {
   const body =
     answer && typeof answer === 'object'
       ? (answer as Record<string, unknown>)
       : {};
-  return text(body.agent_id) || text(body.id) || 'default';
+  const agent = text(body.agent_id);
+  if (!agent) {
+    throw new Error(
+      'The local runtime configured the agent but named no agent_id.'
+    );
+  }
+  return agent;
 }
 
 /**
@@ -264,25 +279,30 @@ export function runtimeRefusal(
 }
 
 /**
- * The chat's protocol on a local runtime: the session API's AG-UI route of
- * the agent, each thread a session, with its ui channel and its sessions
- * route, so a session opened by uid is the conversation and its menu's
- * entries act on it. Nothing is signed.
+ * The chat's protocol on a local runtime: the agent's AG-UI route, each
+ * thread a session of the agent under its ULID, with its ui channel and its
+ * sessions route, so a session opened by uid is the conversation and its
+ * menu's entries act on it. Nothing is signed.
+ *
+ * @param runtimeUrl - The local runtime's address.
+ * @param agentId - The agent's name on the runtime.
+ * @param agentUid - Its ULID (`GET /api/v1/runtime-agents`).
  */
 export function localSessionProtocol(
   runtimeUrl: string,
-  agentId: string
+  agentId: string,
+  agentUid: string
 ): ProtocolConfig {
   const base = runtimeUrl.replace(/\/+$/, '');
   const agent = encodeURIComponent(agentId);
   return {
     type: 'ag-ui',
-    endpoint: `${base}/api/v1/apps/agents/${agent}/ag-ui/`,
+    endpoint: `${base}/api/v1/agents/agents/${agent}/ag-ui/`,
     agentId,
     configEndpoint: `${base}/api/v1/configure`,
     enableConfigQuery: true,
-    uiSocket: `${base.replace(/^http/, 'ws')}/api/v1/apps/ui`,
-    uiFiles: `${base}/api/v1/apps/agents/${agent}/files`,
-    appSessions: `${base}/api/v1/apps/sessions`,
-  } as ProtocolConfig;
+    uiSocket: `${base.replace(/^http/, 'ws')}/api/v1/agents/ui`,
+    uiFiles: `${base}/api/v1/agents/agents/${agent}/files`,
+    agentSessions: `${base}${sessionsPathOf(agentUid)}`,
+  };
 }

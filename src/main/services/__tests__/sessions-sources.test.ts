@@ -34,11 +34,16 @@ vi.mock('../datalayer-sdk-bridge', () => ({
   },
 }));
 
+/** The ULIDs of the local runtime's two agents. */
+const CLAUDE = '01JQ0000000000000000000AAA';
+const CODEX = '01JQ0000000000000000000BBB';
+
 const RECORDED = {
   sessions: [
     {
       uid: 'e67a52b2',
-      app_uid: 'app-1',
+      agent_uid: '01JQ0000000000000000000CCC',
+      agentspec_uid: 'app-1',
       title: 'The refactor',
       agent: 'shield-mvp-codex',
       harness: 'codex',
@@ -53,11 +58,23 @@ const RECORDED = {
   has_more: false,
 };
 
+const AGENTS = {
+  agents: [
+    { id: 'shield-mvp-claude-code', agent_uid: CLAUDE },
+    { id: 'shield-mvp-codex', agent_uid: CODEX },
+    { id: 'no-sessions', agent_uid: '' },
+  ],
+};
+
 const LOCAL = {
   sessions: [
     {
       uid: '7d2c4b10',
-      app: { id: 'shield-mvp-claude-code', name: 'Shield MVP (Claude Code)' },
+      agent_uid: CLAUDE,
+      agentspec: {
+        id: 'shield-mvp-claude-code',
+        name: 'Shield MVP (Claude Code)',
+      },
       agent: 'shield-mvp-claude-code',
       harness: 'claude-code',
       state: 'open',
@@ -70,7 +87,8 @@ const LOCAL = {
     },
     {
       uid: 'e15ewh3r',
-      app: { id: 'shield-mvp-codex', name: 'Shield MVP (Codex)' },
+      agent_uid: CODEX,
+      agentspec: { id: 'shield-mvp-codex', name: 'Shield MVP (Codex)' },
       agent: 'shield-mvp-codex',
       harness: 'codex',
       state: 'open',
@@ -84,6 +102,11 @@ const LOCAL = {
   ],
   has_more: false,
 };
+
+/** One agent's sessions, as the runtime lists them under its ULID. */
+const sessionsOf = (agentUid: string) => ({
+  sessions: LOCAL.sessions.filter(row => row.agent_uid === agentUid),
+});
 
 const RUNTIME = {
   folder: '/home/ada/project',
@@ -128,7 +151,6 @@ describe('the two sources', () => {
     const sources = create({
       signedIn: () => ({
         token: 'jwt',
-        uid: '01jq',
         aiAgentsUrl: 'https://run1.datalayer.run',
       }),
       runtimes: () => [RUNTIME],
@@ -138,16 +160,21 @@ describe('the two sources', () => {
       }),
       fetch: fetchOf(
         {
-          'https://run1.datalayer.run/api/ai-agents/v1/apps/sessions?opened_by=01jq':
+          'https://run1.datalayer.run/api/ai-agents/v1/agents/sessions':
             RECORDED,
-          'http://127.0.0.1:41231/api/v1/apps/sessions/7d2c4b10': {
-            ...LOCAL.sessions[0],
-            harness_session: {
-              acp_session_id: 'x',
-              workspace: '/home/ada/project',
+          'http://127.0.0.1:41231/api/v1/runtime-agents': AGENTS,
+          [`http://127.0.0.1:41231/api/v1/agents/${CLAUDE}/sessions/7d2c4b10`]:
+            {
+              ...LOCAL.sessions[0],
+              harness_session: {
+                acp_session_id: 'x',
+                workspace: '/home/ada/project',
+              },
             },
-          },
-          'http://127.0.0.1:41231/api/v1/apps/sessions': LOCAL,
+          [`http://127.0.0.1:41231/api/v1/agents/${CLAUDE}/sessions`]:
+            sessionsOf(CLAUDE),
+          [`http://127.0.0.1:41231/api/v1/agents/${CODEX}/sessions`]:
+            sessionsOf(CODEX),
         },
         calls
       ),
@@ -164,13 +191,16 @@ describe('the two sources', () => {
     expect(datalayer?.note).toBe('');
     const rows = local?.groups.flatMap(group => group.sessions) ?? [];
     expect(rows.map(row => row.row.uid)).toEqual(['7d2c4b10', 'e15ewh3r']);
-    // The held row's folder, read again at GET /sessions/{uid} before 1.5.71.
+    // The held row's folder, read again at GET …/sessions/{uid} before 1.5.71.
     expect(rows[0]?.workspace).toBe('/home/ada/project');
     expect(rows[0]?.elsewhere).toBe(false);
     // Open and held by none of the app's runtimes: VS Code's or a terminal's.
     expect(rows[1]?.elsewhere).toBe(true);
     expect(rows[1]?.workspace).toBe('');
     const datalayerCall = calls.find(call => call.url.startsWith('https://'));
+    expect(datalayerCall?.url).toBe(
+      'https://run1.datalayer.run/api/ai-agents/v1/agents/sessions'
+    );
     expect(datalayerCall?.authorization).toBe('Bearer jwt');
     for (const call of calls.filter(call =>
       call.url.startsWith('http://127.0.0.1')
@@ -219,7 +249,6 @@ describe('the two sources', () => {
     const gone = create({
       signedIn: () => ({
         token: 'jwt',
-        uid: '01jq',
         aiAgentsUrl: 'https://run1.datalayer.run',
       }),
       runtimes: () => [RUNTIME],
@@ -235,7 +264,7 @@ describe('the two sources', () => {
       'Datalayer did not answer for your sessions: status 503'
     );
     expect(notes[1]).toBe(
-      'The local runtime of project did not answer: fetch failed: http://127.0.0.1:41231/api/v1/apps/sessions'
+      'The local runtime of project did not answer: fetch failed: http://127.0.0.1:41231/api/v1/runtime-agents'
     );
   });
 });

@@ -177,6 +177,10 @@ export class RuntimeService extends BaseService implements IRuntimeService {
         burningRate: result.burningRate || 0,
         startedAt: result.startedAt,
         expiredAt: result.expiredAt,
+        kind: result.kind,
+        backend: result.backend,
+        provider: result.provider,
+        agentSpecId: result.agentSpecId,
       };
 
       // Store runtime

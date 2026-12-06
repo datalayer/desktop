@@ -7,9 +7,10 @@
  * Apps, native — the main process's side (DESKTOP DK-02). The
  * *Apps* tab is the app's own React page; what it reads of Datalayer is
  * read here, with the token this process holds, and handed over IPC as the
- * Sessions page's lists are: the person's applications (Spacer), one
- * application's Appspec (its Spacer item), the person's deployments
- * (ai-agents), and a deployment paused or resumed for one exact version.
+ * Sessions page's lists are: the person's agents (the Operator's, through
+ * Runtimes), one agent's spec (its draft definition), the person's
+ * deployments (ai-agents), and a deployment paused or resumed for one exact
+ * version.
  * No renderer holds the token.
  *
  * The shapes and the routes are `shared/apps.ts`'s; `AppsDeps` takes
@@ -26,20 +27,20 @@ import {
   readDeploymentStateChange,
 } from '../../shared/types/ipc.types';
 import {
+  agentDefinitionUrl,
+  agentsUrl,
   deploymentUrl,
   landingOrigin,
   type AppDocument,
   type AppsListed,
   type AppDeployment,
   appDocumentOf,
-  spacerAppUrl,
   listedAppsOf,
-  spacerAppsUrl,
   appDeploymentOf,
   appDeploymentsOf,
   type DeploymentStateChange,
 } from '../../shared/apps';
-import { deploymentsUrl } from '../../shared/appChat';
+import { type AppChatServices, deploymentsUrl } from '../../shared/appChat';
 import { isDevelopment } from '../app/environment';
 import { servicesOf } from './app-chat';
 import { sdkBridge } from './datalayer-sdk-bridge';
@@ -51,8 +52,8 @@ export const APPS_SIGNED_OUT = 'Sign in to Datalayer to see your applications.';
 export interface AppsDeps {
   /** The token, or null when nobody is signed in. */
   token: () => string | null;
-  /** The Spacer and ai-agents base URLs. */
-  services: () => { aiAgentsUrl: string; spacerUrl: string };
+  /** The ai-agents and Runtimes base URLs. */
+  services: () => AppChatServices;
   /** The landing's origin. */
   landing: () => string;
   fetch: typeof fetch;
@@ -115,19 +116,19 @@ export function appsCalls(deps: AppsDeps) {
     return response.json();
   };
   return {
-    /** The person's applications, newest first, and the landing's origin. */
+    /** The person's agents, newest first, and the landing's origin. */
     async list(): Promise<AppsListed> {
       const body = await read(
-        spacerAppsUrl(deps.services().spacerUrl),
-        'Your applications could not be listed'
+        agentsUrl(deps.services().runtimesUrl),
+        'Your agents could not be listed'
       );
       return { apps: listedAppsOf(body), landing: deps.landing() };
     },
-    /** One application's Appspec. */
+    /** One agent's spec, from its draft definition. */
     async app(uid: string): Promise<AppDocument> {
       const body = await read(
-        spacerAppUrl(deps.services().spacerUrl, uid),
-        'The application could not be read'
+        agentDefinitionUrl(deps.services().runtimesUrl, uid),
+        'The agent could not be read'
       );
       return appDocumentOf(body, uid);
     },

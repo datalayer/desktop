@@ -14,7 +14,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   type SessionActionContext,
   sessionActionsFor,
-} from '@datalayer/agent-runtimes/lib/apps/core';
+} from '@datalayer/agent-runtimes/lib/agents/core';
 import { sessionRowOf } from '@datalayer/agent-runtimes/lib/portable/activity';
 import { RuntimeRefusal } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import type { SessionPlace } from '@datalayer/agent-runtimes/lib/portable/sessionList';
@@ -37,7 +37,7 @@ const facts = (raw: Record<string, unknown> = {}) =>
     state: 'open',
     turn: 'idle',
     title: 'Fix the tests',
-    app_uid: 'app-1',
+    agentspec_uid: 'app-1',
     ...raw,
   });
 
@@ -53,28 +53,32 @@ function ways(place?: SessionPlace, typed?: string) {
 
 function context() {
   const said: string[] = [];
+  const downloaded: Array<[string, string, string]> = [];
   const client = {
     rename: vi.fn(async () => ({})),
-    archive: vi.fn(async () => ({})),
-    end: vi.fn(async () => ({})),
+    remove: vi.fn(async () => ({
+      address: '01JQ0000000000000000000AAA:s-1',
+      requests: [],
+    })),
   };
   const ctx = {
     client,
     say: (sentence: string) => said.push(sentence),
+    download: (name: string, text: string, mediaType: string) =>
+      downloaded.push([name, text, mediaType]),
   } as unknown as SessionActionContext;
-  return { ctx, said, client };
+  return { ctx, said, client, downloaded };
 }
 
 const entries = (w: DesktopSessionWays) =>
   desktopSessionActions(w).map(value => ({ value }));
 
 describe('which entries apply', () => {
-  it('offers rename, archive, end, reveal and Apps for an open local session of an application', () => {
+  it('offers rename, end, reveal and Apps for an open local session of an agent', () => {
     expect(
       sessionActionsFor(entries(ways(LOCAL)), facts()).map(e => e.id)
     ).toEqual([
       'desktop-rename',
-      'desktop-archive',
       'desktop-end',
       'desktop-reveal-in-finder',
       'desktop-open-in-apps',
@@ -86,45 +90,27 @@ describe('which entries apply', () => {
       sessionActionsFor(entries(ways({ kind: 'datalayer' })), facts()).map(
         e => e.id
       )
-    ).toEqual([
-      'desktop-rename',
-      'desktop-archive',
-      'desktop-end',
-      'desktop-open-in-apps',
-    ]);
+    ).toEqual(['desktop-rename', 'desktop-end', 'desktop-open-in-apps']);
     expect(
-      sessionActionsFor(entries(ways(LOCAL)), facts({ app_uid: '' })).map(
+      sessionActionsFor(entries(ways(LOCAL)), facts({ agentspec_uid: '' })).map(
         e => e.id
       )
-    ).toEqual([
-      'desktop-rename',
-      'desktop-archive',
-      'desktop-end',
-      'desktop-reveal-in-finder',
-    ]);
+    ).toEqual(['desktop-rename', 'desktop-end', 'desktop-reveal-in-finder']);
     expect(
-      sessionActionsFor(entries(ways(undefined)), facts({ app_uid: '' })).map(
-        e => e.id
-      )
-    ).toEqual(['desktop-rename', 'desktop-archive', 'desktop-end']);
+      sessionActionsFor(
+        entries(ways(undefined)),
+        facts({ agentspec_uid: '' })
+      ).map(e => e.id)
+    ).toEqual(['desktop-rename', 'desktop-end']);
   });
 
-  it('offers neither rename nor end on an ended session, nor archive on an archived one', () => {
+  it('offers neither rename nor end on an ended session', () => {
     expect(
       sessionActionsFor(
         entries(ways(LOCAL)),
         facts({ state: 'ended', turn: '' })
       ).map(e => e.id)
-    ).toEqual([
-      'desktop-archive',
-      'desktop-reveal-in-finder',
-      'desktop-open-in-apps',
-    ]);
-    expect(
-      sessionActionsFor(entries(ways(LOCAL)), facts({ archived: true })).map(
-        e => e.id
-      )
-    ).not.toContain('desktop-archive');
+    ).toEqual(['desktop-reveal-in-finder', 'desktop-open-in-apps']);
   });
 });
 
@@ -149,23 +135,22 @@ describe('what each does', () => {
     expect(declined.said).toEqual([]);
   });
 
-  it('archives and ends through the session API', async () => {
-    const { ctx, said, client } = context();
-    const [, archive, end] = desktopSessionActions(ways(LOCAL));
-    await archive.run(facts(), ctx);
+  it('ends through the session API, handing over the export it answers', async () => {
+    const { ctx, said, client, downloaded } = context();
+    const [, end] = desktopSessionActions(ways(LOCAL));
     await end.run(facts(), ctx);
-    expect(client.archive).toHaveBeenCalledWith('s-1', true);
-    expect(client.end).toHaveBeenCalledWith('s-1');
-    expect(said).toEqual([
-      DESKTOP_SESSION_ACTION_WORDS.archived('s-1'),
-      DESKTOP_SESSION_ACTION_WORDS.ended('s-1'),
+    expect(client.remove).toHaveBeenCalledWith('s-1');
+    const file = '01JQ0000000000000000000AAA:s-1.conversation.json';
+    expect(downloaded.map(([name, , type]) => [name, type])).toEqual([
+      [file, 'application/json'],
     ]);
+    expect(said).toEqual([DESKTOP_SESSION_ACTION_WORDS.ended('s-1', file)]);
   });
 
   it('reveals the folder of a local session, and opens the application’s Activity in Apps', async () => {
     const w = ways(LOCAL);
     const { ctx, said } = context();
-    const [, , , reveal, apps] = desktopSessionActions(w);
+    const [, , reveal, apps] = desktopSessionActions(w);
     await reveal.run(facts(), ctx);
     await apps.run(facts(), ctx);
     expect(w.reveal).toHaveBeenCalledWith('/w/app');
@@ -178,10 +163,10 @@ describe('what each does', () => {
 
   it('passes the runtime’s refusal on as it said it (a 409 while a turn runs)', async () => {
     const { ctx, client } = context();
-    client.end.mockRejectedValueOnce(
+    client.remove.mockRejectedValueOnce(
       new RuntimeRefusal(409, 'Session s-1 is answering: stop it first.')
     );
-    const [, , end] = desktopSessionActions(ways(LOCAL));
+    const [, end] = desktopSessionActions(ways(LOCAL));
     await expect(end.run(facts(), ctx)).rejects.toThrow(
       'Session s-1 is answering: stop it first.'
     );

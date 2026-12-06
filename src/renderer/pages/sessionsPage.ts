@@ -158,6 +158,8 @@ export type ChatTarget =
       uid: string;
       /** The agent the session's conversation goes to (the row's). */
       agent: string;
+      /** Its ULID, under which its sessions are addressed. */
+      agentUid: string;
       place: Extract<SessionPlace, { kind: 'local' }>;
       title: string;
       state: SessionState;
@@ -208,6 +210,7 @@ export function openDecision(
           kind: 'local',
           uid: row.uid,
           agent: row.agent,
+          agentUid: row.agentUid,
           place: localPlaceOf(at),
           title: row.title,
           state: row.state,
@@ -226,8 +229,8 @@ export function openDecision(
   const deployment = deployments.find(
     choice =>
       choice.kind === 'talk' &&
-      Boolean(row.appUid) &&
-      choice.handle.appUid === row.appUid
+      Boolean(row.agentspecUid) &&
+      choice.handle.agentspecUid === row.agentspecUid
   );
   if (!deployment || deployment.kind !== 'talk') {
     return { target: null, said: SESSIONS_WORDS.noDeployment(row.title) };

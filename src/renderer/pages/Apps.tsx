@@ -35,7 +35,7 @@ import {
   NO_FILTER,
   type PlaceGroup,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
-import type { AppChatChoice } from '../../shared/appChat';
+import type { AppChatChoice, AppChatServices } from '../../shared/appChat';
 import {
   appsWebUrl,
   toggledStateOf,
@@ -89,10 +89,7 @@ const Apps: React.FC<AppsProps> = ({ isAuthenticated, user }) => {
   const [listProblem, setListProblem] = useState('');
   const [deployments, setDeployments] = useState<AppDeployment[] | null>(null);
   const [choices, setChoices] = useState<AppChatChoice[] | null>(null);
-  const [services, setServices] = useState<{
-    aiAgentsUrl: string;
-    spacerUrl: string;
-  } | null>(null);
+  const [services, setServices] = useState<AppChatServices | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [section, setSection] = useState<AppsSection>('build');
   const [document, setDocument] = useState<AppDocument | null>(null);
@@ -224,8 +221,8 @@ const Apps: React.FC<AppsProps> = ({ isAuthenticated, user }) => {
       );
       setSaid(
         changed.state === 'paused'
-          ? APPS_WORDS.paused(changed.appName, changed.version)
-          : APPS_WORDS.resumed(changed.appName, changed.version)
+          ? APPS_WORDS.paused(changed.agentspecName, changed.version)
+          : APPS_WORDS.resumed(changed.agentspecName, changed.version)
       );
       const talkable = await window.appChatAPI.listDeployments();
       setChoices(talkable.deployments);
