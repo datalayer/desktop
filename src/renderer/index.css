@@ -137,7 +137,8 @@ body {
 
 /* The selected segment's knob: Primer frames it with
    --controlKnob-borderColor-rest; the white knob on the grey track is enough. */
-[class*='prc-SegmentedControl-Button'][aria-current='true'] [class*='prc-SegmentedControl-Content'],
+[class*='prc-SegmentedControl-Button'][aria-current='true']
+  [class*='prc-SegmentedControl-Content'],
 [class*='prc-SegmentedControl-IconButton'][aria-current='true'] {
   border-color: transparent !important;
 }

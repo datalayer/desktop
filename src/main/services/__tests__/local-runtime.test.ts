@@ -84,7 +84,7 @@ const server = http.createServer((request, response) => {
   if (request.url === '/health') return json({ status: 'ok' });
   if (request.url === '/env') return json({ env: process.env, cwd: process.cwd() });
   if (request.url === '/api/v1/harnesses') return json({ harnesses: ${JSON.stringify([CLAUDE_CODE_SPEC])} });
-  if (request.url === '/api/v1/apps/sessions') return json({ sessions: [], has_more: false });
+  if (request.url === '/api/v1/runtime-agents') return json({ agents: [] });
   response.statusCode = 404;
   response.end();
 });
@@ -253,9 +253,7 @@ describe('the local runtime', () => {
     expect(result.check.ok).toBe(true);
     expect(result.check.parts.map(part => part.part)).toEqual(['adapter']);
     expect(result.check.parts[0]?.setup).toBe(true);
-    expect(result.check.setupCommand).toBe(
-      'agent harness setup claude-code'
-    );
+    expect(result.check.setupCommand).toBe('agent harness setup claude-code');
     expect(result.credentialSaid).toBe(
       "ANTHROPIC_API_KEY is taken from the app's keychain."
     );
