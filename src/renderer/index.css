@@ -4,7 +4,7 @@
  */
 
 /* Import styles from dependencies */
-@import '@datalayer/jupyter-lexical/style/index.css';
+@import '@datalayer/docs/style/index.css';
 
 /* Datalayer Color Palette CSS Variables */
 :root {

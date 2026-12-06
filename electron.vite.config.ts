@@ -965,7 +965,7 @@ export default defineConfig({
         { find: 'underscore', replacement: 'lodash' },
       ],
       // Force a single instance of these packages. In this monorepo the shared
-      // @datalayer/jupyter-lexical resolves @primer/react (and styled-components)
+      // @datalayer/docs resolves @primer/react (and styled-components)
       // from a sibling workspace, producing a second physical copy. Two copies
       // means two React context trees, so Primer <Dialog>/<Overlay> rendered by
       // the lexical package (Insert Table, Insert Equation, runtime dialogs)
