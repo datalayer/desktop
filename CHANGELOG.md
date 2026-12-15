@@ -2,10 +2,15 @@
 
 ## Unreleased
 
-- **Agent Ready**, a new tab: a website audited on Datalayer (saved with its past audits) or on this machine with `agent ready audit`, without signing in; its score, the score with an Agent Server, the four layers, what to fix first and what each check found.
-- **Agent Server**, a new tab: the traffic of your published agents, your websites with the record that proves each domain, the actions and what the Shield decides of each (changed here when your role allows), your permissions, and the calls that wait for you, allowed or denied here.
-- The Apps tab is **Agent Studio**: *View → Agent Studio*, *Open in Agent Studio*; it lists *Your agents*.
-- *View* shortcuts: Agent Ready ⌘2, Agent Studio ⌘3, Agent Server ⌘4, Spaces ⌘5, Agents ⌘6, Environments ⌘7.
+- **The same navigation as the web**: a product switch in the header (*Home*, *Agent Ready*, *Agent Studio*, *Agent Server*) and a sidebar for each product. Sessions, your agents, the active agents, Spaces and Environments are sections of Agent Studio; the flat tabs are gone. Coming back to a product takes you to the section you left it on. What a product keeps on the web is listed under its sections.
+- **Home**: your website's score today beside the score with Agent Server, the steps to get set up with the next one's button, the traffic of your published agents, what waits for your approval, and the three products. The app opens on Home after sign-in.
+- **Agent Ready**: a website audited on Datalayer (saved with its past audits) or on this machine with `agent ready audit` (nothing saved on Datalayer); its score, the score with an Agent Server, the four layers, what to fix first and what each check found. Two sections: *Audit* and *Past audits*.
+- **Agent Server**: the traffic of your published agents, your websites with the record that proves each domain, the actions and what the Shield decides of each (changed here when your role allows), your permissions, and the calls that wait for you, allowed or denied here.
+- **Command palette**: <kbd>⌘K</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd>, or *Search actions* in the header: every action by name (*Audit a website*, *Open approvals*, *Add a website*, *New agent*…) and every section.
+- **Approvals outside the window**: the tray lists the calls waiting and your website's last score; a call that comes to wait is notified by your OS (the agent and the action, never the arguments), and a click opens *Approvals*. *Notify me when a call waits for approval*, on Approvals and in the tray, turns it off (`"approvalNotifications": false` in `settings.json`).
+- **Menu bar**: *Agent Ready*, *Agent Studio* and *Agent Server* menus with their actions, replacing the flat *View* list and the *Sessions* menu (its entries are in *Agent Studio*). Shortcuts: Home ⌘1, Agent Ready ⌘2, Agent Studio ⌘3, Agent Server ⌘4, command palette ⌘K.
+- Wording: an agent is called an agent everywhere (the Sessions filter, *Work in a folder…*, the pickers), and always-on is said as such.
+- Agent Ready and Agent Server are read through their own clients, `@datalayer/agent-ready` and `@datalayer/agent-server`, the ones the web uses.
 
 ## 0.1.5
 

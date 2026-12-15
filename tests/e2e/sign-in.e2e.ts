@@ -20,7 +20,7 @@ import {
   menuLabels,
   signInWithToken,
   windowUrls,
-  tab,
+  sidebar,
   type LaunchedApp,
 } from './app';
 
@@ -33,7 +33,7 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
     await expect(loginHeading(window)).toBeVisible({ timeout: 60_000 });
     await window.getByTestId('sign-in-github').click();
 
-    await expect(tab(window, 'Spaces')).toBeVisible({ timeout: 60_000 });
+    await expect(sidebar(window)).toBeVisible({ timeout: 60_000 });
     expect(iam.authzAsked).toHaveLength(1);
     expect(iam.authzAsked[0]).toMatchObject({
       provider: 'github',
@@ -92,7 +92,7 @@ test('the typed token is the second way, and the token is kept across a relaunch
 
   const second = await launchApp({ userData, iam });
   try {
-    await expect(tab(second.window, 'Spaces')).toBeVisible({ timeout: 60_000 });
+    await expect(sidebar(second.window)).toBeVisible({ timeout: 60_000 });
   } finally {
     await second.close();
     await iam.close();

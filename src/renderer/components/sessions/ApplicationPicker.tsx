@@ -39,7 +39,7 @@ export function ApplicationPicker(
       <Text as="p" sx={{ mt: 0, color: 'fg.muted' }}>
         {WORK_IN_FOLDER_WORDS.pickApplication}
       </Text>
-      <ActionList selectionVariant="single" aria-label="Applications">
+      <ActionList selectionVariant="single" aria-label="Agents">
         {choices.map((choice, index) => (
           <ActionList.Item
             key={`${choice.path}-${choice.label}`}

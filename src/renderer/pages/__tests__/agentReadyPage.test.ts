@@ -15,7 +15,7 @@ import type {
   ReadyAudit,
   ReadyAuditSummary,
   ReadySite,
-} from '../../../shared/ready';
+} from '@datalayer/agent-ready/client';
 import {
   auditAsked,
   auditSaid,
@@ -29,7 +29,7 @@ import {
 
 const summary = (over: Partial<ReadyAuditSummary> = {}): ReadyAuditSummary => ({
   uid: 'a1',
-  place: 'datalayer',
+  siteUid: 's1',
   url: 'https://example.com',
   domain: 'example.com',
   state: 'done',
@@ -37,7 +37,9 @@ const summary = (over: Partial<ReadyAuditSummary> = {}): ReadyAuditSummary => ({
   score: 61,
   scoreWithAgentServer: 88,
   grade: 'C',
+  trigger: 'person',
   createdAt: '2026-12-14T09:00:00Z',
+  finishedAt: '2026-12-14T09:01:00Z',
   ...over,
 });
 
@@ -46,6 +48,9 @@ const site = (over: Partial<ReadySite> = {}): ReadySite => ({
   url: 'https://www.example.com',
   domain: 'example.com',
   role: 'own',
+  target: null,
+  createdAt: '2026-12-01T09:00:00Z',
+  auditStartedAt: null,
   latest: summary(),
   ...over,
 });
@@ -115,54 +120,73 @@ describe('the audit a typed address asks for', () => {
 describe('an audit drawn', () => {
   const audit: ReadyAudit = {
     ...summary(),
-    verdict: 'Partly ready',
-    summary: '',
     fixes: [],
-    layers: [
-      {
-        key: 'discovery',
-        name: 'Discovery',
-        question: 'Can agents find it?',
-        percent: 80,
-        checks: [
-          {
-            id: 'a',
-            name: 'A',
-            status: 'pass',
-            details: '',
-            recommendation: '',
-          },
-          {
-            id: 'b',
-            name: 'B',
-            status: 'warning',
-            details: '',
-            recommendation: '',
-          },
-          {
-            id: 'c',
-            name: 'C',
-            status: 'fail',
-            details: '',
-            recommendation: '',
-          },
-          {
-            id: 'd',
-            name: 'D',
-            status: 'fail',
-            details: '',
-            recommendation: '',
-          },
-        ],
-      },
-      {
-        key: 'payments',
-        name: 'Payments',
-        question: '',
-        percent: null,
-        checks: [],
-      },
-    ],
+    layers: [],
+    report: {
+      score: 61,
+      grade: 'C',
+      verdict: 'Partly ready',
+      summary: '',
+      notes: [],
+      layers: [
+        {
+          id: 'discovery',
+          name: 'Discovery',
+          question: 'Can agents find it?',
+          weight: 0.3,
+          percent: 80,
+          checks: [
+            {
+              id: 'a',
+              name: 'A',
+              status: 'pass',
+              details: '',
+              recommendation: '',
+              score: 0,
+              maxScore: 1,
+              estScoreGain: 0,
+            },
+            {
+              id: 'b',
+              name: 'B',
+              status: 'warning',
+              details: '',
+              recommendation: '',
+              score: 0,
+              maxScore: 1,
+              estScoreGain: 0,
+            },
+            {
+              id: 'c',
+              name: 'C',
+              status: 'fail',
+              details: '',
+              recommendation: '',
+              score: 0,
+              maxScore: 1,
+              estScoreGain: 0,
+            },
+            {
+              id: 'd',
+              name: 'D',
+              status: 'fail',
+              details: '',
+              recommendation: '',
+              score: 0,
+              maxScore: 1,
+              estScoreGain: 0,
+            },
+          ],
+        },
+        {
+          key: 'payments',
+          name: 'Payments',
+          question: '',
+          percent: null,
+          checks: [],
+        },
+      ],
+    },
   };
 
   it('puts what failed first, then what is partial, in the engine’s order', () => {

@@ -10,7 +10,7 @@
  * token this process holds, none made signed out, a website added and an
  * audit started on the routes ai-agents answers, a refusal said with the
  * service's detail — and the audit on this machine: the `agent` found,
- * `ready audit <url> --json` run with no sign-in, its report read, a
+ * `ready audit <url> --json` run with no call to Datalayer, its report read, a
  * missing `agent` or a missing engine said in a sentence.
  */
 
@@ -105,7 +105,7 @@ describe('readyCalls, on Datalayer', () => {
     ]);
     expect((await calls.sites()).map(site => site.uid)).toEqual(['s1']);
     expect(asked[0].url).toBe(`${AI_AGENTS}/api/ai-agents/v1/ready/sites`);
-    expect(asked[0].init?.method).toBeUndefined();
+    expect(asked[0].init?.method).toBe('GET');
     expect(
       (asked[0].init?.headers as Record<string, string>).Authorization
     ).toBe('Bearer tok');
@@ -167,7 +167,7 @@ describe('readyCalls, on Datalayer', () => {
 });
 
 describe('readyCalls, on this machine', () => {
-  it('runs agent ready audit with no sign-in and no call to Datalayer', async () => {
+  it('runs agent ready audit with no call to Datalayer', async () => {
     const { calls, ran, fetch } = world([], { token: () => null });
     const audit = await calls.localAudit('http://localhost:3000');
     expect(ran).toEqual([
@@ -178,7 +178,7 @@ describe('readyCalls, on this machine', () => {
     ]);
     expect(fetch).not.toHaveBeenCalled();
     expect(audit).toMatchObject({
-      place: 'local',
+      siteUid: '',
       state: 'done',
       score: 61,
       scoreWithAgentServer: 88,

@@ -21,7 +21,7 @@ import { expect, test } from '@playwright/test';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { launchApp, signInWithToken, tab, type LaunchedApp } from './app';
+import { launchApp, signInWithToken, goTo, type LaunchedApp } from './app';
 
 /** The stub's answers the journeys read. */
 type Row = Record<string, unknown>;
@@ -49,7 +49,7 @@ async function runtimeUrl(launched: LaunchedApp): Promise<string> {
  */
 async function openFirstSession(launched: LaunchedApp): Promise<void> {
   const { window } = launched;
-  await tab(window, 'Sessions').click();
+  await goTo(window, 'studio/sessions');
   const row = window
     .getByTestId('sessions')
     .locator('[data-session-row="stub00000001"]');
@@ -110,7 +110,7 @@ test.afterAll(async () => {
 
 test('the Sessions page lists this machine’s sessions, and a row opens in the chat', async () => {
   const { window } = launched;
-  await tab(window, 'Sessions').click();
+  await goTo(window, 'studio/sessions');
   const page = window.getByTestId('sessions');
   await expect(page).toBeVisible({ timeout: 30_000 });
   // The stub's planted sessions, listed from the last folder's runtime —
@@ -148,11 +148,11 @@ test('the menu names the running runtime, and Sessions → Export… once a sess
     .poll(async () =>
       app.evaluate(({ Menu }) =>
         Menu.getApplicationMenu()
-          ?.items.find(item => item.label === 'Sessions')
+          ?.items.find(item => item.label === 'Agent Studio')
           ?.submenu?.items.map(entry => entry.label)
       )
     )
-    .toContain('Export…');
+    .toContain('Export the session…');
 });
 
 test('an approval raised on this machine is answered from the chat’s banner, and the runtime is told', async () => {
@@ -227,7 +227,7 @@ test('the session in front is exported to a file, imported back and reopened fro
     })) as unknown as typeof dialog.showOpenDialog;
   }, file);
 
-  await clickMenu(launched, 'Sessions', 'Export…');
+  await clickMenu(launched, 'Agent Studio', 'Export the session…');
   await expect.poll(() => existsSync(file), { timeout: 30_000 }).toBe(true);
   // The conversation exported whole, as the agent's session API answers it.
   expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({

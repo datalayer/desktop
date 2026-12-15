@@ -164,7 +164,7 @@ export function WorkInFolderDialog(
       if (!configured.ok) {
         throw new Error(
           runtimeRefusal(
-            'Configuring the application',
+            'Configuring the agent',
             configured.status,
             await configured.text()
           )

@@ -14,11 +14,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AgentReady from '../AgentReady';
-import type { ReadyAudit, ReadySite } from '../../../shared/ready';
+import type { ReadyAudit, ReadySite } from '@datalayer/agent-ready/client';
 
 const AUDIT: ReadyAudit = {
   uid: 'local-1',
-  place: 'local',
+  siteUid: '',
   url: 'http://localhost:3000',
   domain: 'localhost',
   state: 'done',
@@ -26,24 +26,44 @@ const AUDIT: ReadyAudit = {
   score: 61,
   scoreWithAgentServer: 88,
   grade: 'C',
+  trigger: 'person',
   createdAt: '2026-12-15T10:00:00.000Z',
-  verdict: 'Partly ready',
-  summary: '',
+  finishedAt: '2026-12-15T10:00:00.000Z',
+  report: {
+    score: 61,
+    grade: 'C',
+    verdict: 'Partly ready',
+    summary: '',
+    notes: [],
+    layers: [
+      {
+        id: 'discovery',
+        name: 'Discovery',
+        question: 'Can agents find it?',
+        weight: 0.3,
+        percent: 80,
+        checks: [
+          {
+            id: 'llms',
+            name: 'llms.txt',
+            status: 'fail',
+            score: 0,
+            maxScore: 1,
+            details: 'Missing.',
+            recommendation: '',
+            estScoreGain: 6.5,
+          },
+        ],
+      },
+    ],
+  },
   layers: [
     {
       key: 'discovery',
       name: 'Discovery',
       question: 'Can agents find it?',
+      weight: 0.3,
       percent: 80,
-      checks: [
-        {
-          id: 'llms',
-          name: 'llms.txt',
-          status: 'fail',
-          details: 'Missing.',
-          recommendation: '',
-        },
-      ],
     },
   ],
   fixes: [
@@ -51,8 +71,11 @@ const AUDIT: ReadyAudit = {
       id: 'llms',
       layer: 'discovery',
       name: 'Publish llms.txt',
+      status: 'fail',
       gain: 6.5,
       recommendation: 'Serve /llms.txt.',
+      bonus: false,
+      specUrl: '',
       closedByAgentServer: true,
     },
   ],
@@ -63,6 +86,9 @@ const SITE: ReadySite = {
   url: 'https://example.com',
   domain: 'example.com',
   role: 'own',
+  target: null,
+  createdAt: '2026-12-01T09:00:00Z',
+  auditStartedAt: null,
   latest: null,
 };
 
@@ -84,10 +110,10 @@ beforeEach(() => {
 });
 
 describe('AgentReady', () => {
-  it('audits on this machine signed out, and draws the score, the fix and the finding', async () => {
+  it('audits on this machine without asking Datalayer, and draws the score, the fix and the finding', async () => {
     ready.localAudit.mockResolvedValue(AUDIT);
     const user = userEvent.setup();
-    render(<AgentReady isAuthenticated={false} />);
+    render(<AgentReady isAuthenticated={false} section="audit" />);
     expect(
       screen.getByRole('button', { name: 'Audit on Datalayer' })
     ).toBeDisabled();
@@ -112,7 +138,7 @@ describe('AgentReady', () => {
       new Error('Datalayer Desktop needs agent on this machine.')
     );
     const user = userEvent.setup();
-    render(<AgentReady isAuthenticated={false} />);
+    render(<AgentReady isAuthenticated={false} section="audit" />);
     await user.type(
       screen.getByRole('textbox', { name: 'A website’s address' }),
       'example.com'
@@ -131,11 +157,11 @@ describe('AgentReady', () => {
     ready.startAudit.mockResolvedValue({ uid: 'a1', state: 'running' });
     ready.audits.mockResolvedValue([]);
     const user = userEvent.setup();
-    render(<AgentReady isAuthenticated />);
+    const { rerender } = render(<AgentReady isAuthenticated section="audit" />);
     expect(
-      await screen.findByText(
-        'No website yet: type an address above and audit it.'
-      )
+      screen.getByRole('heading', {
+        name: 'Type a website’s address to audit it',
+      })
     ).toBeInTheDocument();
     await user.type(
       screen.getByRole('textbox', { name: 'A website’s address' }),
@@ -149,8 +175,40 @@ describe('AgentReady', () => {
     expect(
       await screen.findByRole('heading', { name: 'example.com' })
     ).toBeInTheDocument();
+    // Past audits lists the website, picked, with every audit of it.
+    rerender(<AgentReady isAuthenticated section="past" />);
+    expect(
+      screen.getByRole('heading', { name: 'Past audits', level: 2 })
+    ).toBeInTheDocument();
+    expect(document.querySelector('[data-site-row="s1"]')).toBeInTheDocument();
     expect(
       await screen.findByText('No audit of this website yet.')
     ).toBeInTheDocument();
+  });
+
+  it('says so when no website was audited yet, and leads to Audit', async () => {
+    ready.sites.mockResolvedValue([]);
+    const onAudit = vi.fn();
+    const user = userEvent.setup();
+    render(<AgentReady isAuthenticated section="past" onAudit={onAudit} />);
+    expect(
+      await screen.findByRole('heading', { name: 'No audit yet' })
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Audit a website' }));
+    expect(onAudit).toHaveBeenCalledTimes(1);
+  });
+
+  it('puts the caret in the address when an audit is asked for', () => {
+    ready.sites.mockResolvedValue([]);
+    render(
+      <AgentReady
+        isAuthenticated
+        section="audit"
+        intent={{ name: 'audit-website', asked: 1 }}
+      />
+    );
+    expect(
+      screen.getByRole('textbox', { name: 'A website’s address' })
+    ).toHaveFocus();
   });
 });

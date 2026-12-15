@@ -1,0 +1,513 @@
+/*
+ * Copyright (c) 2023-2025 Datalayer, Inc.
+ * Distributed under the terms of the Modified BSD License.
+ */
+
+/**
+ * Home, as on the web: what waits for the person first, then the score of
+ * their website today beside the score with Agent Server, the steps to an
+ * agent in service (the next one with its button), the traffic of their
+ * published agents, and the three products, each with one line of the
+ * person's own.
+ *
+ * Every figure is read through the main process (`ready:*`, `server:*`,
+ * `apps:*`), each on its own: one that is refused leaves its part saying
+ * so, never the page blank. Read again each time Home comes to the front.
+ *
+ * @module renderer/pages/Home
+ */
+
+import React, { useCallback, useEffect, useState } from 'react';
+import { Button, Heading, IconButton, Text } from '@primer/react';
+import { Box, Card } from '@datalayer/primer-addons';
+import {
+  ArrowRightIcon,
+  CheckCircleFillIcon,
+  CircleIcon,
+  DashIcon,
+  HourglassIcon,
+  SyncIcon,
+} from '@primer/octicons-react';
+import type { Intent } from '../../shared/commands';
+import {
+  APPROVALS_PLACE,
+  type PlaceId,
+  PRODUCTS,
+  type ProductKey,
+  sectionAt,
+  HOME_PLACE,
+} from '../../shared/navigation';
+import type { ServerTraffic } from '@datalayer/agent-server/client';
+import PageHeader from '../components/products/PageHeader';
+import TrafficBars from '../components/products/TrafficBars';
+import { PRODUCT_ICONS } from '../navigation/icons';
+import { quiet, trafficFactsOf } from './agentServerPage';
+import {
+  HOME_WORDS,
+  type HomeRead,
+  homeMeasuring,
+  homeScoreOf,
+  nextStepOf,
+  productLinesOf,
+  setupFactsOf,
+  setupSaid,
+  type SetupState,
+  setupStepsOf,
+} from './homePage';
+
+/** Props for {@link Home}. */
+export interface HomeProps {
+  isAuthenticated: boolean;
+  /** Whether Home is in front: it reads again each time it comes there. */
+  active: boolean;
+  /** How many calls wait for an approval; undefined before it is known. */
+  waiting: number | undefined;
+  /** Takes the person to a place, with what the page there is asked. */
+  onPlace: (place: PlaceId, intent?: Intent) => void;
+  /** Opens a product where the person left it. */
+  onProduct: (product: ProductKey) => void;
+}
+
+const STATE_ICONS: Record<
+  SetupState,
+  { icon: React.ElementType; color: string; said: string }
+> = {
+  done: { icon: CheckCircleFillIcon, color: 'success.fg', said: 'Done' },
+  todo: { icon: CircleIcon, color: 'fg.muted', said: 'To do' },
+  unknown: { icon: DashIcon, color: 'fg.subtle', said: 'Not checked' },
+};
+
+const cardTitle = { fontSize: 1, m: 0, color: 'fg.muted', fontWeight: 600 };
+
+const Figure: React.FC<{
+  label: string;
+  value: React.ReactNode;
+  tone?: string;
+  note?: string;
+}> = ({ label, value, tone, note }) => (
+  <Box>
+    <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
+      {label}
+    </Text>
+    <Text
+      sx={{
+        display: 'block',
+        fontSize: 7,
+        fontWeight: 'bold',
+        lineHeight: 1.1,
+        color: tone ?? 'fg.default',
+        fontVariantNumeric: 'tabular-nums',
+      }}
+    >
+      {value}
+    </Text>
+    {note ? <Text sx={{ fontSize: 0, color: 'fg.muted' }}>{note}</Text> : null}
+  </Box>
+);
+
+const Home: React.FC<HomeProps> = ({
+  isAuthenticated,
+  active,
+  waiting,
+  onPlace,
+  onProduct,
+}) => {
+  const [read, setRead] = useState<HomeRead>({});
+  const [traffic, setTraffic] = useState<ServerTraffic | undefined>();
+  const [reading, setReading] = useState(false);
+
+  const refresh = useCallback(async () => {
+    const api = window.desktopAPI;
+    setReading(true);
+    // Each on its own: a refusal leaves its own part unread.
+    const [sites, deployments, serverSites, reached] = await Promise.allSettled(
+      [
+        api.ready.sites(),
+        api.apps.deployments(),
+        api.server.sites(),
+        api.server.traffic(),
+      ]
+    );
+    setRead({
+      sites: sites.status === 'fulfilled' ? sites.value : undefined,
+      deployments:
+        deployments.status === 'fulfilled' ? deployments.value : undefined,
+      serverSites:
+        serverSites.status === 'fulfilled' ? serverSites.value : undefined,
+    });
+    setTraffic(reached.status === 'fulfilled' ? reached.value : undefined);
+    setReading(false);
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setRead({});
+      setTraffic(undefined);
+      return;
+    }
+    if (active) {
+      void refresh();
+    }
+  }, [isAuthenticated, active, refresh]);
+
+  const here = sectionAt(HOME_PLACE);
+  const score = read.sites ? homeScoreOf(read.sites) : null;
+  const steps = setupStepsOf(setupFactsOf(read));
+  const next = nextStepOf(steps);
+  const lines = productLinesOf(read, traffic, waiting);
+  const unread = (known: unknown): string =>
+    known !== undefined ? '' : reading ? HOME_WORDS.reading : HOME_WORDS.unread;
+
+  return (
+    <Box
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+      }}
+      data-testid="home-page"
+    >
+      <PageHeader title="Home" purpose={here?.purpose ?? ''}>
+        <IconButton
+          icon={SyncIcon}
+          aria-label={HOME_WORDS.refresh}
+          size="small"
+          variant="invisible"
+          disabled={!isAuthenticated || reading}
+          onClick={() => void refresh()}
+        />
+      </PageHeader>
+      <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+        <Box sx={{ p: 4, maxWidth: 1080, display: 'grid', gap: 4 }}>
+          {/* The top of Home is the place of the shared drawing of the three
+              products around the agent (Ready → Studio → Serve), from
+              @datalayer/design once it ships: it goes here, above what
+              waits and the score. None is drawn by the app itself. */}
+          {waiting ? (
+            <Card
+              border
+              shadow="none"
+              variant="attention"
+              flexDirection="row"
+              role="status"
+              data-testid="home-waiting"
+              sx={{ alignItems: 'center', gap: 3, px: 3, py: 2 }}
+            >
+              <Box sx={{ color: 'attention.fg', display: 'flex' }}>
+                <HourglassIcon size={16} />
+              </Box>
+              <Text sx={{ flex: 1, fontWeight: 'semibold' }}>
+                {HOME_WORDS.waiting(waiting)}
+              </Text>
+              <Button size="small" onClick={() => onPlace(APPROVALS_PLACE)}>
+                {HOME_WORDS.openApprovals}
+              </Button>
+            </Card>
+          ) : null}
+
+          <Box
+            sx={{
+              display: 'grid',
+              gap: 4,
+              gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
+              alignItems: 'stretch',
+            }}
+          >
+            <Card
+              as="section"
+              border
+              shadow="none"
+              aria-label={HOME_WORDS.scoreTitle}
+              data-testid="home-score"
+              sx={{ p: 4, gap: 3 }}
+            >
+              <Heading as="h3" sx={cardTitle}>
+                {HOME_WORDS.scoreTitle}
+              </Heading>
+              {score ? (
+                <>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'flex-end',
+                      gap: 4,
+                      flexWrap: 'wrap',
+                    }}
+                  >
+                    <Figure
+                      label={HOME_WORDS.today}
+                      value={score.score}
+                      note={score.grade}
+                    />
+                    {score.withAgentServer !== null ? (
+                      <>
+                        <Box sx={{ color: 'fg.subtle', pb: 4 }}>
+                          <ArrowRightIcon size={24} />
+                        </Box>
+                        <Figure
+                          label={HOME_WORDS.withServer}
+                          value={score.withAgentServer}
+                          tone="success.fg"
+                          note={`+${score.withAgentServer - score.score} points`}
+                        />
+                      </>
+                    ) : null}
+                  </Box>
+                  <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
+                    {score.withAgentServer !== null
+                      ? HOME_WORDS.withServerSaid
+                      : HOME_WORDS.noGain}
+                  </Text>
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 2,
+                      mt: 'auto',
+                    }}
+                  >
+                    <Text sx={{ flex: 1, fontSize: 0, color: 'fg.muted' }}>
+                      {HOME_WORDS.measuredOn(score.domain, score.day)}
+                    </Text>
+                    <Button size="small" onClick={() => onPlace('ready/past')}>
+                      {HOME_WORDS.readAudit}
+                    </Button>
+                  </Box>
+                </>
+              ) : read.sites === undefined ? (
+                <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
+                  {unread(read.sites)}
+                </Text>
+              ) : (
+                <>
+                  <Figure
+                    label={HOME_WORDS.today}
+                    value="—"
+                    tone="fg.subtle"
+                    note={
+                      homeMeasuring(read.sites)
+                        ? HOME_WORDS.measuring
+                        : HOME_WORDS.notMeasured
+                    }
+                  />
+                  <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
+                    {HOME_WORDS.notMeasuredSaid}
+                  </Text>
+                  <Box sx={{ mt: 'auto' }}>
+                    <Button
+                      variant="primary"
+                      onClick={() => onPlace('ready/audit', 'audit-website')}
+                    >
+                      {HOME_WORDS.audit}
+                    </Button>
+                  </Box>
+                </>
+              )}
+            </Card>
+
+            <Card
+              as="section"
+              border
+              shadow="none"
+              aria-label={HOME_WORDS.setupTitle}
+              data-testid="home-setup"
+              sx={{ p: 4, gap: 3 }}
+            >
+              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
+                <Heading as="h3" sx={{ ...cardTitle, flex: 1 }}>
+                  {HOME_WORDS.setupTitle}
+                </Heading>
+                <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+                  {setupSaid(steps, reading)}
+                </Text>
+              </Box>
+              <Box
+                as="ol"
+                sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 3 }}
+              >
+                {steps.map(step => {
+                  const state = STATE_ICONS[step.state];
+                  const StateIcon = state.icon;
+                  return (
+                    <Box
+                      as="li"
+                      key={step.key}
+                      data-setup-step={step.key}
+                      data-state={step.state}
+                      sx={{ display: 'flex', gap: 2, alignItems: 'flex-start' }}
+                    >
+                      <Box
+                        sx={{ color: state.color, display: 'flex', pt: '2px' }}
+                      >
+                        <StateIcon size={16} aria-label={state.said} />
+                      </Box>
+                      <Box sx={{ flex: 1, minWidth: 0 }}>
+                        <Text
+                          sx={{
+                            display: 'block',
+                            fontWeight: 'semibold',
+                            color:
+                              step.state === 'done' ? 'fg.muted' : 'fg.default',
+                          }}
+                        >
+                          {step.name}
+                        </Text>
+                        <Text
+                          sx={{
+                            display: 'block',
+                            fontSize: 0,
+                            color: 'fg.muted',
+                          }}
+                        >
+                          {step.says}
+                        </Text>
+                      </Box>
+                      {step === next ? (
+                        <Button
+                          size="small"
+                          variant="primary"
+                          onClick={() => onPlace(step.place, step.intent)}
+                        >
+                          {step.act}
+                        </Button>
+                      ) : null}
+                    </Box>
+                  );
+                })}
+              </Box>
+            </Card>
+          </Box>
+
+          <Card
+            as="section"
+            border
+            shadow="none"
+            aria-label={HOME_WORDS.trafficTitle}
+            data-testid="home-traffic"
+            sx={{ p: 4, gap: 3 }}
+          >
+            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
+              <Heading as="h3" sx={{ ...cardTitle, flex: 1 }}>
+                {HOME_WORDS.trafficTitle}
+              </Heading>
+              <Button
+                size="small"
+                variant="invisible"
+                trailingVisual={ArrowRightIcon}
+                onClick={() => onPlace('server/traffic')}
+              >
+                {HOME_WORDS.openTraffic}
+              </Button>
+            </Box>
+            {traffic ? (
+              <>
+                <Box sx={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                  {trafficFactsOf(traffic).map(fact => (
+                    <Box key={fact.label}>
+                      <Text
+                        sx={{
+                          display: 'block',
+                          fontSize: 4,
+                          fontWeight: 'bold',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {fact.value}
+                      </Text>
+                      <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+                        {fact.label}
+                      </Text>
+                    </Box>
+                  ))}
+                </Box>
+                {quiet(traffic) ? (
+                  <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
+                    {HOME_WORDS.noTraffic}
+                  </Text>
+                ) : (
+                  <TrafficBars traffic={traffic} height={56} />
+                )}
+                <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+                  {HOME_WORDS.trafficSaid(traffic.days)}
+                </Text>
+              </>
+            ) : (
+              <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
+                {unread(traffic)}
+              </Text>
+            )}
+          </Card>
+
+          <Box as="section" aria-label={HOME_WORDS.productsTitle}>
+            <Heading as="h3" sx={{ ...cardTitle, mb: 2 }}>
+              {HOME_WORDS.productsTitle}
+            </Heading>
+            <Box
+              sx={{
+                display: 'grid',
+                gap: 3,
+                gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+              }}
+            >
+              {PRODUCTS.filter(product => product.key !== 'home').map(
+                product => {
+                  const ProductIcon = PRODUCT_ICONS[product.key];
+                  const line =
+                    lines[product.key as Exclude<ProductKey, 'home'>];
+                  return (
+                    <Card
+                      key={product.key}
+                      as="button"
+                      type="button"
+                      border
+                      interactive
+                      shadow="none"
+                      hoverEffect="lift"
+                      data-product-card={product.key}
+                      onClick={() => onProduct(product.key)}
+                      sx={{
+                        p: 3,
+                        gap: 2,
+                        textAlign: 'left',
+                        font: 'inherit',
+                        color: 'fg.default',
+                      }}
+                    >
+                      <Box
+                        sx={{ display: 'flex', alignItems: 'center', gap: 2 }}
+                      >
+                        <Box sx={{ color: 'accent.fg', display: 'flex' }}>
+                          <ProductIcon size={16} />
+                        </Box>
+                        <Text sx={{ flex: 1, fontWeight: 'semibold' }}>
+                          {product.label}
+                        </Text>
+                        <Box sx={{ color: 'fg.subtle', display: 'flex' }}>
+                          <ArrowRightIcon size={16} />
+                        </Box>
+                      </Box>
+                      <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
+                        {product.says}
+                      </Text>
+                      {line ? (
+                        <Text
+                          sx={{ fontSize: 0, fontWeight: 'semibold' }}
+                          data-product-line={product.key}
+                        >
+                          {line}
+                        </Text>
+                      ) : null}
+                    </Card>
+                  );
+                }
+              )}
+            </Box>
+          </Box>
+        </Box>
+      </Box>
+    </Box>
+  );
+};
+
+export default Home;

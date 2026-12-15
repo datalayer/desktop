@@ -57,22 +57,39 @@ test('embeds no web page: one window, no child view', async () => {
 test('the menu, signed out: no session on Datalayer, no sign-out, no stop', async () => {
   const menu = await menuLabels(launched.app);
   expect(Object.keys(menu)).toEqual([
-    'Sessions',
-    'Edit',
     'File',
+    'Edit',
     'View',
-    'Help',
-  ]);
-  expect(menu.File).toEqual(['Work in a folder…', 'Import a session…', 'Quit']);
-  expect(menu.Sessions).toEqual(['Resume last']);
-  expect(menu.View.slice(0, 7)).toEqual([
-    'Sessions',
     'Agent Ready',
     'Agent Studio',
     'Agent Server',
+    'Help',
+  ]);
+  expect(menu.File).toEqual(['Work in a folder…', 'Import a session…', 'Quit']);
+  expect(menu.View.slice(0, 2)).toEqual(['Home', 'Command palette…']);
+  expect(menu['Agent Ready'].slice(0, 3)).toEqual([
+    'Open Agent Ready',
+    'Audit a website…',
+    'Past audits',
+  ]);
+  expect(menu['Agent Studio']).toEqual([
+    'Open Agent Studio',
+    'Your agents',
+    'Sessions',
+    'Active agents',
     'Spaces',
-    'Agents',
     'Environments',
+    'Resume the last session',
+    'New agent on datalayer.ai',
+  ]);
+  expect(menu['Agent Server'].slice(0, 7)).toEqual([
+    'Open Agent Server',
+    'Open approvals',
+    'Add a website…',
+    'Traffic',
+    'Websites',
+    'Actions',
+    'Permissions',
   ]);
   expect(menu.Help).toEqual([
     'Datalayer docs',

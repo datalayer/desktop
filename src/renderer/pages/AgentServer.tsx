@@ -21,7 +21,7 @@
  * @module renderer/pages/AgentServer
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
   Heading,
@@ -30,22 +30,33 @@ import {
   SegmentedControl,
   Text,
   TextInput,
+  ToggleSwitch,
 } from '@primer/react';
 import { Box } from '@datalayer/primer-addons';
-import { SyncIcon } from '@primer/octicons-react';
 import {
-  type ServerActions,
-  type ServerHold,
-  type ServerPermissions,
-  type ServerSite,
-  type ServerTraffic,
-  serverWebUrl,
-  type ToolDecision,
-  type ToolDecisionChoice,
-} from '../../shared/server';
+  CheckCircleIcon,
+  GlobeIcon,
+  GraphIcon,
+  SyncIcon,
+  ZapIcon,
+} from '@primer/octicons-react';
+import type { PageIntent } from '../navigation/intent';
+import EmptyState from '../components/products/EmptyState';
+import PageHeader from '../components/products/PageHeader';
+import TrafficBars from '../components/products/TrafficBars';
+import type {
+  ServerTraffic,
+  ShieldHold,
+  ShieldToolInventory,
+  ShieldToolPermissions,
+  Site,
+  ToolDecision,
+  ToolDecisionChoice,
+} from '@datalayer/agent-server/client';
+import { serverWebUrl } from '../../shared/server';
 import OpenOnWeb from '../components/apps/OpenOnWeb';
 import {
-  dayBarsOf,
+  actionRowsOf,
   DECISION_NAMES,
   DECISION_WORDS,
   decisionCountsSaid,
@@ -54,7 +65,6 @@ import {
   quiet,
   recordSaid,
   ruleRowsOf,
-  SERVER_SECTIONS,
   SERVER_WORDS,
   type ServerSection,
   siteSaid,
@@ -64,6 +74,12 @@ import {
 /** Props for {@link AgentServer}. */
 export interface AgentServerProps {
   isAuthenticated: boolean;
+  /** The section the sidebar shows. */
+  section: ServerSection;
+  /** What the palette or the menu asked of the page, when it did. */
+  intent?: PageIntent | null;
+  /** The calls waiting, as the main process last told them; null before it did. */
+  waiting?: ShieldHold[] | null;
 }
 
 const message = (error: unknown): string =>
@@ -113,26 +129,13 @@ const Traffic: React.FC<{ traffic: ServerTraffic }> = ({ traffic }) => (
       ))}
     </Box>
     {quiet(traffic) ? (
-      <Muted>{SERVER_WORDS.noTraffic}</Muted>
+      <EmptyState
+        icon={GraphIcon}
+        title={SERVER_WORDS.noTraffic}
+        says={SERVER_WORDS.noTrafficSaid}
+      />
     ) : (
-      <Box
-        role="img"
-        aria-label={`Requests a day, the last ${traffic.days} days`}
-        sx={{ display: 'flex', alignItems: 'flex-end', gap: '2px', height: 80 }}
-      >
-        {dayBarsOf(traffic).map(bar => (
-          <Box
-            key={bar.day}
-            title={`${bar.day}: ${bar.turns}`}
-            sx={{
-              flex: 1,
-              minHeight: '1px',
-              height: `${Math.round(bar.share * 100)}%`,
-              bg: 'accent.emphasis',
-            }}
-          />
-        ))}
-      </Box>
+      <TrafficBars traffic={traffic} />
     )}
     {traffic.agents.length > 0 ? (
       <Box as="section" aria-label={SERVER_WORDS.perAgent}>
@@ -178,20 +181,49 @@ const Traffic: React.FC<{ traffic: ServerTraffic }> = ({ traffic }) => (
   </Box>
 );
 
-const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
-  const [section, setSection] = useState<ServerSection>('traffic');
+const AgentServer: React.FC<AgentServerProps> = ({
+  isAuthenticated,
+  section,
+  intent,
+  waiting,
+}) => {
   const [landing, setLanding] = useState('');
   const [problem, setProblem] = useState('');
   const [said, setSaid] = useState('');
   const [busy, setBusy] = useState(false);
   const [traffic, setTraffic] = useState<ServerTraffic | null>(null);
-  const [sites, setSites] = useState<ServerSite[] | null>(null);
-  const [actions, setActions] = useState<ServerActions | null>(null);
-  const [permissions, setPermissions] = useState<ServerPermissions | null>(
+  const [sites, setSites] = useState<Site[] | null>(null);
+  const [actions, setActions] = useState<ShieldToolInventory | null>(null);
+  const [permissions, setPermissions] = useState<ShieldToolPermissions | null>(
     null
   );
-  const [holds, setHolds] = useState<ServerHold[] | null>(null);
+  const [holds, setHolds] = useState<ShieldHold[] | null>(null);
   const [typed, setTyped] = useState('');
+  const [notified, setNotified] = useState<boolean | null>(null);
+  const address = useRef<HTMLInputElement>(null);
+
+  // *Add a website…* (the palette, the menu): the caret in the address.
+  useEffect(() => {
+    if (intent?.name === 'add-website' && section === 'websites') {
+      address.current?.focus();
+    }
+  }, [intent, section]);
+
+  // The calls waiting, as the main process tells them: the list follows.
+  useEffect(() => {
+    if (waiting) {
+      setHolds(waiting);
+    }
+  }, [waiting]);
+
+  // Whether a call that comes to wait is notified, on Approvals.
+  useEffect(() => {
+    if (section === 'approvals' && isAuthenticated) {
+      void window.desktopAPI.settings
+        .approvalNotifications()
+        .then(setNotified, () => undefined);
+    }
+  }, [section, isAuthenticated]);
 
   useEffect(() => {
     void window.desktopAPI.shell.landing().then(setLanding, () => undefined);
@@ -249,7 +281,7 @@ const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
     const at =
       section === 'permissions' && permissions
         ? { level: permissions.level, subject: permissions.subject }
-        : actions?.changeable;
+        : (actions?.changeable ?? null);
     if (!at) {
       return;
     }
@@ -281,6 +313,7 @@ const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
         <Box sx={{ display: 'grid', gap: 3 }} data-testid="server-websites">
           <Box sx={{ display: 'flex', gap: 2 }}>
             <TextInput
+              ref={address}
               aria-label={SERVER_WORDS.siteAddress}
               placeholder="https://example.com"
               value={typed}
@@ -305,7 +338,11 @@ const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
               <Muted>{SERVER_WORDS.reading}</Muted>
             )
           ) : sites.length === 0 ? (
-            <Muted>{SERVER_WORDS.noSite}</Muted>
+            <EmptyState
+              icon={GlobeIcon}
+              title={SERVER_WORDS.noSite}
+              says={SERVER_WORDS.noSiteSaid}
+            />
           ) : (
             <Box as="ul" sx={rows} aria-label={SERVER_WORDS.sections.websites}>
               {sites.map(site => (
@@ -371,17 +408,24 @@ const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
       if (!actions) {
         return problem ? null : <Muted>{SERVER_WORDS.reading}</Muted>;
       }
-      if (actions.actions.length === 0) {
-        return <Muted>{SERVER_WORDS.noAction}</Muted>;
+      const listed = actionRowsOf(actions);
+      if (listed.length === 0) {
+        return (
+          <EmptyState
+            icon={ZapIcon}
+            title={SERVER_WORDS.noAction}
+            says={SERVER_WORDS.noActionSaid}
+          />
+        );
       }
       return (
         <Box sx={{ display: 'grid', gap: 3 }} data-testid="server-actions">
           <Muted>
-            {decisionCountsSaid(actions.actions)}
+            {decisionCountsSaid(listed)}
             {actions.changeable ? '' : ` · ${SERVER_WORDS.mayNotChange}`}
           </Muted>
           <Box as="ul" sx={rows} aria-label={SERVER_WORDS.sections.actions}>
-            {actions.actions.map(action => (
+            {listed.map(action => (
               <Box
                 as="li"
                 key={action.name}
@@ -436,7 +480,7 @@ const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
       }
       return (
         <Box sx={{ display: 'grid', gap: 3 }} data-testid="server-permissions">
-          {permissions.rules.length === 0 ? (
+          {permissions.tools.length === 0 ? (
             <Muted>{SERVER_WORDS.noRule}</Muted>
           ) : null}
           <Box as="ol" sx={rows} aria-label={SERVER_WORDS.sections.permissions}>
@@ -473,50 +517,91 @@ const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
     if (!holds) {
       return problem ? null : <Muted>{SERVER_WORDS.reading}</Muted>;
     }
+    const notify =
+      notified === null ? null : (
+        <Box
+          sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 3 }}
+          data-testid="approval-notifications"
+        >
+          <Text id="approval-notifications-label" sx={{ flex: 1, fontSize: 1 }}>
+            {SERVER_WORDS.notify}
+            <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
+              {SERVER_WORDS.notifySaid}
+            </Text>
+          </Text>
+          <ToggleSwitch
+            size="small"
+            aria-labelledby="approval-notifications-label"
+            checked={notified}
+            onClick={() => {
+              const next = !notified;
+              setNotified(next);
+              void window.desktopAPI.settings
+                .setApprovalNotifications(next)
+                .catch(error => {
+                  setNotified(!next);
+                  setProblem(message(error));
+                });
+            }}
+          />
+        </Box>
+      );
     if (holds.length === 0) {
-      return <Muted>{SERVER_WORDS.noHold}</Muted>;
+      return (
+        <>
+          {notify}
+          <EmptyState
+            icon={CheckCircleIcon}
+            title={SERVER_WORDS.noHold}
+            says={SERVER_WORDS.noHoldSaid}
+          />
+        </>
+      );
     }
     return (
-      <Box
-        as="ul"
-        sx={rows}
-        aria-label={SERVER_WORDS.sections.approvals}
-        data-testid="server-approvals"
-      >
-        {holdRowsOf(holds).map(one => (
-          <Box as="li" key={one.hold.id} data-hold-row={one.hold.id} sx={row}>
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-              <Text sx={{ display: 'block', fontWeight: 'semibold' }}>
-                {one.title}
-              </Text>
-              <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
-                {one.said}
-              </Text>
+      <>
+        {notify}
+        <Box
+          as="ul"
+          sx={rows}
+          aria-label={SERVER_WORDS.sections.approvals}
+          data-testid="server-approvals"
+        >
+          {holdRowsOf(holds).map(one => (
+            <Box as="li" key={one.hold.id} data-hold-row={one.hold.id} sx={row}>
+              <Box sx={{ flex: 1, minWidth: 0 }}>
+                <Text sx={{ display: 'block', fontWeight: 'semibold' }}>
+                  {one.title}
+                </Text>
+                <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
+                  {one.said}
+                </Text>
+              </Box>
+              {(['allow', 'deny'] as const).map(outcome => (
+                <Button
+                  key={outcome}
+                  size="small"
+                  variant={outcome === 'allow' ? 'primary' : 'danger'}
+                  disabled={busy}
+                  onClick={() =>
+                    void change(async () => {
+                      await window.desktopAPI.server.resolve({
+                        id: one.hold.id,
+                        outcome,
+                      });
+                      return outcome === 'allow'
+                        ? SERVER_WORDS.allowed(one.title)
+                        : SERVER_WORDS.denied(one.title);
+                    })
+                  }
+                >
+                  {outcome === 'allow' ? SERVER_WORDS.allow : SERVER_WORDS.deny}
+                </Button>
+              ))}
             </Box>
-            {(['allow', 'deny'] as const).map(outcome => (
-              <Button
-                key={outcome}
-                size="small"
-                variant={outcome === 'allow' ? 'primary' : 'danger'}
-                disabled={busy}
-                onClick={() =>
-                  void change(async () => {
-                    await window.desktopAPI.server.resolve({
-                      id: one.hold.id,
-                      outcome,
-                    });
-                    return outcome === 'allow'
-                      ? SERVER_WORDS.allowed(one.title)
-                      : SERVER_WORDS.denied(one.title);
-                  })
-                }
-              >
-                {outcome === 'allow' ? SERVER_WORDS.allow : SERVER_WORDS.deny}
-              </Button>
-            ))}
-          </Box>
-        ))}
-      </Box>
+          ))}
+        </Box>
+      </>
     );
   };
 
@@ -530,66 +615,44 @@ const AgentServer: React.FC<AgentServerProps> = ({ isAuthenticated }) => {
       }}
       data-testid="agent-server-page"
     >
-      <Box
-        sx={{
-          p: 3,
-          pb: 2,
-          borderBottom: '1px solid',
-          borderColor: 'border.default',
-        }}
+      <PageHeader
+        title={SERVER_WORDS.sections[section]}
+        purpose={SERVER_WORDS.purposes[section]}
       >
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Heading as="h2" sx={{ fontSize: 3, m: 0, flex: 1 }}>
-            {SERVER_WORDS.title}
-          </Heading>
-          {landing ? (
-            <OpenOnWeb
-              url={serverWebUrl(landing)}
-              label={SERVER_WORDS.openOnWeb}
-            />
-          ) : null}
-          <IconButton
-            icon={SyncIcon}
-            aria-label={SERVER_WORDS.refresh}
-            size="small"
-            variant="invisible"
-            disabled={!isAuthenticated}
-            onClick={() => void read(section)}
+        {landing ? (
+          <OpenOnWeb
+            url={serverWebUrl(landing)}
+            label={SERVER_WORDS.openOnWeb}
           />
+        ) : null}
+        <IconButton
+          icon={SyncIcon}
+          aria-label={SERVER_WORDS.refresh}
+          size="small"
+          variant="invisible"
+          disabled={!isAuthenticated}
+          onClick={() => void read(section)}
+        />
+      </PageHeader>
+      <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+        <Box sx={{ p: 4, maxWidth: 920 }}>
+          {said ? (
+            <Text as="p" role="status" sx={{ mt: 0, mb: 3, fontSize: 1 }}>
+              {said}
+            </Text>
+          ) : null}
+          {problem ? (
+            <Text
+              as="p"
+              role="alert"
+              sx={{ mt: 0, mb: 3, fontSize: 1, color: 'danger.fg' }}
+            >
+              {problem}
+            </Text>
+          ) : null}
+          {body()}
         </Box>
-        <Text as="p" sx={{ color: 'fg.muted', mt: 1, mb: 0 }}>
-          {SERVER_WORDS.promise}
-        </Text>
-        <SegmentedControl
-          aria-label="Section"
-          sx={{ mt: 2 }}
-          onChange={index => setSection(SERVER_SECTIONS[index])}
-        >
-          {SERVER_SECTIONS.map(one => (
-            <SegmentedControl.Button key={one} selected={section === one}>
-              {SERVER_WORDS.sections[one]}
-            </SegmentedControl.Button>
-          ))}
-        </SegmentedControl>
-        <Text as="p" sx={{ mt: 2, mb: 0, fontSize: 1, color: 'fg.muted' }}>
-          {SERVER_WORDS.purposes[section]}
-        </Text>
-        {said ? (
-          <Text as="p" role="status" sx={{ mt: 2, mb: 0, fontSize: 1 }}>
-            {said}
-          </Text>
-        ) : null}
-        {problem ? (
-          <Text
-            as="p"
-            role="alert"
-            sx={{ mt: 2, mb: 0, fontSize: 1, color: 'danger.fg' }}
-          >
-            {problem}
-          </Text>
-        ) : null}
       </Box>
-      <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0, p: 3 }}>{body()}</Box>
     </Box>
   );
 };

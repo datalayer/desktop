@@ -4,10 +4,9 @@
  */
 
 /**
- * A call to one of Datalayer's services with the token the main process
- * holds: signed, never made signed out, a refusal said with the service's
- * own `detail`. Apps, Agent Ready and Agent Server read through it; no
- * renderer holds the token.
+ * What a call to one of Datalayer's services needs from the main process
+ * — the token it holds, `fetch` — and a service's refusal in a sentence.
+ * No renderer holds the token.
  *
  * @module main/services/signed-fetch
  */
@@ -54,40 +53,4 @@ export async function refusal(
     // The status says it.
   }
   return `${what} (${response.status}).`;
-}
-
-/** A signed call: the URL, what was asked (for a refusal's sentence), and a body when it changes something. */
-export type SignedCall = (
-  url: string,
-  what: string,
-  change?: { method: 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown }
-) => Promise<unknown>;
-
-/**
- * The signed call over the given world.
- *
- * @param deps - The token and `fetch`.
- * @param signedOut - The sentence when nobody is signed in.
- *
- * @returns The call: the answer's JSON, or an error with the refusal's sentence.
- */
-export function signedCall(deps: SignedDeps, signedOut: string): SignedCall {
-  return async (url, what, change) => {
-    const token = deps.token();
-    if (!token) {
-      throw new Error(signedOut);
-    }
-    const response = await deps.fetch(url, {
-      ...(change ? { method: change.method } : {}),
-      headers: {
-        Authorization: `Bearer ${token}`,
-        ...(change ? { 'Content-Type': 'application/json' } : {}),
-      },
-      ...(change ? { body: JSON.stringify(change.body ?? {}) } : {}),
-    });
-    if (!response.ok) {
-      throw new Error(await refusal(response, what));
-    }
-    return response.json();
-  };
 }

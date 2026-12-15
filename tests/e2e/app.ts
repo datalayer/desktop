@@ -236,9 +236,22 @@ export function loginHeading(window: Page) {
   return window.getByRole('heading', { name: 'Connect to Datalayer' });
 }
 
-/** A tab of the signed-in app's header. */
-export function tab(window: Page, label: string) {
-  return window.getByRole('link', { name: label, exact: true });
+/** The sidebar of the product in front: there once the app is signed in. */
+export function sidebar(window: Page) {
+  return window.getByTestId('product-sidebar');
+}
+
+/**
+ * Goes to a place of the app (`studio/sessions`, `server/approvals`): its
+ * product picked in the header's switch, then its section in the sidebar.
+ *
+ * @param window - The app's window.
+ * @param place - The place, `<product>/<section>`.
+ */
+export async function goTo(window: Page, place: string): Promise<void> {
+  const product = place.slice(0, place.indexOf('/'));
+  await window.locator(`[data-product="${product}"]`).click();
+  await sidebar(window).locator(`[data-place="${place}"]`).click();
 }
 
 /**
@@ -264,7 +277,7 @@ export async function signInWithToken(launched: LaunchedApp): Promise<void> {
   await window.getByRole('textbox', { name: /Run URL/ }).fill(iam.url);
   await window.getByRole('textbox', { name: /API Token/ }).fill(iam.token);
   await window.getByRole('button', { name: 'Connect' }).click();
-  await expect(tab(window, 'Spaces')).toBeVisible({ timeout: 60_000 });
+  await expect(sidebar(window)).toBeVisible({ timeout: 60_000 });
 }
 
 /**

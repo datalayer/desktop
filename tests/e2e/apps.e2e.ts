@@ -4,20 +4,20 @@
  */
 
 /**
- * Apps, native (DESKTOP DK-02): signed in, the Apps tab is the
- * app's own page — no web page embedded — listing the person's
- * applications from Spacer (the stub's), each with what its deployments
- * say; one picked shows its Appspec on Build, says on Try why it cannot be
- * talked to here, lists its sessions with their lineage on Activity, and
- * pauses its deployment for the version it runs on Deployments; the View
- * menu's entry shows the tab too.
+ * Agent Studio's agents, native: signed in, *Your agents* is the app's own
+ * page — no web page embedded — listing the person's agents from Spacer
+ * (the stub's), each with what its deployments say; one picked shows its
+ * spec on Build, says on Try why it cannot be talked to here, lists its
+ * sessions with their lineage on Activity, and pauses its deployment for
+ * the version it runs on Deployments; the Agent Studio menu's entry shows
+ * the page too.
  */
 
 import { expect, test } from '@playwright/test';
 import {
   launchApp,
   signInWithToken,
-  tab,
+  goTo,
   windowUrls,
   type LaunchedApp,
 } from './app';
@@ -35,9 +35,9 @@ test.afterAll(async () => {
   await launched.close();
 });
 
-test('the Apps tab lists the applications, natively', async () => {
+test('Agent Studio lists your agents, natively', async () => {
   const { window, app } = launched;
-  await tab(window, 'Agent Studio').click();
+  await goTo(window, 'studio/agents');
   const page = window.getByTestId('apps-page');
   await expect(page.getByRole('heading', { name: 'Your agents' })).toBeVisible({
     timeout: 30_000,
@@ -94,15 +94,15 @@ test('Deployments pauses the deployment for the version it runs', async () => {
   ]);
 });
 
-test('View → Apps shows it as the tab does, and nothing broke', async () => {
+test('Agent Studio → Your agents shows it as the sidebar does, and nothing broke', async () => {
   const { app, window, pageErrors } = launched;
-  await tab(window, 'Spaces').click();
+  await goTo(window, 'studio/spaces');
   await expect(window.getByTestId('apps-page')).toBeHidden();
   await app.evaluate(({ Menu }) => {
-    const view = Menu.getApplicationMenu()?.items.find(
-      item => item.label === 'View'
+    const studio = Menu.getApplicationMenu()?.items.find(
+      item => item.label === 'Agent Studio'
     );
-    view?.submenu?.items.find(item => item.label === 'Agent Studio')?.click();
+    studio?.submenu?.items.find(item => item.label === 'Your agents')?.click();
   });
   await expect(window.getByTestId('apps-page')).toBeVisible();
   expect(pageErrors).toEqual([]);

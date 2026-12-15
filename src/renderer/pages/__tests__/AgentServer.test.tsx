@@ -5,18 +5,20 @@
 
 /**
  * The Agent Server page over a stand-in for the main process: signed out
- * it asks nothing; signed in it reads the section shown; a waiting call is
- * allowed through `server:resolve` and the list is read again; a refusal
- * is said.
+ * it asks nothing; signed in it reads the section the sidebar shows; a
+ * waiting call is allowed through `server:resolve` and the list is read
+ * again; a refusal is said; the list follows what the main process tells;
+ * the notification is switched off on Approvals; *Add a website…* puts
+ * the caret in the address.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AgentServer from '../AgentServer';
-import type { ServerHold } from '../../../shared/server';
+import type { ShieldHold } from '@datalayer/agent-server/client';
 
-const HOLD: ServerHold = {
+const HOLD: ShieldHold = {
   id: 'h1',
   kind: 'defer',
   tool: 'send_mail',
@@ -39,6 +41,11 @@ const server = {
   resolve: vi.fn(),
 };
 
+const settings = {
+  approvalNotifications: vi.fn(),
+  setApprovalNotifications: vi.fn(),
+};
+
 beforeEach(() => {
   // Its own stand-ins alone: the setup's `matchMedia` stays.
   Object.values(server).forEach(mock => mock.mockReset());
@@ -53,12 +60,21 @@ beforeEach(() => {
   (window as unknown as { desktopAPI: unknown }).desktopAPI = {
     shell: { landing: vi.fn().mockResolvedValue('https://datalayer.ai') },
     server,
+    settings,
   };
+  // Primer's switch announces its state through a `live-region` element the
+  // test DOM does not upgrade: its one method stands in.
+  (
+    HTMLElement.prototype as unknown as { announceFromElement: () => unknown }
+  ).announceFromElement = () =>
+    Object.assign(Promise.resolve(), { cancel: () => undefined });
+  settings.approvalNotifications.mockReset().mockResolvedValue(true);
+  settings.setApprovalNotifications.mockReset().mockResolvedValue(undefined);
 });
 
 describe('AgentServer', () => {
   it('asks nothing signed out', async () => {
-    render(<AgentServer isAuthenticated={false} />);
+    render(<AgentServer isAuthenticated={false} section="traffic" />);
     expect(
       await screen.findByText(
         'Sign in to Datalayer to see what reaches your agents.'
@@ -68,22 +84,34 @@ describe('AgentServer', () => {
   });
 
   it('reads the traffic first, and says when nothing reached the agents', async () => {
-    render(<AgentServer isAuthenticated />);
+    const { rerender } = render(
+      <AgentServer isAuthenticated section="traffic" />
+    );
     expect(
       await screen.findByText(
         'No request reached your published agents in this period.'
       )
     ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Traffic' })
+    ).toBeInTheDocument();
     expect(server.traffic).toHaveBeenCalledTimes(1);
     expect(server.approvals).not.toHaveBeenCalled();
+
+    // The sidebar shows another section: that one is read.
+    server.approvals.mockResolvedValue([]);
+    rerender(<AgentServer isAuthenticated section="approvals" />);
+    expect(
+      await screen.findByRole('heading', { name: 'Nothing waits for you' })
+    ).toBeInTheDocument();
+    expect(server.approvals).toHaveBeenCalledTimes(1);
   });
 
   it('allows a waiting call, says it, and reads the list again', async () => {
     server.approvals.mockResolvedValueOnce([HOLD]).mockResolvedValueOnce([]);
     server.resolve.mockResolvedValue(undefined);
     const user = userEvent.setup();
-    render(<AgentServer isAuthenticated />);
-    await user.click(screen.getByRole('button', { name: 'Approvals' }));
+    render(<AgentServer isAuthenticated section="approvals" />);
     expect(await screen.findByText('Send a mail')).toBeInTheDocument();
     expect(screen.getByText('Asked by Desk')).toBeInTheDocument();
 
@@ -95,7 +123,7 @@ describe('AgentServer', () => {
       })
     );
     expect(
-      await screen.findByText('Nothing waits for you.')
+      await screen.findByText('Nothing waits for you')
     ).toBeInTheDocument();
     expect(screen.getByRole('status')).toHaveTextContent(
       'Send a mail is allowed'
@@ -108,12 +136,62 @@ describe('AgentServer', () => {
       new Error('The call could not be denied: it was settled elsewhere.')
     );
     const user = userEvent.setup();
-    render(<AgentServer isAuthenticated />);
-    await user.click(screen.getByRole('button', { name: 'Approvals' }));
+    render(<AgentServer isAuthenticated section="approvals" />);
     await user.click(await screen.findByRole('button', { name: 'Deny' }));
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'it was settled elsewhere'
     );
     expect(screen.getByText('Send a mail')).toBeInTheDocument();
+  });
+
+  it('follows the calls the main process tells of', async () => {
+    server.approvals.mockResolvedValue([]);
+    const { rerender } = render(
+      <AgentServer isAuthenticated section="approvals" waiting={null} />
+    );
+    expect(
+      await screen.findByText('Nothing waits for you')
+    ).toBeInTheDocument();
+    rerender(
+      <AgentServer isAuthenticated section="approvals" waiting={[HOLD]} />
+    );
+    expect(await screen.findByText('Send a mail')).toBeInTheDocument();
+  });
+
+  it('turns the notification off on Approvals, and back on when that is refused', async () => {
+    server.approvals.mockResolvedValue([]);
+    const user = userEvent.setup();
+    render(<AgentServer isAuthenticated section="approvals" />);
+    const toggle = await screen.findByRole('button', {
+      name: /Notify me when a call waits for approval/,
+    });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await user.click(toggle);
+    expect(settings.setApprovalNotifications).toHaveBeenCalledWith(false);
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+    settings.setApprovalNotifications.mockRejectedValue(
+      new Error('The settings could not be written.')
+    );
+    await user.click(toggle);
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'The settings could not be written.'
+    );
+    expect(toggle).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('puts the caret in the address when a website is to be added', async () => {
+    server.sites.mockResolvedValue([]);
+    render(
+      <AgentServer
+        isAuthenticated
+        section="websites"
+        intent={{ name: 'add-website', asked: 1 }}
+      />
+    );
+    expect(
+      await screen.findByRole('heading', { name: 'No website yet' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: /address/i })).toHaveFocus();
   });
 });

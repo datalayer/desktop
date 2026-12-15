@@ -314,7 +314,7 @@ describe('host_context (D-10)', () => {
     const read = vi.fn(async () => notebookContextOf(notebook));
     expect(await hostContextTool(none, read, null)?.handler({})).toEqual({
       error:
-        'No rule of this application lets host_context run: it is left to the person, and Desktop passed nothing.',
+        'No rule of this agent lets host_context run: it is left to the person, and Desktop passed nothing.',
     });
     const left = appHostOf(
       item({
@@ -584,7 +584,7 @@ describe('the review of 2026-10-07: live only, the version said, a signed user s
 
   it('says why none can be talked to, whatever the reason', () => {
     expect(noneTalkableSentence([])).toBe(
-      'You have no deployed applications: ship one from its Ship tab in Apps to talk to it here.'
+      'You have no deployed agent: ship one from its Ship tab in Agent Studio to talk to it here.'
     );
     const closed = deploymentChoicesOf({
       deployments: [
@@ -593,7 +593,7 @@ describe('the review of 2026-10-07: live only, the version said, a signed user s
       ],
     });
     expect(noneTalkableSentence(closed)).toBe(
-      'None of your applications can be talked to here now: each one says why — paused, not always on, or its runtime not running.'
+      'None of your agents can be talked to here now: each one says why — paused, not always on, or its runtime not running.'
     );
     expect(
       noneTalkableSentence(deploymentChoicesOf({ deployments: [running] }))

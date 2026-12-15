@@ -125,23 +125,17 @@ describe('the runtime’s answers', () => {
 
   it('says a refusal as the runtime said it: its detail, its problems, else the text', () => {
     expect(
-      runtimeRefusal(
-        'Configuring the application',
-        422,
-        '{"detail":"no such agent"}'
-      )
+      runtimeRefusal('Configuring the agent', 422, '{"detail":"no such agent"}')
     ).toBe(
-      'Configuring the application was refused by the local runtime (422): no such agent'
+      'Configuring the agent was refused by the local runtime (422): no such agent'
     );
     expect(
       runtimeRefusal(
-        'Configuring the application',
+        'Configuring the agent',
         422,
         '{"detail":{"problems":["a","b"]}}'
       )
-    ).toBe(
-      'Configuring the application was refused by the local runtime (422): a b'
-    );
+    ).toBe('Configuring the agent was refused by the local runtime (422): a b');
     expect(runtimeRefusal('Opening the session', 500, '')).toBe(
       'Opening the session was refused by the local runtime (500).'
     );

@@ -15,13 +15,14 @@
  */
 
 import type {
-  ServerAction,
-  ServerHold,
-  ServerPermissions,
-  ServerSite,
   ServerTraffic,
+  ShieldHold,
+  ShieldTool,
+  ShieldToolInventory,
+  ShieldToolPermissions,
+  Site,
   ToolDecision,
-} from '../../shared/server';
+} from '@datalayer/agent-server/client';
 
 /** The page's sections, in the order they are shown. */
 export const SERVER_SECTIONS = [
@@ -61,22 +62,32 @@ export const SERVER_WORDS = {
     approvals: 'The calls that wait for you to say yes or no.',
   } satisfies Record<ServerSection, string>,
   noTraffic: 'No request reached your published agents in this period.',
+  noTrafficSaid:
+    'Publish an agent in Agent Studio and turn its addresses on: what reaches it is counted here.',
   perAgent: 'By agent, the last 7 days',
   latest: 'Latest conversations',
-  noSite:
-    'No website yet: add yours, publish the record it gives, then check it.',
+  noSite: 'No website yet',
+  noSiteSaid:
+    'Add yours by its address, publish the DNS record it gives, then check the domain.',
   siteAddress: 'A website’s address',
   addSite: 'Add',
   checkSite: 'Check the domain',
   record: 'Publish this DNS record to prove the domain is yours:',
   websitesOnWeb:
     'The keys, the installation steps and what agents read on each page are on datalayer.ai. There too, agent enrichment adds your agent’s tag to the pages an Agent Server proxies.',
-  noAction: 'No action is reachable yet.',
+  noAction: 'No action is reachable yet',
+  noActionSaid:
+    'Actions come from Datalayer’s own tools and from the sources you connect on datalayer.ai.',
   mayNotChange: 'Your role does not let you change what is decided here.',
   noRule:
     'You named no action: everything runs, unless a rule of your organization or team says otherwise.',
   clear: 'Clear',
-  noHold: 'Nothing waits for you.',
+  noHold: 'Nothing waits for you',
+  noHoldSaid:
+    'A call the Shield holds for a person is listed here, and counted in the sidebar and the tray.',
+  notify: 'Notify me when a call waits for approval',
+  notifySaid:
+    'A system notification names the agent and the action, never its arguments. Your system’s own notification settings apply.',
   allow: 'Allow',
   deny: 'Deny',
   allowed: (title: string) =>
@@ -154,7 +165,7 @@ export function quiet(traffic: ServerTraffic): boolean {
 // --- websites ----------------------------------------------------------------
 
 /** A website's state, in a line. */
-export function siteSaid(site: ServerSite): string {
+export function siteSaid(site: Site): string {
   if (site.connected) {
     return 'Connected';
   }
@@ -168,16 +179,51 @@ export function siteSaid(site: ServerSite): string {
 }
 
 /** The record that proves a website's domain, as a DNS zone takes it; empty when ai-agents gave none. */
-export function recordSaid(site: ServerSite): string {
+export function recordSaid(site: Site): string {
   const { type, name, value } = site.record;
   return name && value ? `${type || 'TXT'}  ${name}  ${value}` : '';
 }
 
 // --- actions and permissions -------------------------------------------------
 
+/** One action an agent reaches, as Actions lists it. */
+export interface ActionRow {
+  name: string;
+  title: string;
+  /** What it does: read, write, send, delete… as the Shield classes it. */
+  kind: string;
+  /** Where it is served from: Datalayer's own, or a source's name. */
+  from: string;
+  decision: ToolDecision;
+  /** Why: the rule that decided, in the service's words. */
+  why: string;
+  /** Whether this person may change what is said of it. */
+  mayChange: boolean;
+}
+
+/** One action as the list draws it. */
+export function actionRowOf(tool: ShieldTool): ActionRow {
+  return {
+    name: tool.name,
+    title: tool.title || tool.name,
+    kind: tool.actionClass || 'unclassified',
+    from:
+      tool.origin === 'builtin'
+        ? 'Datalayer'
+        : tool.toolset || tool.server || tool.origin,
+    decision: tool.decision.decision,
+    why: tool.decision.detail,
+    mayChange: tool.mayChange,
+  };
+}
+
+/** The actions, in the service's order. */
+export const actionRowsOf = (inventory: ShieldToolInventory): ActionRow[] =>
+  inventory.items.map(actionRowOf);
+
 /** How many actions each decision holds. */
 export function decisionCountsOf(
-  actions: readonly Pick<ServerAction, 'decision'>[]
+  actions: readonly Pick<ActionRow, 'decision'>[]
 ): Record<ToolDecision, number> {
   const counted: Record<ToolDecision, number> = { allow: 0, ask: 0, deny: 0 };
   for (const action of actions) {
@@ -188,7 +234,7 @@ export function decisionCountsOf(
 
 /** The counts in a line: *12 run · 3 ask · 1 refused*. */
 export function decisionCountsSaid(
-  actions: readonly Pick<ServerAction, 'decision'>[]
+  actions: readonly Pick<ActionRow, 'decision'>[]
 ): string {
   const counted = decisionCountsOf(actions);
   return `${counted.allow} run · ${counted.ask} ask · ${counted.deny} refused`;
@@ -215,8 +261,8 @@ const RULE_ORDER: Record<ToolDecision, number> = { deny: 0, ask: 1, allow: 2 };
  *
  * @returns The rows.
  */
-export function ruleRowsOf(permissions: ServerPermissions): RuleRow[] {
-  const rows: RuleRow[] = [...permissions.rules]
+export function ruleRowsOf(permissions: ShieldToolPermissions): RuleRow[] {
+  const rows: RuleRow[] = [...permissions.tools]
     .sort(
       (a, b) =>
         RULE_ORDER[a.decision] - RULE_ORDER[b.decision] ||
@@ -261,17 +307,17 @@ export function ruleRowsOf(permissions: ServerPermissions): RuleRow[] {
 
 /** A waiting call, as Approvals lists it. */
 export interface HoldRow {
-  hold: ServerHold;
+  hold: ShieldHold;
   title: string;
   /** Who asked, when, until when. */
   said: string;
 }
 
 /** The calls that wait, in the service's order (newest first). */
-export function holdRowsOf(holds: readonly ServerHold[]): HoldRow[] {
+export function holdRowsOf(holds: readonly ShieldHold[]): HoldRow[] {
   return holds.map(hold => {
-    const asked = momentOf(hold.createdAt);
-    const until = momentOf(hold.expiresAt);
+    const asked = momentOf(hold.createdAt ?? '');
+    const until = momentOf(hold.expiresAt ?? '');
     return {
       hold,
       title: hold.title || hold.tool || hold.id,

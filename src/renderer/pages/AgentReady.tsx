@@ -5,21 +5,28 @@
 
 /**
  * Agent Ready, native: the app's own React page, as Sessions and Agent
- * Studio are — no web page embedded. On the left an address to audit, the
- * person's websites (ai-agents', through the main process's `ready:*`) and
- * the audits run on this machine; on the right the audit picked: its
- * score, the score an Agent Server would bring, the four layers, the fixes
- * that come first, what each check found, and the website's past audits.
+ * Studio are — no web page embedded. Two sections, picked in the sidebar:
+ * **Audit** (an address to measure, then the audit it gave: its score, the
+ * score an Agent Server would bring, the four layers, the fixes that come
+ * first, what each check found) and **Past audits** (the person's websites,
+ * ai-agents' through the main process's `ready:*`, and the audits run on
+ * this machine; the one picked read again with every audit of its website).
  *
- * An audit runs on Datalayer (signed in, saved with the website) or on this
- * machine (`agent ready audit`, no sign-in, held until the app closes).
- * What only the web has — journeys, evaluations, the drafted files, the
- * comparison, the weekly monitoring — is opened on datalayer.ai.
+ * An audit runs on Datalayer (saved with the website) or on this machine
+ * (`agent ready audit`, nothing saved on Datalayer, held until the app
+ * closes). What only the web has — journeys, evaluations, the drafted
+ * files, the comparison, the weekly monitoring — is opened on datalayer.ai.
  *
  * @module renderer/pages/AgentReady
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   ActionList,
   Button,
@@ -30,13 +37,21 @@ import {
   TextInput,
 } from '@primer/react';
 import { Box } from '@datalayer/primer-addons';
-import { SyncIcon } from '@primer/octicons-react';
+import {
+  GlobeIcon,
+  HistoryIcon,
+  MeterIcon,
+  SyncIcon,
+} from '@primer/octicons-react';
+import { sectionAt } from '../../shared/navigation';
+import type { PageIntent } from '../navigation/intent';
+import EmptyState from '../components/products/EmptyState';
+import PageHeader from '../components/products/PageHeader';
 import type {
   ReadyAudit,
   ReadyAuditSummary,
-  ReadyCheckStatus,
   ReadySite,
-} from '../../shared/ready';
+} from '@datalayer/agent-ready/client';
 import { readyWebUrl } from '../../shared/ready';
 import OpenOnWeb from '../components/apps/OpenOnWeb';
 import {
@@ -50,12 +65,22 @@ import {
   READY_WORDS,
   siteRowsOf,
   withServerSaid,
+  type ReadyCheckStatus,
 } from './agentReadyPage';
 
 /** Props for {@link AgentReady}. */
 export interface AgentReadyProps {
   isAuthenticated: boolean;
+  /** The section the sidebar shows. */
+  section: ReadySection;
+  /** What the palette or the menu asked of the page, when it did. */
+  intent?: PageIntent | null;
+  /** Takes the person to Audit, from Past audits with nothing in it. */
+  onAudit?: () => void;
 }
+
+/** Agent Ready's sections in the app. */
+export type ReadySection = 'audit' | 'past';
 
 /** What the right side shows: a website of Datalayer, or an audit of this machine. */
 type Picked =
@@ -91,9 +116,11 @@ const AuditRead: React.FC<{ audit: ReadyAudit }> = ({ audit }) => {
         ) : null}
         {server ? <Label variant="accent">{server}</Label> : null}
       </Box>
-      {audit.verdict || audit.summary ? (
+      {audit.report?.verdict || audit.report?.summary ? (
         <Text as="p" sx={{ m: 0, color: 'fg.muted' }}>
-          {[audit.verdict, audit.summary].filter(Boolean).join(' · ')}
+          {[audit.report?.verdict, audit.report?.summary]
+            .filter(Boolean)
+            .join(' · ')}
         </Text>
       ) : null}
 
@@ -103,7 +130,7 @@ const AuditRead: React.FC<{ audit: ReadyAudit }> = ({ audit }) => {
         </Heading>
         <Box sx={{ display: 'grid', gap: 2 }}>
           {layerRowsOf(audit).map(row => (
-            <Box key={row.layer.key} data-layer-row={row.layer.key}>
+            <Box key={row.layer.id} data-layer-row={row.layer.id}>
               <Box sx={{ display: 'flex', gap: 2, alignItems: 'baseline' }}>
                 <Text sx={{ fontWeight: 'semibold', flex: 1 }}>
                   {row.layer.name}
@@ -177,7 +204,7 @@ const AuditRead: React.FC<{ audit: ReadyAudit }> = ({ audit }) => {
           {READY_WORDS.findings}
         </Heading>
         {layerRowsOf(audit).map(row => (
-          <Box key={row.layer.key} sx={{ mb: 3 }}>
+          <Box key={row.layer.id} sx={{ mb: 3 }}>
             <Text sx={{ display: 'block', fontWeight: 'semibold', mb: 1 }}>
               {row.layer.name}
             </Text>
@@ -216,7 +243,21 @@ const AuditRead: React.FC<{ audit: ReadyAudit }> = ({ audit }) => {
   );
 };
 
-const AgentReady: React.FC<AgentReadyProps> = ({ isAuthenticated }) => {
+const AgentReady: React.FC<AgentReadyProps> = ({
+  isAuthenticated,
+  section,
+  intent,
+  onAudit,
+}) => {
+  const address = useRef<HTMLInputElement>(null);
+
+  // *Audit a website…* (the palette, the menu): the caret in the address.
+  useEffect(() => {
+    if (intent?.name === 'audit-website' && section === 'audit') {
+      address.current?.focus();
+    }
+  }, [intent, section]);
+
   const [sites, setSites] = useState<ReadySite[] | null>(null);
   const [listProblem, setListProblem] = useState('');
   const [landing, setLanding] = useState('');
@@ -360,240 +401,313 @@ const AgentReady: React.FC<AgentReadyProps> = ({ isAuthenticated }) => {
     picked?.place === 'local'
       ? (shown?.domain ?? '')
       : (pickedSite?.domain ?? '');
+  const here = sectionAt(`ready/${section}`);
+
+  /** The audit in front: its website, its state, what it found. */
+  const detail = (withPast: boolean): React.ReactNode =>
+    picked ? (
+      <Box sx={{ display: 'grid', gap: 3 }}>
+        <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 2 }}>
+          <Heading as="h3" sx={{ fontSize: 3, m: 0 }}>
+            {heading}
+          </Heading>
+          {picked.place === 'local' ? (
+            <Label variant="secondary">{READY_WORDS.onThisMachine}</Label>
+          ) : null}
+        </Box>
+        {picked.place === 'datalayer' &&
+        pickedSite?.latest?.state === 'running' ? (
+          <Text as="p" role="status" sx={{ m: 0, color: 'fg.muted' }}>
+            {READY_WORDS.measuring}
+          </Text>
+        ) : null}
+        {auditProblem ? (
+          <Text as="p" role="alert" sx={{ m: 0, color: 'danger.fg' }}>
+            {auditProblem}
+          </Text>
+        ) : shown ? (
+          <AuditRead audit={shown} />
+        ) : picked.place === 'datalayer' && auditUid ? (
+          <Text as="p" sx={{ m: 0, color: 'fg.muted' }}>
+            {READY_WORDS.readingAudit}
+          </Text>
+        ) : null}
+        {withPast && picked.place === 'datalayer' ? (
+          <Box as="section" aria-label={READY_WORDS.pastAudits}>
+            <Heading as="h3" sx={{ fontSize: 2, mb: 2 }}>
+              {READY_WORDS.pastAudits}
+            </Heading>
+            {past && past.length === 0 ? (
+              <Text as="p" sx={{ color: 'fg.muted', fontSize: 1 }}>
+                {READY_WORDS.noPast}
+              </Text>
+            ) : (
+              <ActionList
+                aria-label={READY_WORDS.pastAudits}
+                selectionVariant="single"
+              >
+                {pastRowsOf(past ?? []).map(row => (
+                  <ActionList.Item
+                    key={row.audit.uid}
+                    selected={auditUid === row.audit.uid}
+                    disabled={row.audit.state !== 'done'}
+                    onSelect={() => setAuditUid(row.audit.uid)}
+                    data-past-audit-row={row.audit.uid}
+                  >
+                    {row.said}
+                  </ActionList.Item>
+                ))}
+              </ActionList>
+            )}
+          </Box>
+        ) : null}
+      </Box>
+    ) : null;
+
+  const header = (
+    <PageHeader title={here?.label ?? ''} purpose={here?.purpose ?? ''}>
+      {landing ? (
+        <OpenOnWeb url={readyWebUrl(landing)} label={READY_WORDS.openOnWeb} />
+      ) : null}
+      <IconButton
+        icon={SyncIcon}
+        aria-label={READY_WORDS.refresh}
+        size="small"
+        variant="invisible"
+        disabled={!isAuthenticated}
+        onClick={() => void refresh()}
+      />
+    </PageHeader>
+  );
+
+  if (section === 'audit') {
+    return (
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: 'column',
+          height: '100%',
+          minHeight: 0,
+        }}
+        data-testid="agent-ready-page"
+      >
+        {header}
+        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
+          <Box sx={{ p: 4, maxWidth: 860, display: 'grid', gap: 4 }}>
+            <Box
+              as="form"
+              onSubmit={(event: React.FormEvent) => {
+                event.preventDefault();
+                if (isAuthenticated && typed.trim() && busy === null) {
+                  void auditOnDatalayer();
+                }
+              }}
+              sx={{ display: 'grid', gap: 2 }}
+            >
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <TextInput
+                  ref={address}
+                  size="large"
+                  leadingVisual={GlobeIcon}
+                  aria-label={READY_WORDS.address}
+                  placeholder={READY_WORDS.addressPlaceholder}
+                  value={typed}
+                  onChange={event => setTyped(event.target.value)}
+                  sx={{ flex: 1, minWidth: 260 }}
+                />
+                <Button
+                  type="submit"
+                  size="large"
+                  variant="primary"
+                  disabled={!isAuthenticated || !typed.trim() || busy !== null}
+                >
+                  {READY_WORDS.auditOnDatalayer}
+                </Button>
+                <Button
+                  size="large"
+                  disabled={!typed.trim() || busy !== null}
+                  onClick={() => void auditHere()}
+                >
+                  {busy === 'local'
+                    ? READY_WORDS.auditingHere
+                    : READY_WORDS.auditHere}
+                </Button>
+              </Box>
+              <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+                {READY_WORDS.auditHereSaid}
+              </Text>
+              {said ? (
+                <Text
+                  as="p"
+                  role="alert"
+                  sx={{ m: 0, fontSize: 1, color: 'danger.fg' }}
+                >
+                  {said}
+                </Text>
+              ) : null}
+            </Box>
+            {picked ? (
+              detail(false)
+            ) : (
+              <EmptyState
+                icon={MeterIcon}
+                title={READY_WORDS.pickOne}
+                says={READY_WORDS.pickOneSaid}
+              />
+            )}
+            {landing ? (
+              <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
+                {READY_WORDS.webSaid}
+              </Text>
+            ) : null}
+          </Box>
+        </Box>
+      </Box>
+    );
+  }
+
+  const nothingPast =
+    isAuthenticated &&
+    !listProblem &&
+    sites !== null &&
+    rows.length === 0 &&
+    localAudits.length === 0;
 
   return (
     <Box
-      sx={{ display: 'flex', height: '100%', minHeight: 0 }}
+      sx={{
+        display: 'flex',
+        flexDirection: 'column',
+        height: '100%',
+        minHeight: 0,
+      }}
       data-testid="agent-ready-page"
     >
-      <Box
-        sx={{
-          width: 340,
-          flexShrink: 0,
-          display: 'flex',
-          flexDirection: 'column',
-          borderRight: '1px solid',
-          borderColor: 'border.default',
-          minHeight: 0,
-        }}
-      >
-        <Box sx={{ p: 3, pb: 2, display: 'grid', gap: 2 }}>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-            <Heading as="h2" sx={{ fontSize: 2, m: 0, flex: 1 }}>
-              {READY_WORDS.title}
-            </Heading>
-            <IconButton
-              icon={SyncIcon}
-              aria-label={READY_WORDS.refresh}
-              size="small"
-              variant="invisible"
-              disabled={!isAuthenticated}
-              onClick={() => void refresh()}
-            />
-          </Box>
-          <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
-            {READY_WORDS.promise}
-          </Text>
-          <TextInput
-            block
-            aria-label={READY_WORDS.address}
-            placeholder={READY_WORDS.addressPlaceholder}
-            value={typed}
-            onChange={event => setTyped(event.target.value)}
-          />
-          <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
-            <Button
-              size="small"
-              variant="primary"
-              disabled={!isAuthenticated || !typed.trim() || busy !== null}
-              onClick={() => void auditOnDatalayer()}
-            >
-              {READY_WORDS.auditOnDatalayer}
+      {header}
+      {nothingPast ? (
+        <Box sx={{ p: 4, maxWidth: 860 }}>
+          <EmptyState
+            icon={HistoryIcon}
+            title={READY_WORDS.noSite}
+            says={READY_WORDS.noSiteSaid}
+          >
+            <Button variant="primary" onClick={onAudit}>
+              {READY_WORDS.auditOne}
             </Button>
-            <Button
-              size="small"
-              disabled={!typed.trim() || busy !== null}
-              onClick={() => void auditHere()}
-            >
-              {busy === 'local'
-                ? READY_WORDS.auditingHere
-                : READY_WORDS.auditHere}
-            </Button>
-          </Box>
-          <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
-            {READY_WORDS.auditHereSaid}
-          </Text>
-          {said ? (
-            <Text
-              as="p"
-              role="alert"
-              sx={{ m: 0, fontSize: 1, color: 'danger.fg' }}
-            >
-              {said}
-            </Text>
-          ) : null}
+          </EmptyState>
         </Box>
-        <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
-          <Heading as="h3" sx={{ fontSize: 1, px: 3, pt: 2, m: 0 }}>
-            {READY_WORDS.yourSites}
-          </Heading>
-          {!isAuthenticated ? (
-            <Text as="p" sx={{ px: 3, color: 'fg.muted', fontSize: 1 }}>
-              {READY_WORDS.signedOut}
-            </Text>
-          ) : listProblem ? (
-            <Text as="p" sx={{ px: 3, color: 'danger.fg', fontSize: 1 }}>
-              {listProblem}
-            </Text>
-          ) : !sites ? (
-            <Text as="p" sx={{ px: 3, color: 'fg.muted', fontSize: 1 }}>
-              {READY_WORDS.loading}
-            </Text>
-          ) : rows.length === 0 ? (
-            <Text as="p" sx={{ px: 3, color: 'fg.muted', fontSize: 1 }}>
-              {READY_WORDS.noSite}
-            </Text>
-          ) : (
-            <ActionList
-              aria-label={READY_WORDS.yourSites}
-              selectionVariant="single"
+      ) : (
+        <Box sx={{ flex: 1, display: 'flex', minHeight: 0 }}>
+          <Box
+            sx={{
+              width: 300,
+              flexShrink: 0,
+              overflow: 'auto',
+              borderRight: '1px solid',
+              borderColor: 'border.muted',
+              py: 2,
+            }}
+          >
+            <Heading
+              as="h3"
+              sx={{ fontSize: 0, color: 'fg.muted', px: 3, pt: 2, m: 0 }}
             >
-              {rows.map(row => (
-                <ActionList.Item
-                  key={row.site.uid}
-                  selected={
-                    picked?.place === 'datalayer' &&
-                    picked.siteUid === row.site.uid
-                  }
-                  onSelect={() => pickSite(row.site.uid)}
-                  data-site-row={row.site.uid}
-                >
-                  {row.site.domain || row.site.url}
-                  <ActionList.Description variant="block">
-                    {row.said}
-                  </ActionList.Description>
-                </ActionList.Item>
-              ))}
-            </ActionList>
-          )}
-          {localAudits.length > 0 ? (
-            <>
-              <Heading as="h3" sx={{ fontSize: 1, px: 3, pt: 3, m: 0 }}>
-                {READY_WORDS.onThisMachine}
-              </Heading>
-              <Text sx={{ px: 3, fontSize: 0, color: 'fg.muted' }}>
-                {READY_WORDS.onThisMachineSaid}
+              {READY_WORDS.yourSites}
+            </Heading>
+            {!isAuthenticated ? (
+              <Text as="p" sx={{ px: 3, color: 'fg.muted', fontSize: 1 }}>
+                {READY_WORDS.signedOut}
               </Text>
+            ) : listProblem ? (
+              <Text
+                as="p"
+                role="alert"
+                sx={{ px: 3, color: 'danger.fg', fontSize: 1 }}
+              >
+                {listProblem}
+              </Text>
+            ) : !sites ? (
+              <Text as="p" sx={{ px: 3, color: 'fg.muted', fontSize: 1 }}>
+                {READY_WORDS.loading}
+              </Text>
+            ) : rows.length === 0 ? (
+              <Text as="p" sx={{ px: 3, color: 'fg.muted', fontSize: 1 }}>
+                {READY_WORDS.noSiteSaid}
+              </Text>
+            ) : (
               <ActionList
-                aria-label={READY_WORDS.onThisMachine}
+                aria-label={READY_WORDS.yourSites}
                 selectionVariant="single"
               >
-                {localAudits.map(one => (
+                {rows.map(row => (
                   <ActionList.Item
-                    key={one.uid}
+                    key={row.site.uid}
                     selected={
-                      picked?.place === 'local' && picked.uid === one.uid
+                      picked?.place === 'datalayer' &&
+                      picked.siteUid === row.site.uid
                     }
-                    onSelect={() => setPicked({ place: 'local', uid: one.uid })}
-                    data-local-audit-row={one.uid}
+                    onSelect={() => pickSite(row.site.uid)}
+                    data-site-row={row.site.uid}
                   >
-                    {one.domain || one.url}
+                    {row.site.domain || row.site.url}
                     <ActionList.Description variant="block">
-                      {auditSaid(one)}
+                      {row.said}
                     </ActionList.Description>
                   </ActionList.Item>
                 ))}
               </ActionList>
-            </>
-          ) : null}
-        </Box>
-        {landing ? (
-          <Box
-            sx={{
-              p: 3,
-              borderTop: '1px solid',
-              borderColor: 'border.default',
-              display: 'grid',
-              gap: 2,
-            }}
-          >
-            <Text sx={{ fontSize: 0, color: 'fg.muted' }}>
-              {READY_WORDS.webSaid}
-            </Text>
-            <Box>
-              <OpenOnWeb
-                url={readyWebUrl(landing)}
-                label={READY_WORDS.openOnWeb}
-              />
+            )}
+            {localAudits.length > 0 ? (
+              <>
+                <Heading
+                  as="h3"
+                  sx={{ fontSize: 0, color: 'fg.muted', px: 3, pt: 3, m: 0 }}
+                >
+                  {READY_WORDS.onThisMachine}
+                </Heading>
+                <Text sx={{ px: 3, fontSize: 0, color: 'fg.muted' }}>
+                  {READY_WORDS.onThisMachineSaid}
+                </Text>
+                <ActionList
+                  aria-label={READY_WORDS.onThisMachine}
+                  selectionVariant="single"
+                >
+                  {localAudits.map(one => (
+                    <ActionList.Item
+                      key={one.uid}
+                      selected={
+                        picked?.place === 'local' && picked.uid === one.uid
+                      }
+                      onSelect={() =>
+                        setPicked({ place: 'local', uid: one.uid })
+                      }
+                      data-local-audit-row={one.uid}
+                    >
+                      {one.domain || one.url}
+                      <ActionList.Description variant="block">
+                        {auditSaid(one)}
+                      </ActionList.Description>
+                    </ActionList.Item>
+                  ))}
+                </ActionList>
+              </>
+            ) : null}
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0, overflow: 'auto', minHeight: 0 }}>
+            <Box sx={{ p: 4, maxWidth: 860 }}>
+              {picked ? (
+                detail(true)
+              ) : (
+                <EmptyState
+                  icon={HistoryIcon}
+                  title={READY_WORDS.pickSite}
+                  says={READY_WORDS.pickSiteSaid}
+                />
+              )}
             </Box>
           </Box>
-        ) : null}
-      </Box>
-
-      <Box sx={{ flex: 1, minWidth: 0, overflow: 'auto', minHeight: 0 }}>
-        {!picked ? (
-          <Box sx={{ p: 4, maxWidth: 560 }}>
-            <Heading as="h2" sx={{ fontSize: 3, mb: 1 }}>
-              {READY_WORDS.pickOne}
-            </Heading>
-            <Text as="p" sx={{ color: 'fg.muted' }}>
-              {READY_WORDS.pickOneSaid}
-            </Text>
-          </Box>
-        ) : (
-          <Box sx={{ p: 4, display: 'grid', gap: 3, maxWidth: 860 }}>
-            <Heading as="h2" sx={{ fontSize: 3, m: 0 }}>
-              {heading}
-            </Heading>
-            {picked.place === 'datalayer' &&
-            pickedSite?.latest?.state === 'running' ? (
-              <Text as="p" sx={{ m: 0, color: 'fg.muted' }}>
-                {READY_WORDS.measuring}
-              </Text>
-            ) : null}
-            {auditProblem ? (
-              <Text as="p" role="alert" sx={{ m: 0, color: 'danger.fg' }}>
-                {auditProblem}
-              </Text>
-            ) : shown ? (
-              <AuditRead audit={shown} />
-            ) : picked.place === 'datalayer' && auditUid ? (
-              <Text as="p" sx={{ m: 0, color: 'fg.muted' }}>
-                {READY_WORDS.readingAudit}
-              </Text>
-            ) : null}
-            {picked.place === 'datalayer' ? (
-              <Box as="section" aria-label={READY_WORDS.pastAudits}>
-                <Heading as="h3" sx={{ fontSize: 2, mb: 2 }}>
-                  {READY_WORDS.pastAudits}
-                </Heading>
-                {past && past.length === 0 ? (
-                  <Text as="p" sx={{ color: 'fg.muted', fontSize: 1 }}>
-                    {READY_WORDS.noPast}
-                  </Text>
-                ) : (
-                  <ActionList
-                    aria-label={READY_WORDS.pastAudits}
-                    selectionVariant="single"
-                  >
-                    {pastRowsOf(past ?? []).map(row => (
-                      <ActionList.Item
-                        key={row.audit.uid}
-                        selected={auditUid === row.audit.uid}
-                        disabled={row.audit.state !== 'done'}
-                        onSelect={() => setAuditUid(row.audit.uid)}
-                        data-past-audit-row={row.audit.uid}
-                      >
-                        {row.said}
-                      </ActionList.Item>
-                    ))}
-                  </ActionList>
-                )}
-              </Box>
-            ) : null}
-          </Box>
-        )}
-      </Box>
+        </Box>
+      )}
     </Box>
   );
 };

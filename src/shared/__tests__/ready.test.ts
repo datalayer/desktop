@@ -4,22 +4,17 @@
  */
 
 /**
- * Agent Ready's shared parts: the routes asked, ai-agents' answers read
- * (a website, a summary, an audit in full with the engine's layers and
- * the service's fixes), the address an audit on this machine takes, and
- * the report `agent ready audit --json` prints read into the same shape.
+ * What the desktop adds to Agent Ready's client: the address an audit on
+ * this machine takes, and the report `agent ready audit --json` prints
+ * read into the client's own `ReadyAudit`.
  */
 
 import { describe, expect, it } from 'vitest';
 import {
   auditAddressOf,
-  auditSummariesOf,
+  LOCAL_AUDIT_PREFIX,
   localAuditArguments,
   localAuditOf,
-  READY_PATHS,
-  readyAuditOf,
-  readySitesOf,
-  readyUrl,
   readyWebUrl,
 } from '../ready';
 
@@ -64,99 +59,11 @@ const REPORT = {
   ],
 };
 
-describe('the routes', () => {
-  it('are ai-agents’ own, under /ready', () => {
-    expect(readyUrl('https://a.example/', READY_PATHS.sites)).toBe(
-      'https://a.example/api/ai-agents/v1/ready/sites'
-    );
-    expect(READY_PATHS.siteAudits('s 1')).toBe('/sites/s%201/audits');
-    expect(READY_PATHS.audits('s1')).toBe('/audits?site=s1');
-    expect(READY_PATHS.audit('a1')).toBe('/audits/a1');
+describe('the web', () => {
+  it('keeps the rest of Agent Ready', () => {
     expect(readyWebUrl('https://datalayer.ai/')).toBe(
       'https://datalayer.ai/agent-ready'
     );
-  });
-});
-
-describe('ai-agents’ answers', () => {
-  it('reads the websites with their newest audit', () => {
-    const sites = readySitesOf({
-      sites: [
-        {
-          uid: 's1',
-          url: 'https://example.com',
-          domain: 'example.com',
-          role: 'own',
-          latest: {
-            uid: 'a1',
-            state: 'done',
-            score: 61,
-            scoreWithAgentServer: 88,
-            grade: 'C',
-            createdAt: '2026-12-14T09:00:00Z',
-          },
-        },
-        { uid: 's2', domain: 'peer.example', role: 'peer', latest: null },
-      ],
-    });
-    expect(sites[0].latest).toMatchObject({
-      uid: 'a1',
-      place: 'datalayer',
-      score: 61,
-      scoreWithAgentServer: 88,
-    });
-    expect(sites[1]).toMatchObject({ role: 'peer', latest: null });
-  });
-
-  it('refuses an answer without sites, and an audit without its state', () => {
-    expect(() => readySitesOf({})).toThrow('no list of websites');
-    expect(() => auditSummariesOf({ audits: [{ uid: 'a1' }] })).toThrow(
-      'without its uid or state'
-    );
-    expect(() => auditSummariesOf({})).toThrow('no list of audits');
-  });
-
-  it('reads an audit in full: the engine’s layers, the service’s fixes', () => {
-    const audit = readyAuditOf({
-      audit: {
-        uid: 'a1',
-        state: 'done',
-        url: 'https://example.com',
-        domain: 'example.com',
-        score: 61,
-        scoreWithAgentServer: 88,
-        grade: 'C',
-        createdAt: '2026-12-14T09:00:00Z',
-        report: REPORT,
-        fixes: [
-          {
-            id: 'llms',
-            layer: 'discovery',
-            name: 'llms.txt',
-            gain: 6.5,
-            recommendation: 'Publish /llms.txt.',
-            closedByAgentServer: true,
-          },
-        ],
-      },
-    });
-    expect(audit.verdict).toBe('Partly ready');
-    expect(audit.layers[0]).toMatchObject({ key: 'discovery', percent: 80 });
-    expect(audit.layers[0].checks.map(check => check.status)).toEqual([
-      'pass',
-      'fail',
-      'error',
-    ]);
-    expect(audit.fixes).toEqual([
-      {
-        id: 'llms',
-        layer: 'discovery',
-        name: 'llms.txt',
-        gain: 6.5,
-        recommendation: 'Publish /llms.txt.',
-        closedByAgentServer: true,
-      },
-    ]);
   });
 });
 
@@ -209,22 +116,60 @@ describe('an audit on this machine', () => {
       'local-1',
       '2026-12-15T10:00:00.000Z'
     );
+    expect(LOCAL_AUDIT_PREFIX).toBe('local-');
     expect(audit).toMatchObject({
       uid: 'local-1',
-      place: 'local',
+      siteUid: '',
       state: 'done',
+      trigger: 'person',
       domain: 'example.com',
       score: 61,
       scoreWithAgentServer: 88,
       grade: 'C',
       createdAt: '2026-12-15T10:00:00.000Z',
+      finishedAt: '2026-12-15T10:00:00.000Z',
     });
-    expect(audit.fixes[0]).toMatchObject({
-      id: 'llms',
-      gain: 6.5,
-      closedByAgentServer: true,
+    // The engine's report, as the client's audit holds it.
+    expect(audit.report).toMatchObject({
+      score: 61,
+      grade: 'C',
+      verdict: 'Partly ready',
+      summary: 'Agents find the site but cannot act on it.',
+      notes: [],
     });
-    expect(audit.layers[0].checks).toHaveLength(3);
+    expect(audit.report?.layers[0]).toMatchObject({
+      id: 'discovery',
+      percent: 80,
+      weight: 0.3,
+    });
+    // A status the engine does not have is read as not run.
+    expect(audit.report?.layers[0].checks.map(check => check.status)).toEqual([
+      'pass',
+      'fail',
+      'error',
+    ]);
+    expect(audit.layers).toEqual([
+      {
+        key: 'discovery',
+        name: 'Discovery',
+        question: 'Can agents find it?',
+        weight: 0.3,
+        percent: 80,
+      },
+    ]);
+    expect(audit.fixes).toEqual([
+      {
+        id: 'llms',
+        layer: 'discovery',
+        name: 'llms.txt',
+        status: '',
+        gain: 6.5,
+        recommendation: 'Publish /llms.txt.',
+        bonus: false,
+        specUrl: '',
+        closedByAgentServer: true,
+      },
+    ]);
   });
 
   it('says why when the output is no report', () => {

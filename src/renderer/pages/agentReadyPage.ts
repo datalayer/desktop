@@ -9,21 +9,23 @@
  * person already has, or one to add), an audit's score, layers, fixes and
  * findings as the page draws them, the past audits of both places, and the
  * words the page says. What a score is and which fixes come first are the
- * engine's (`shared/ready.ts`); nothing is worked out here.
+ * engine's, as Agent Ready's client reads them; nothing is worked out here.
  *
  * @module renderer/pages/agentReadyPage
  */
 
 import {
-  auditAddressOf,
-  READY_INSTALL_COMMAND,
+  INSTALL_COMMAND,
   type ReadyAudit,
   type ReadyAuditSummary,
   type ReadyCheck,
-  type ReadyCheckStatus,
-  type ReadyLayer,
+  type ReadyReportLayer,
   type ReadySite,
-} from '../../shared/ready';
+} from '@datalayer/agent-ready/client';
+import { auditAddressOf } from '../../shared/ready';
+
+/** What a check came to, as the engine says it. */
+export type ReadyCheckStatus = ReadyCheck['status'];
 
 /** The words the page says, in one place. */
 export const READY_WORDS = {
@@ -35,16 +37,20 @@ export const READY_WORDS = {
   addressPlaceholder: 'https://example.com',
   auditOnDatalayer: 'Audit on Datalayer',
   auditHere: 'Audit on this machine',
-  auditHereSaid: `Runs the same engine here with the agent command, without signing in: a website only this machine reaches can be measured before it is public. It needs the engine beside agent (${READY_INSTALL_COMMAND}).`,
+  auditHereSaid: `On this machine the same engine runs with the agent command and nothing is saved on Datalayer: a website only this machine reaches can be measured before it is public. It needs the engine beside agent (${INSTALL_COMMAND}).`,
   auditingHere: 'Auditing on this machine…',
-  signedOut:
-    'Sign in to Datalayer to save your websites and their audits. An audit on this machine needs no sign-in.',
+  signedOut: 'Sign in to Datalayer to see your websites and their audits.',
   yourSites: 'Your websites',
   loading: 'Reading your websites…',
-  noSite: 'No website yet: type an address above and audit it.',
+  noSite: 'No audit yet',
+  noSiteSaid:
+    'A website you audit on Datalayer is listed here with every audit of it, to read again and to compare over time.',
+  auditOne: 'Audit a website',
+  pickSite: 'Pick a website',
+  pickSiteSaid: 'Its newest audit is read here, with every audit before it.',
   onThisMachine: 'On this machine',
   onThisMachineSaid: 'Listed until the app is closed.',
-  pickOne: 'Audit a website, or pick one on the left.',
+  pickOne: 'Type a website’s address to audit it',
   pickOneSaid:
     'An audit scores four layers, lists the fixes that raise the score most, and says what each check found.',
   measuring: 'Measuring…',
@@ -181,7 +187,7 @@ const FINDING_ORDER: Record<ReadyCheckStatus, number> = {
 
 /** A layer as the page draws it. */
 export interface LayerRow {
-  layer: ReadyLayer;
+  layer: ReadyReportLayer;
   /** `72%`, or *Not scored* when the engine gave it no percent. */
   said: string;
   /** Its checks, what failed first, then what is partial, then the rest in the engine's order. */
@@ -190,9 +196,9 @@ export interface LayerRow {
   toFix: number;
 }
 
-/** An audit's layers, in the engine's order. */
+/** An audit's layers with their checks, in the engine's order: its report's. */
 export function layerRowsOf(audit: ReadyAudit): LayerRow[] {
-  return audit.layers.map(layer => ({
+  return (audit.report?.layers ?? []).map(layer => ({
     layer,
     said: layer.percent === null ? 'Not scored' : `${layer.percent}%`,
     checks: layer.checks

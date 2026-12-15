@@ -232,7 +232,7 @@ export async function listAppChatDeployments(): Promise<AppChatDeployments> {
   const token = sdkBridge.getConfig().token;
   if (!sdkBridge.isAuthenticated() || !token) {
     signedPrefixes = [];
-    throw new Error('Sign in to Datalayer to talk to your applications.');
+    throw new Error('Sign in to Datalayer to talk to your agents.');
   }
   try {
     const response = await fetch(deploymentsUrl(services.aiAgentsUrl), {
@@ -285,7 +285,7 @@ export async function appChatUserToken(
 ): Promise<SignedUser> {
   const token = sdkBridge.getConfig().token;
   if (!sdkBridge.isAuthenticated() || !token) {
-    throw new Error('Sign in to Datalayer to talk to your applications.');
+    throw new Error('Sign in to Datalayer to talk to your agents.');
   }
   if (typeof deploymentUid !== 'string' || !deploymentUid.trim()) {
     throw new Error(

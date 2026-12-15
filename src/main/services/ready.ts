@@ -12,7 +12,7 @@
  *
  * What the desktop adds to the web: **an audit on this machine**. The same
  * engine runs as `agent ready audit <url> --json` with the `agent` the
- * local runtime uses (found the same way), needs no sign-in, and reads a
+ * local runtime uses (found the same way), asks Datalayer nothing, and reads a
  * website from where the person sits. Its report is read into the same
  * shape as Datalayer's; it is held by the page, not stored.
  *
@@ -33,28 +33,31 @@ import {
   readProductUid,
 } from '../../shared/types/ipc.types';
 import {
-  auditSummariesOf,
-  auditSummaryOf,
+  addSite,
+  INSTALL_COMMAND,
+  listAudits,
+  listSites,
+  readAudit,
+  type ReadyAudit,
+  type ReadyAuditSummary,
+  type ReadyClientOptions,
+  ReadyRefused,
+  type ReadySite,
+  startAudit,
+} from '@datalayer/agent-ready/client';
+import {
+  LOCAL_AUDIT_PREFIX,
   localAuditArguments,
   localAuditOf,
-  READY_INSTALL_COMMAND,
-  READY_PATHS,
-  type ReadyAudit,
-  readyAuditOf,
-  type ReadyAuditSummary,
-  type ReadySite,
-  readySiteOf,
-  readySitesOf,
-  readyUrl,
 } from '../../shared/ready';
 import { servicesOf } from './app-chat';
 import { sdkBridge } from './datalayer-sdk-bridge';
 import { localRuntimes } from './local-runtime';
-import { signedCall, type SignedDeps } from './signed-fetch';
+import type { SignedDeps } from './signed-fetch';
 
 /** The sentence when nobody is signed in. */
 export const READY_SIGNED_OUT =
-  'Sign in to Datalayer to audit on Datalayer and save your audits; an audit on this machine needs no sign-in.';
+  'Sign in to Datalayer to audit on Datalayer and save your audits.';
 
 /** How long an audit on this machine has. */
 export const LOCAL_AUDIT_TIMEOUT_MS = 180_000;
@@ -77,11 +80,6 @@ export interface ReadyDeps extends SignedDeps {
   now: () => Date;
 }
 
-const record = (value: unknown): Record<string, unknown> =>
-  value !== null && typeof value === 'object'
-    ? (value as Record<string, unknown>)
-    : {};
-
 /**
  * Why an audit on this machine did not run, in a sentence.
  *
@@ -92,7 +90,7 @@ const record = (value: unknown): Record<string, unknown> =>
 export function localAuditRefusal(answer: CommandAnswer): string {
   const said = `${answer.stderr}\n${answer.stdout}`;
   if (/no such command/i.test(said)) {
-    return `Agent Ready’s engine is not installed beside \`agent\` on this machine: install it in the same environment with \`${READY_INSTALL_COMMAND}\`.`;
+    return `Agent Ready’s engine is not installed beside \`agent\` on this machine: install it in the same environment with \`${INSTALL_COMMAND}\`.`;
   }
   const last = answer.stderr
     .split('\n')
@@ -112,50 +110,48 @@ export function localAuditRefusal(answer: CommandAnswer): string {
  * @returns The calls.
  */
 export function readyCalls(deps: ReadyDeps) {
-  const call = signedCall(deps, READY_SIGNED_OUT);
-  const at = (path: string): string => readyUrl(deps.aiAgentsUrl(), path);
+  const client: ReadyClientOptions = {
+    get baseUrl() {
+      return deps.aiAgentsUrl();
+    },
+    getToken: () => deps.token() ?? undefined,
+    fetch: deps.fetch,
+  };
+  /** Asks Agent Ready's client, signed in; its refusal said after what could not be done. */
+  const asked = async <T>(
+    what: string,
+    ask: (client: ReadyClientOptions) => Promise<T>
+  ): Promise<T> => {
+    if (!deps.token()) {
+      throw new Error(READY_SIGNED_OUT);
+    }
+    try {
+      return await ask(client);
+    } catch (error) {
+      if (error instanceof ReadyRefused) {
+        throw new Error(`${what}: ${error.message}`);
+      }
+      throw error;
+    }
+  };
   let made = 0;
   return {
     /** The person's websites, each with its newest audit. */
-    async sites(): Promise<ReadySite[]> {
-      return readySitesOf(
-        await call(at(READY_PATHS.sites), 'Your websites could not be listed')
-      );
-    },
+    sites: (): Promise<ReadySite[]> =>
+      asked('Your websites could not be listed', listSites),
     /** A website added to the person's own. */
-    async addSite(url: string): Promise<ReadySite> {
-      const body = await call(
-        at(READY_PATHS.sites),
-        'The website could not be added',
-        { method: 'POST', body: { url, role: 'own' } }
-      );
-      return readySiteOf(record(body).site);
-    },
+    addSite: (url: string): Promise<ReadySite> =>
+      asked('The website could not be added', at => addSite(at, url)),
     /** An audit of a website started on Datalayer. */
-    async startAudit(siteUid: string): Promise<ReadyAuditSummary> {
-      const body = await call(
-        at(READY_PATHS.siteAudits(siteUid)),
-        'The audit could not be started',
-        { method: 'POST' }
-      );
-      return auditSummaryOf(record(body).audit);
-    },
+    startAudit: (siteUid: string): Promise<ReadyAuditSummary> =>
+      asked('The audit could not be started', at => startAudit(at, siteUid)),
     /** A website's audits, newest first. */
-    async audits(siteUid: string): Promise<ReadyAuditSummary[]> {
-      return auditSummariesOf(
-        await call(
-          at(READY_PATHS.audits(siteUid)),
-          'The audits could not be listed'
-        )
-      );
-    },
+    audits: (siteUid: string): Promise<ReadyAuditSummary[]> =>
+      asked('The audits could not be listed', at => listAudits(at, siteUid)),
     /** One audit in full. */
-    async audit(uid: string): Promise<ReadyAudit> {
-      return readyAuditOf(
-        await call(at(READY_PATHS.audit(uid)), 'The audit could not be read')
-      );
-    },
-    /** An audit run on this machine by `agent ready audit`, no sign-in. */
+    audit: (uid: string): Promise<ReadyAudit> =>
+      asked('The audit could not be read', at => readAudit(at, uid)),
+    /** An audit run on this machine by `agent ready audit`: nothing asked of Datalayer. */
     async localAudit(address: string): Promise<ReadyAudit> {
       const agent = await deps.agent();
       if (!agent.ok) {
@@ -169,7 +165,7 @@ export function readyCalls(deps: ReadyDeps) {
       made += 1;
       return localAuditOf(
         answer.stdout,
-        `local-${started.getTime()}-${made}`,
+        `${LOCAL_AUDIT_PREFIX}${started.getTime()}-${made}`,
         started.toISOString()
       );
     },
@@ -219,8 +215,14 @@ export const ready = readyCalls({
   now: () => new Date(),
 });
 
-/** Registers the `ready:*` handlers. */
-export function registerReadyIpc(): void {
+/**
+ * Registers the `ready:*` handlers.
+ *
+ * @param observers - Told the websites each time the page reads them (the tray's last score).
+ */
+export function registerReadyIpc(observers: {
+  sites: (sites: readonly ReadySite[]) => void;
+}): void {
   const logged = <T>(what: string, work: () => Promise<T>): Promise<T> =>
     work().catch(error => {
       log.warn(`[Agent Ready] ${what}:`, {
@@ -228,7 +230,13 @@ export function registerReadyIpc(): void {
       });
       throw error;
     });
-  ipcMain.handle(IPC.readySites, () => logged('websites', () => ready.sites()));
+  ipcMain.handle(IPC.readySites, () =>
+    logged('websites', async () => {
+      const sites = await ready.sites();
+      observers.sites(sites);
+      return sites;
+    })
+  );
   ipcMain.handle(IPC.readyAddSite, (_event, argument: unknown) => {
     const url = readAuditAddress(argument, IPC.readyAddSite);
     return logged('website added', () => ready.addSite(url));

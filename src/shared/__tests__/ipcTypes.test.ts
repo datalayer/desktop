@@ -31,6 +31,7 @@ import {
   readPermissionChange,
   readProductUid,
   readSiteOrigin,
+  readSwitch,
 } from '../types/ipc.types';
 
 describe('the folders', () => {
@@ -286,6 +287,9 @@ describe('the dialogs, the shell, Apps, the front', () => {
     expect(() =>
       readPermissionChange({ ...change, decision: 'maybe' })
     ).toThrow(/allow, ask, deny or inherit/);
+    expect(() =>
+      readPermissionChange({ ...change, level: 'everyone' })
+    ).toThrow(/personal, team or organization/);
     expect(() => readPermissionChange({ ...change, tool: '' })).toThrow(
       /tool as a non-empty/
     );
@@ -305,5 +309,14 @@ describe('the dialogs, the shell, Apps, the front', () => {
     expect(() => readHoldResolution({ id: 'a/b', outcome: 'deny' })).toThrow(
       /id as a uid/
     );
+  });
+
+  it('reads a switch of the settings: on or off, nothing else', () => {
+    expect(readSwitch({ on: false }, 'settings:x')).toBe(false);
+    expect(readSwitch({ on: true }, 'settings:x')).toBe(true);
+    expect(() => readSwitch({ on: 'yes' }, 'settings:x')).toThrow(
+      'settings:x takes on as true or false.'
+    );
+    expect(() => readSwitch(undefined, 'settings:x')).toThrow();
   });
 });

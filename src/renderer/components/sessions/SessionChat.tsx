@@ -50,7 +50,7 @@ export interface SessionChatProps {
 
 /** The sentence when a session on Datalayer is opened before the services are known. */
 export const SERVICES_UNKNOWN =
-  'The Datalayer services are not known yet: list your applications first.';
+  'The Datalayer services are not known yet: list your agents first.';
 
 /**
  * The chat for the target: the local runtime's, or the always-on deployment's.

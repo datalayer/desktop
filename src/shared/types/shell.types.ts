@@ -30,13 +30,10 @@ export type MenuActionId =
   | 'resume-last-session'
   | 'export-session'
   | 'open-in-apps'
-  | 'show-sessions'
-  | 'show-agent-ready'
-  | 'show-apps'
-  | 'show-agent-server'
-  | 'show-spaces'
-  | 'show-runtimes'
-  | 'show-environments'
+  /** A command of `shared/commands.ts`, by its id: a product, a section, a product action. */
+  | `command:${string}`
+  /** The command palette, opened. */
+  | 'command-palette'
   | 'sign-out';
 
 /** What the renderer tells the menu about what it shows. */

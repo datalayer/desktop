@@ -6,10 +6,12 @@
 // @vitest-environment node
 
 /**
- * Agent Server's calls in the main process: each signed with the token
- * this process holds, none made signed out, the routes asked, a
- * permission written at the level named, a waiting call settled with its
- * outcome, a refusal said with the service's detail.
+ * Agent Server's calls in the main process, made through its client
+ * (`@datalayer/agent-server/client`): each signed with the token this
+ * process holds, none made signed out, the routes asked, a permission
+ * written at the level named, a waiting call settled with its outcome, a
+ * refusal said with the service's own sentence after what could not be
+ * done.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -49,7 +51,12 @@ function world(answers: Array<{ status: number; body: unknown }>) {
   };
 }
 
-const SITE = { uid: 's1', origin: 'https://example.com', state: 'unproven' };
+const SITE = {
+  uid: 's1',
+  origin: 'https://example.com',
+  host: 'example.com',
+  state: 'unproven',
+};
 
 describe('serverCalls', () => {
   it('reads the five sections on their routes, with the token', async () => {
@@ -60,11 +67,11 @@ describe('serverCalls', () => {
       { status: 200, body: { level: 'personal', subject: 'u1', tools: [] } },
       { status: 200, body: { items: [], next_cursor: null } },
     ]);
-    await calls.traffic();
-    await calls.sites();
-    await calls.actions();
-    await calls.permissions();
-    await calls.approvals();
+    expect((await calls.traffic()).days).toBe(30);
+    expect((await calls.sites()).map(site => site.uid)).toEqual(['s1']);
+    expect((await calls.actions()).items).toEqual([]);
+    expect((await calls.permissions()).level).toBe('personal');
+    expect(await calls.approvals()).toEqual([]);
     expect(asked.map(one => one.url)).toEqual([
       `${AT}/traffic?days=30`,
       `${AT}/sites`,
@@ -73,7 +80,7 @@ describe('serverCalls', () => {
       `${AT}/approvals?status=pending`,
     ]);
     for (const one of asked) {
-      expect(one.init?.method).toBeUndefined();
+      expect(one.init?.method).toBe('GET');
       expect((one.init?.headers as Record<string, string>).Authorization).toBe(
         'Bearer tok'
       );
@@ -109,11 +116,9 @@ describe('serverCalls', () => {
       tool: 'send_mail',
       decision: 'ask',
     });
-    expect(changed).toEqual({
-      tool: 'send_mail',
-      decision: 'ask',
-      effective: 'applied; every gateway decides with it within 30 s',
-    });
+    expect(changed.effective).toBe(
+      'applied; every gateway decides with it within 30 s'
+    );
     expect(asked[0].url).toBe(`${AT}/permissions/personal/u1/send_mail`);
     expect(asked[0].init?.method).toBe('PUT');
     expect(JSON.parse(String(asked[0].init?.body))).toEqual({
@@ -142,6 +147,18 @@ describe('serverCalls', () => {
     await expect(calls.resolve({ id: 'h1', outcome: 'allow' })).rejects.toThrow(
       'The call could not be allowed: The agent that asked never settles its own hold.'
     );
+  });
+
+  it('says the status when the service gives no sentence', async () => {
+    const { calls } = world([{ status: 502, body: {} }]);
+    await expect(calls.traffic()).rejects.toThrow(
+      'The traffic of your agents could not be read: Agent Server did not answer (502). Try again in a moment.'
+    );
+  });
+
+  it('refuses an answer that is not what was asked for', async () => {
+    const { calls } = world([{ status: 200, body: { days: 30 } }]);
+    await expect(calls.traffic()).rejects.toThrow();
   });
 
   it('asks nothing signed out', async () => {

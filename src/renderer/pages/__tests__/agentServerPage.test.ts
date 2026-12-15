@@ -11,12 +11,14 @@
 
 import { describe, expect, it } from 'vitest';
 import type {
-  ServerHold,
-  ServerPermissions,
-  ServerSite,
   ServerTraffic,
-} from '../../../shared/server';
+  ShieldHold,
+  ShieldTool,
+  ShieldToolPermissions,
+  Site,
+} from '@datalayer/agent-server/client';
 import {
+  actionRowsOf,
   dayBarsOf,
   decisionCountsSaid,
   holdRowsOf,
@@ -31,6 +33,7 @@ import {
 
 const traffic = (turns: number[]): ServerTraffic => ({
   days: 30,
+  since: '2026-11-16',
   until: '2026-12-15',
   perDay: turns.map((count, index) => ({
     day: `2026-12-${String(index + 1).padStart(2, '0')}`,
@@ -39,15 +42,22 @@ const traffic = (turns: number[]): ServerTraffic => ({
   last7: { turns: 9, sessions: 4, stopped: 0, refused: 2 },
   agents: [],
   latest: [],
+  byVia: [],
+  visitors: { turns: 0, conversations: 0, stopped: 0 },
+  feedback: { worked: 0, partly: 0, failed: 0 },
+  intents: [],
 });
 
-const site = (over: Partial<ServerSite> = {}): ServerSite => ({
+const site = (over: Partial<Site> = {}): Site => ({
   uid: 's1',
   origin: 'https://example.com',
   host: 'example.com',
   state: 'unproven',
   reason: '',
   record: { type: 'TXT', name: '_datalayer.example.com', value: 'dl=abc' },
+  createdAt: '',
+  provenAt: '',
+  checkedAt: '',
   lastEventAt: '',
   connected: false,
   ...over,
@@ -125,14 +135,80 @@ describe('the actions and the rules', () => {
     ).toBe('2 run · 1 ask · 0 refused');
   });
 
+  it('draws an action with what it does, where it is from and why it is decided', () => {
+    const tool = (over: Partial<ShieldTool>): ShieldTool => ({
+      name: 'send_mail',
+      title: 'Send a mail',
+      server: 'datalayer',
+      origin: 'builtin',
+      actionClass: 'send',
+      derivation: '',
+      detail: '',
+      unclassified: false,
+      labels: [],
+      fingerprint: 'f1',
+      changedSinceApproved: false,
+      decision: {
+        decision: 'ask',
+        layer: 'personal',
+        rule: 'send_mail',
+        detail: 'Your rule asks first',
+      },
+      mayChange: true,
+      ...over,
+    });
+    expect(
+      actionRowsOf({
+        items: [
+          tool({}),
+          tool({
+            name: 'crm_read',
+            title: '',
+            origin: 'source',
+            server: 'crm-server',
+            toolset: 'CRM',
+            actionClass: '',
+            mayChange: false,
+          }),
+          tool({ name: 'x', origin: 'source', server: 'other', toolset: null }),
+        ],
+        changeable: null,
+        approvalSubject: '',
+        sourcesError: null,
+        evaluatedAt: '',
+      })
+    ).toEqual([
+      {
+        name: 'send_mail',
+        title: 'Send a mail',
+        kind: 'send',
+        from: 'Datalayer',
+        decision: 'ask',
+        why: 'Your rule asks first',
+        mayChange: true,
+      },
+      {
+        name: 'crm_read',
+        title: 'crm_read',
+        kind: 'unclassified',
+        from: 'CRM',
+        decision: 'ask',
+        why: 'Your rule asks first',
+        mayChange: false,
+      },
+      expect.objectContaining({ name: 'x', from: 'other' }),
+    ]);
+  });
+
   it('reads the rules top to bottom: refused, asked, run, the level’s, the rest', () => {
-    const permissions: ServerPermissions = {
+    const permissions: ShieldToolPermissions = {
       level: 'personal',
       subject: 'u1',
-      rules: [
-        { tool: 'read_page', decision: 'allow' },
-        { tool: 'send_mail', decision: 'ask' },
-        { tool: 'delete_all', decision: 'deny' },
+      version: 3,
+      tools: [
+        { tool: 'read_page', decision: 'allow', rule: '' },
+        { tool: 'send_mail', decision: 'ask', rule: '' },
+        { tool: 'delete_all', decision: 'deny', rule: '' },
       ],
       allowlist: ['read_page'],
       destructive: 'ask',
@@ -156,9 +232,10 @@ describe('the actions and the rules', () => {
       ruleRowsOf({
         level: 'personal',
         subject: 'u1',
-        rules: [],
+        version: null,
+        tools: [],
         allowlist: null,
-        destructive: '',
+        destructive: null,
         mayChange: false,
       }).map(row => row.key)
     ).toEqual(['default']);
@@ -166,7 +243,7 @@ describe('the actions and the rules', () => {
 });
 
 describe('the calls that wait', () => {
-  const hold = (over: Partial<ServerHold> = {}): ServerHold => ({
+  const hold = (over: Partial<ShieldHold> = {}): ShieldHold => ({
     id: 'h1',
     kind: 'defer',
     tool: 'send_mail',

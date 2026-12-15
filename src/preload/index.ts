@@ -10,6 +10,7 @@
  * @module preload/index
  */
 
+import type { ShieldHold } from '@datalayer/agent-server/client';
 import { contextBridge, ipcRenderer } from 'electron';
 // import log from 'electron-log/renderer'; // Uncomment when needed for logging
 
@@ -317,6 +318,12 @@ const desktopAPI: DesktopAPI = {
   shell: {
     reveal: path => ipcRenderer.invoke(IPC.shellReveal, { path }),
     landing: () => ipcRenderer.invoke(IPC.shellLanding),
+    onOpen: callback =>
+      on(IPC.shellOpen, place => {
+        if (typeof place === 'string') {
+          callback(place);
+        }
+      }),
   },
   ready: {
     sites: () => ipcRenderer.invoke(IPC.readySites),
@@ -337,6 +344,16 @@ const desktopAPI: DesktopAPI = {
       ipcRenderer.invoke(IPC.serverSetPermission, change),
     approvals: () => ipcRenderer.invoke(IPC.serverApprovals),
     resolve: resolution => ipcRenderer.invoke(IPC.serverResolve, resolution),
+    onApprovalsChanged: callback =>
+      on(IPC.serverApprovalsChanged, holds =>
+        callback(Array.isArray(holds) ? (holds as ShieldHold[]) : [])
+      ),
+  },
+  settings: {
+    approvalNotifications: () =>
+      ipcRenderer.invoke(IPC.settingsApprovalNotifications),
+    setApprovalNotifications: value =>
+      ipcRenderer.invoke(IPC.settingsSetApprovalNotifications, { on: value }),
   },
   apps: {
     list: () => ipcRenderer.invoke(IPC.appsList),

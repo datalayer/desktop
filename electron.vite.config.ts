@@ -27,7 +27,13 @@ export default defineConfig({
         // internal ESM directory imports (e.g. '@datalayer/core/lib/client').
         // Native Node ESM (Electron main) rejects directory imports with
         // ERR_UNSUPPORTED_DIR_IMPORT, so leaving them external breaks at load.
-        exclude: ['@datalayer/core', '@datalayer/agent-runtimes'],
+        // Agent Ready's and Agent Server's clients are ESM-only: bundled too.
+        exclude: [
+          '@datalayer/core',
+          '@datalayer/agent-runtimes',
+          '@datalayer/agent-ready',
+          '@datalayer/agent-server',
+        ],
       }),
       {
         name: 'copy-static-files',
@@ -51,7 +57,9 @@ export default defineConfig({
               resolve(__dirname, 'dist/main/about.js')
             );
             // Ensure resources directory exists in dist
-            mkdirSync(resolve(__dirname, 'dist/resources'), { recursive: true });
+            mkdirSync(resolve(__dirname, 'dist/resources'), {
+              recursive: true,
+            });
             // Copy icon.png to dist/resources
             if (existsSync(resolve(__dirname, 'resources/icon.png'))) {
               copyFileSync(
@@ -919,10 +927,19 @@ export default defineConfig({
           }
           // Replace require('../package.json').version with a safe stub
           // (e.g. @jupyter-widgets/controls uses this pattern)
-          if (code.includes("require('../package.json')") || code.includes('require("../package.json")')) {
+          if (
+            code.includes("require('../package.json')") ||
+            code.includes('require("../package.json")')
+          ) {
             return code
-              .replace(/require\(['"]\.\.\/package\.json['"]\)\.version/g, '"1.0.0"')
-              .replace(/require\(['"]\.\.\/package\.json['"]\)/g, '({ version: "1.0.0" })');
+              .replace(
+                /require\(['"]\.\.\/package\.json['"]\)\.version/g,
+                '"1.0.0"'
+              )
+              .replace(
+                /require\(['"]\.\.\/package\.json['"]\)/g,
+                '({ version: "1.0.0" })'
+              );
           }
         },
         resolveId(source: string) {
@@ -971,12 +988,7 @@ export default defineConfig({
       // the lexical package (Insert Table, Insert Equation, runtime dialogs)
       // cannot see the app's ThemeProvider/BaseStyles and never mount. Deduping
       // collapses them to one instance so overlays render correctly.
-      dedupe: [
-        'react',
-        'react-dom',
-        '@primer/react',
-        'styled-components',
-      ],
+      dedupe: ['react', 'react-dom', '@primer/react', 'styled-components'],
       extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json'],
     },
     optimizeDeps: {

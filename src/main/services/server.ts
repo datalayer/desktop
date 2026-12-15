@@ -29,27 +29,32 @@ import {
   readSiteOrigin,
 } from '../../shared/types/ipc.types';
 import {
+  addSite,
+  checkSite,
+  listApprovals,
+  listTools,
+  readPermissions,
+  readServerTraffic,
+  readSites,
+  resolveApproval,
+  type ServerClientOptions,
+  ServerRefused,
+  type ServerTraffic,
+  setPermission,
+  type ShieldHold,
+  type ShieldToolInventory,
+  type ShieldToolPermissionChange,
+  type ShieldToolPermissions,
+  type Site,
+} from '@datalayer/agent-server/client';
+import {
   type HoldResolution,
   type PermissionChange,
-  type PermissionChanged,
-  permissionChangedOf,
-  SERVER_PATHS,
-  type ServerActions,
-  serverActionsOf,
-  type ServerHold,
-  serverHoldsOf,
-  type ServerPermissions,
-  serverPermissionsOf,
-  type ServerSite,
-  serverSiteOf,
-  serverSitesOf,
-  type ServerTraffic,
-  serverTrafficOf,
-  serverUrl,
+  TRAFFIC_DAYS,
 } from '../../shared/server';
 import { servicesOf } from './app-chat';
 import { sdkBridge } from './datalayer-sdk-bridge';
-import { signedCall, type SignedDeps } from './signed-fetch';
+import type { SignedDeps } from './signed-fetch';
 
 /** The sentence when nobody is signed in. */
 export const SERVER_SIGNED_OUT =
@@ -61,11 +66,6 @@ export interface ServerDeps extends SignedDeps {
   aiAgentsUrl: () => string;
 }
 
-const record = (value: unknown): Record<string, unknown> =>
-  value !== null && typeof value === 'object'
-    ? (value as Record<string, unknown>)
-    : {};
-
 /**
  * Agent Server's calls, over the given world.
  *
@@ -74,86 +74,82 @@ const record = (value: unknown): Record<string, unknown> =>
  * @returns The calls.
  */
 export function serverCalls(deps: ServerDeps) {
-  const call = signedCall(deps, SERVER_SIGNED_OUT);
-  const at = (path: string): string => serverUrl(deps.aiAgentsUrl(), path);
+  const client: ServerClientOptions = {
+    get baseUrl() {
+      return deps.aiAgentsUrl();
+    },
+    getToken: () => deps.token() ?? undefined,
+    fetch: deps.fetch,
+  };
+  /** Asks Agent Server's client, signed in; its refusal said after what could not be done. */
+  const asked = async <T>(
+    what: string,
+    ask: (client: ServerClientOptions) => Promise<T>
+  ): Promise<T> => {
+    if (!deps.token()) {
+      throw new Error(SERVER_SIGNED_OUT);
+    }
+    try {
+      return await ask(client);
+    } catch (error) {
+      if (error instanceof ServerRefused) {
+        throw new Error(`${what}: ${error.message}`);
+      }
+      throw error;
+    }
+  };
   return {
     /** What reached the person's published agents. */
-    async traffic(): Promise<ServerTraffic> {
-      return serverTrafficOf(
-        await call(
-          at(SERVER_PATHS.traffic),
-          'The traffic of your agents could not be read'
-        )
-      );
-    },
+    traffic: (): Promise<ServerTraffic> =>
+      asked('The traffic of your agents could not be read', at =>
+        readServerTraffic(at, TRAFFIC_DAYS)
+      ),
     /** The person's websites. */
-    async sites(): Promise<ServerSite[]> {
-      return serverSitesOf(
-        await call(at(SERVER_PATHS.sites), 'Your websites could not be read')
-      );
-    },
+    sites: (): Promise<Site[]> =>
+      asked(
+        'Your websites could not be read',
+        async at => (await readSites(at)).sites
+      ),
     /** A website added, with the record that proves its domain. */
-    async addSite(origin: string): Promise<ServerSite> {
-      const body = await call(
-        at(SERVER_PATHS.sites),
-        'The website could not be added',
-        { method: 'POST', body: { origin } }
-      );
-      return serverSiteOf(record(body).site);
-    },
+    addSite: (origin: string): Promise<Site> =>
+      asked('The website could not be added', at => addSite(at, origin)),
     /** A website's domain, checked now. */
-    async checkSite(uid: string): Promise<ServerSite> {
-      const body = await call(
-        at(SERVER_PATHS.siteCheck(uid)),
-        'The domain could not be checked',
-        { method: 'POST' }
-      );
-      return serverSiteOf(record(body).site);
-    },
+    checkSite: (uid: string): Promise<Site> =>
+      asked('The domain could not be checked', at => checkSite(at, uid)),
     /** The actions an agent reaches, with the Shield's decision of each. */
-    async actions(): Promise<ServerActions> {
-      return serverActionsOf(
-        await call(at(SERVER_PATHS.tools), 'The actions could not be read')
-      );
-    },
+    actions: (): Promise<ShieldToolInventory> =>
+      asked('The actions could not be read', at => listTools(at)),
     /** The person's own permissions. */
-    async permissions(): Promise<ServerPermissions> {
-      return serverPermissionsOf(
-        await call(
-          at(SERVER_PATHS.permissions),
-          'Your permissions could not be read'
-        )
-      );
-    },
+    permissions: (): Promise<ShieldToolPermissions> =>
+      asked('Your permissions could not be read', at =>
+        readPermissions(at, 'personal')
+      ),
     /** One action allowed, asked about or denied at one level. */
-    async setPermission(change: PermissionChange): Promise<PermissionChanged> {
-      const body = await call(
-        at(SERVER_PATHS.permission(change)),
-        'The permission could not be changed',
-        { method: 'PUT', body: { decision: change.decision } }
-      );
-      return permissionChangedOf(body, change);
-    },
+    setPermission: (
+      change: PermissionChange
+    ): Promise<ShieldToolPermissionChange> =>
+      asked('The permission could not be changed', at =>
+        setPermission(at, change)
+      ),
     /** The calls that wait for a person, newest first. */
-    async approvals(): Promise<ServerHold[]> {
-      return serverHoldsOf(
-        await call(
-          at(SERVER_PATHS.approvals),
-          'The approvals could not be read'
-        )
-      );
-    },
+    approvals: (): Promise<ShieldHold[]> =>
+      asked(
+        'The approvals could not be read',
+        async at => (await listApprovals(at, { status: 'pending' })).items
+      ),
     /** A waiting call allowed or denied. */
     async resolve(resolution: HoldResolution): Promise<void> {
-      await call(
-        at(SERVER_PATHS.resolve(resolution.id)),
+      await asked(
         resolution.outcome === 'allow'
           ? 'The call could not be allowed'
           : 'The call could not be denied',
-        {
-          method: 'POST',
-          body: { outcome: resolution.outcome, note: resolution.note ?? '' },
-        }
+        at =>
+          resolveApproval(
+            at,
+            resolution.id,
+            resolution.outcome,
+            resolution.note ?? ''
+          )
       );
     },
   };
@@ -167,8 +163,16 @@ export const server = serverCalls({
   fetch: (...args) => fetch(...args),
 });
 
-/** Registers the `server:*` handlers. */
-export function registerServerIpc(): void {
+/**
+ * Registers the `server:*` handlers.
+ *
+ * @param observers - Told the calls waiting each time the page reads them,
+ * and asked to read them again once one is settled (the tray, the sidebar's count).
+ */
+export function registerServerIpc(observers: {
+  holds: (holds: readonly ShieldHold[]) => void;
+  settled: () => void;
+}): void {
   const logged = <T>(what: string, work: () => Promise<T>): Promise<T> =>
     work().catch(error => {
       log.warn(`[Agent Server] ${what}:`, {
@@ -203,12 +207,17 @@ export function registerServerIpc(): void {
     );
   });
   ipcMain.handle(IPC.serverApprovals, () =>
-    logged('approvals', () => server.approvals())
+    logged('approvals', async () => {
+      const holds = await server.approvals();
+      observers.holds(holds);
+      return holds;
+    })
   );
   ipcMain.handle(IPC.serverResolve, (_event, argument: unknown) => {
     const resolution = readHoldResolution(argument);
-    return logged(`approval ${resolution.outcome}`, () =>
-      server.resolve(resolution)
-    );
+    return logged(`approval ${resolution.outcome}`, async () => {
+      await server.resolve(resolution);
+      observers.settled();
+    });
   });
 }

@@ -40,23 +40,16 @@ import type {
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 import type { DeploymentStateChange } from '../apps';
 import { auditAddressOf } from '../ready';
+import type {
+  ShieldLevel,
+  ToolDecisionChoice,
+} from '@datalayer/agent-server/client';
 import {
   DECISION_CHOICES,
   type HoldResolution,
   type PermissionChange,
+  SHIELD_LEVELS,
   siteOriginOf,
-  type ToolDecisionChoice,
-} from '../server';
-export type { ReadyAudit, ReadyAuditSummary, ReadySite } from '../ready';
-export type {
-  HoldResolution,
-  PermissionChange,
-  PermissionChanged,
-  ServerActions,
-  ServerHold,
-  ServerPermissions,
-  ServerSite,
-  ServerTraffic,
 } from '../server';
 export type {
   ListedApp,
@@ -144,7 +137,7 @@ export const IPC = {
   readyAudits: 'ready:audits',
   /** `{uid}` → {@link ReadyAudit}: one audit in full. */
   readyAudit: 'ready:audit',
-  /** `{url}` → {@link ReadyAudit}: an audit run on this machine by `agent ready audit`, no sign-in. */
+  /** `{url}` → {@link ReadyAudit}: an audit run on this machine by `agent ready audit`; nothing asked of Datalayer. */
   readyLocalAudit: 'ready:local-audit',
   /** → {@link ServerTraffic}: what reached the person's published agents. */
   serverTraffic: 'server:traffic',
@@ -164,6 +157,14 @@ export const IPC = {
   serverApprovals: 'server:approvals',
   /** {@link HoldResolution} → void: a waiting call allowed or denied. */
   serverResolve: 'server:resolve',
+  /** Event: the calls waiting changed; the payload is the new list ({@link ServerHold}[]). */
+  serverApprovalsChanged: 'server:approvals-changed',
+  /** Event main → renderer, a place (`server/approvals`): the tray or a notification was clicked. */
+  shellOpen: 'shell:open',
+  /** → boolean: whether a call that comes to wait for approval is notified. */
+  settingsApprovalNotifications: 'settings:approval-notifications',
+  /** `{on}` → void: turns that notification on or off. */
+  settingsSetApprovalNotifications: 'settings:set-approval-notifications',
   /** `{uid}` renderer → main (invoke, answers nothing): the session the chat shows now, or null — it is never notified (DK-14). */
   attentionFront: 'attention:front',
   /** Event main → renderer {@link AttentionFocus}: a notification or the tray was clicked; the renderer opens that session, or the approval's. */
@@ -574,8 +575,14 @@ export function readPermissionChange(value: unknown): PermissionChange {
       `${channel} takes a decision of allow, ask, deny or inherit, not ${JSON.stringify(decision)}.`
     );
   }
+  const level = text(given, 'level', channel);
+  if (!(SHIELD_LEVELS as readonly string[]).includes(level)) {
+    throw new Error(
+      `${channel} takes a level of personal, team or organization, not ${JSON.stringify(level)}.`
+    );
+  }
   return {
-    level: text(given, 'level', channel),
+    level: level as ShieldLevel,
     subject: text(given, 'subject', channel),
     tool: text(given, 'tool', channel),
     decision: decision as ToolDecisionChoice,
@@ -598,4 +605,13 @@ export function readHoldResolution(value: unknown): HoldResolution {
     outcome,
     ...(note ? { note } : {}),
   };
+}
+
+/** `settings:set-approval-notifications {on}`. */
+export function readSwitch(value: unknown, channel: string): boolean {
+  const on = record(value, channel).on;
+  if (typeof on !== 'boolean') {
+    throw new Error(`${channel} takes on as true or false.`);
+  }
+  return on;
 }

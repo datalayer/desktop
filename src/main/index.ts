@@ -56,6 +56,8 @@ import { closeSignInWindow, openSignInWindow } from './services/sign-in-window';
 import { registerAppsIpc } from './services/apps';
 import { registerReadyIpc } from './services/ready';
 import { registerServerIpc } from './services/server';
+import { productAttention } from './services/product-attention';
+import { IPC, readSwitch } from '../shared/types/ipc.types';
 
 // Type definitions
 interface VersionInfo {
@@ -132,6 +134,8 @@ function registerIPCHandlers(): void {
       });
     }
     refreshMenu({ signedIn: authState.isAuthenticated });
+    // Signed in: the calls waiting and the last score; signed out: none.
+    void productAttention.refresh(true);
   }
 
   /**
@@ -213,8 +217,24 @@ function registerIPCHandlers(): void {
 
   // Agent Ready and Agent Server: their reads and changes, the main
   // process's token; an audit on this machine through the local `agent`.
-  registerReadyIpc();
-  registerServerIpc();
+  registerReadyIpc({ sites: sites => productAttention.sitesRead(sites) });
+  registerServerIpc({
+    holds: holds => productAttention.holdsRead(holds),
+    settled: () => void productAttention.refresh(),
+  });
+  // The notification of a call that comes to wait, on or off.
+  ipcMain.handle(IPC.settingsApprovalNotifications, () =>
+    productAttention.notifications()
+  );
+  ipcMain.handle(
+    IPC.settingsSetApprovalNotifications,
+    (_event, argument: unknown) =>
+      productAttention.setNotifications(
+        readSwitch(argument, IPC.settingsSetApprovalNotifications)
+      )
+  );
+  // The tray and the notifications of the products, read while signed in.
+  productAttention.start();
 
   // The menu's entries follow what the renderer shows (DK-04).
   ipcMain.handle(

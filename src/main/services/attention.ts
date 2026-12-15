@@ -27,14 +27,7 @@
 
 import { readFileSync } from 'fs';
 import { join } from 'path';
-import {
-  app,
-  BrowserWindow,
-  Menu,
-  nativeImage,
-  Notification,
-  Tray,
-} from 'electron';
+import { app, BrowserWindow, nativeImage, Notification } from 'electron';
 import log from 'electron-log/main';
 import {
   type ApprovalRaised,
@@ -53,6 +46,7 @@ import {
   type PendingApproval,
 } from '../../shared/types/ipc.types';
 import { getMainWindow } from '../app/window-manager';
+import { setTrayPart } from './tray';
 
 /** What the OS does, so the tests give a fake. */
 export interface AttentionOs {
@@ -168,8 +162,6 @@ export function createAttention(os: AttentionOs): Attention {
   };
 }
 
-let tray: Tray | null = null;
-
 function settingSound(): boolean {
   try {
     const parsed = JSON.parse(
@@ -181,7 +173,13 @@ function settingSound(): boolean {
   }
 }
 
-function focusWindow(target: AttentionFocus): void {
+/**
+ * Brings the app's window to the front, and tells the renderer where to go.
+ *
+ * @param channel - The event sent.
+ * @param payload - What it carries.
+ */
+export function focusWindowWith(channel: string, payload: unknown): void {
   const window = getMainWindow();
   if (!window || window.isDestroyed()) {
     return;
@@ -191,7 +189,11 @@ function focusWindow(target: AttentionFocus): void {
   }
   window.show();
   window.focus();
-  window.webContents.send(IPC.attentionFocus, target);
+  window.webContents.send(channel, payload);
+}
+
+function focusWindow(target: AttentionFocus): void {
+  focusWindowWith(IPC.attentionFocus, target);
 }
 
 /** The OS as Electron gives it. */
@@ -228,28 +230,16 @@ export function electronOs(): AttentionOs {
       }
       app.setBadgeCount(count);
     },
-    tray: (tooltip, entries, open) => {
-      if (!tray) {
-        try {
-          tray = new Tray(join(__dirname, '../../resources/icon.png'));
-        } catch (error) {
-          log.warn(
-            `[Attention] No tray: ${error instanceof Error ? error.message : String(error)}`
-          );
-          return;
-        }
-      }
-      tray.setToolTip(tooltip);
-      tray.setContextMenu(
-        Menu.buildFromTemplate(
-          entries.map(entry =>
-            entry.key
-              ? { label: entry.label, click: () => open(entry.key) }
-              : { label: entry.label, enabled: false }
-          )
-        )
-      );
-    },
+    // The sessions' part of the tray; the products' is `product-attention`'s.
+    tray: (tooltip, entries, open) =>
+      setTrayPart('sessions', {
+        tooltip,
+        items: entries.map(entry =>
+          entry.key
+            ? { label: entry.label, onClick: () => open(entry.key) }
+            : { label: entry.label }
+        ),
+      }),
     focus: focusWindow,
     sound: settingSound,
   };
