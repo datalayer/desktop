@@ -40,9 +40,9 @@ export const DESKTOP_SESSION_ACTION_WORDS = {
     `Ended ${uid}: it is deleted from its runtime and cannot be resumed; its conversation is in ${file}.`,
   reveal: 'Reveal in Finder',
   revealed: (folder: string): string => `${folder} is shown in the Finder.`,
-  openApps: 'Open in Apps',
+  openApps: 'Open in Agent Studio',
   opened: (title: string): string =>
-    `${title || 'This conversation'} is listed on Activity, with every session of the application.`,
+    `${title || 'This conversation'} is listed on Activity, with every session of the agent.`,
 } as const;
 
 /** The ways the page lends the entries. */

@@ -1,0 +1,296 @@
+/*
+ * Copyright (c) 2023-2025 Datalayer, Inc.
+ * Distributed under the terms of the Modified BSD License.
+ */
+
+/**
+ * Where a person is in the app, the same as on the web: a **product** —
+ * Home, Agent Ready, Agent Studio, Agent Server — picked in the header's
+ * switch, and one of its **sections**, picked in its sidebar. A place is
+ * named `<product>/<section>` (`server/approvals`); a notebook or a document
+ * opened from Spaces is a place of Agent Studio (`studio/notebook-<id>`).
+ *
+ * Switching products takes the person back to the section they left that
+ * product on, not to its first one: a glance sideways, not a fresh start.
+ * What stays on the web for a product is listed under its sections as
+ * links.
+ *
+ * Pure: no Electron, no React. Read by the main process (the menu, the
+ * tray, a notification's click) and the renderer (the header, the sidebar,
+ * the command palette).
+ *
+ * @module shared/navigation
+ */
+
+/** The products, in the order of the header's switch. */
+export const PRODUCT_KEYS = ['home', 'ready', 'studio', 'server'] as const;
+
+/** One of the products. */
+export type ProductKey = (typeof PRODUCT_KEYS)[number];
+
+/** A place: `<product>/<section>`. */
+export type PlaceId = `${ProductKey}/${string}`;
+
+/** A product as the switch, the menu and the palette name it. */
+export interface Product {
+  key: ProductKey;
+  label: string;
+  /** One line: what it does for the person. */
+  says: string;
+  /** Its one shortcut. */
+  accelerator: string;
+}
+
+/** The products: Home, then the three in the order a business meets them. */
+export const PRODUCTS: readonly Product[] = [
+  {
+    key: 'home',
+    label: 'Home',
+    says: 'Agent Ready, Agent Studio and Agent Server, summed up.',
+    accelerator: 'CmdOrCtrl+1',
+  },
+  {
+    key: 'ready',
+    label: 'Agent Ready',
+    says: 'See how AI agents find, read and use your website, and what to fix first.',
+    accelerator: 'CmdOrCtrl+2',
+  },
+  {
+    key: 'studio',
+    label: 'Agent Studio',
+    says: 'Build your agents, talk to them, and follow their sessions.',
+    accelerator: 'CmdOrCtrl+3',
+  },
+  {
+    key: 'server',
+    label: 'Agent Server',
+    says: 'Your agents in service, behind their Shield: what reaches them and what they may do.',
+    accelerator: 'CmdOrCtrl+4',
+  },
+];
+
+/** A product by its key. */
+export const productOf = (key: ProductKey): Product =>
+  PRODUCTS.find(product => product.key === key) as Product;
+
+/** A section of a product, as its sidebar lists it. */
+export interface NavSection {
+  place: PlaceId;
+  label: string;
+  /** One line: what the section is for. */
+  purpose: string;
+}
+
+/** What stays on the web for a product: a link under its sections. */
+export interface WebLink {
+  key: string;
+  label: string;
+  /** Its path on datalayer.ai. */
+  path: string;
+}
+
+/** Each product's sections, in its sidebar's order; the first is where it opens. */
+export const SECTIONS: Record<ProductKey, readonly NavSection[]> = {
+  home: [
+    {
+      place: 'home/overview',
+      label: 'Overview',
+      purpose:
+        'Your score, the steps to an agent in service, and your traffic.',
+    },
+  ],
+  ready: [
+    {
+      place: 'ready/audit',
+      label: 'Audit',
+      purpose:
+        'Measure a website: its score, its four layers and what to fix first.',
+    },
+    {
+      place: 'ready/past',
+      label: 'Past audits',
+      purpose: 'Your websites and every audit of each, to read again.',
+    },
+  ],
+  studio: [
+    {
+      place: 'studio/agents',
+      label: 'Your agents',
+      purpose: 'Each agent’s spec, its chat, its sessions and its deployments.',
+    },
+    {
+      place: 'studio/sessions',
+      label: 'Sessions',
+      purpose:
+        'Your sessions on Datalayer and on this machine, and their chat.',
+    },
+    {
+      place: 'studio/runtimes',
+      label: 'Active agents',
+      purpose: 'The agents running now: created, watched and terminated.',
+    },
+    {
+      place: 'studio/spaces',
+      label: 'Spaces',
+      purpose:
+        'Your spaces and the artifacts they hold: notebooks and documents.',
+    },
+    {
+      place: 'studio/environments',
+      label: 'Environments',
+      purpose: 'The environments an agent or a notebook runs in.',
+    },
+  ],
+  server: [
+    {
+      place: 'server/traffic',
+      label: 'Traffic',
+      purpose: 'What reached your published agents.',
+    },
+    {
+      place: 'server/websites',
+      label: 'Websites',
+      purpose:
+        'The websites an Agent Server serves for you, each proven by a record of its domain.',
+    },
+    {
+      place: 'server/actions',
+      label: 'Actions',
+      purpose:
+        'Every action an agent reaches, and whether it runs, waits for a person or is refused.',
+    },
+    {
+      place: 'server/permissions',
+      label: 'Permissions',
+      purpose: 'Your own rules, read top to bottom.',
+    },
+    {
+      place: 'server/approvals',
+      label: 'Approvals',
+      purpose: 'The calls that wait for you to say yes or no.',
+    },
+  ],
+};
+
+/** What each product keeps on the web, listed under its sections. */
+export const WEB_LINKS: Record<ProductKey, readonly WebLink[]> = {
+  home: [],
+  ready: [
+    { key: 'files', label: 'Files', path: '/agent-ready/files' },
+    { key: 'journeys', label: 'Journeys', path: '/agent-ready/journeys' },
+    {
+      key: 'evaluations',
+      label: 'Evaluations',
+      path: '/agent-ready/evaluations',
+    },
+    { key: 'compare', label: 'Compare', path: '/agent-ready/compare' },
+    { key: 'monitoring', label: 'Monitoring', path: '/agent-ready/monitoring' },
+  ],
+  studio: [{ key: 'new-agent', label: 'New agent', path: '/studio' }],
+  server: [
+    { key: 'pages', label: 'Pages', path: '/agent-server/pages' },
+    { key: 'activity', label: 'Activity', path: '/agent-server/activity' },
+    {
+      key: 'playground',
+      label: 'Playground',
+      path: '/agent-server/playground',
+    },
+    { key: 'sources', label: 'Sources', path: '/agent-server/connections' },
+    { key: 'api', label: 'API', path: '/agent-server/api' },
+    { key: 'connect', label: 'Connect', path: '/agent-server/connect' },
+  ],
+};
+
+/** Where the app opens after sign-in. */
+export const HOME_PLACE: PlaceId = 'home/overview';
+
+/** The Approvals of Agent Server: where a notification and the tray open. */
+export const APPROVALS_PLACE: PlaceId = 'server/approvals';
+
+/** The place of an open notebook. */
+export const notebookPlace = (id: string): PlaceId => `studio/notebook-${id}`;
+
+/** The place of an open document. */
+export const documentPlace = (id: string): PlaceId => `studio/document-${id}`;
+
+/** The product a place is in. */
+export function productOfPlace(place: PlaceId): ProductKey {
+  return place.slice(0, place.indexOf('/')) as ProductKey;
+}
+
+/** The section of a place: what follows its product. */
+export function sectionOfPlace(place: PlaceId): string {
+  return place.slice(place.indexOf('/') + 1);
+}
+
+/** The first section of a product: where it opens the first time. */
+export const firstPlaceOf = (product: ProductKey): PlaceId =>
+  SECTIONS[product][0].place;
+
+/**
+ * Whether a string names a place the app has: a listed section, or an open
+ * notebook or document of Agent Studio.
+ *
+ * @param value - What was sent (a menu action, a notification's target).
+ *
+ * @returns Whether it is a place.
+ */
+export function isPlace(value: unknown): value is PlaceId {
+  if (typeof value !== 'string') {
+    return false;
+  }
+  return (
+    PRODUCT_KEYS.some(product =>
+      SECTIONS[product].some(section => section.place === value)
+    ) || /^studio\/(notebook|document)-[^/]+$/.test(value)
+  );
+}
+
+/** The section of a place, as its sidebar lists it; none for a notebook or a document. */
+export function sectionAt(place: PlaceId): NavSection | undefined {
+  return SECTIONS[productOfPlace(place)].find(
+    section => section.place === place
+  );
+}
+
+/** The place last left in each product. */
+export type PlaceMemory = Partial<Record<ProductKey, PlaceId>>;
+
+/**
+ * The memory after the person went to a place.
+ *
+ * @param memory - The places remembered.
+ * @param place - Where the person is now.
+ *
+ * @returns The memory, with this place for its product.
+ */
+export function rememberPlace(
+  memory: PlaceMemory,
+  place: PlaceId
+): PlaceMemory {
+  return { ...memory, [productOfPlace(place)]: place };
+}
+
+/**
+ * Where the switch takes the person for a product: the place they left it
+ * on while it still exists, else its first section.
+ *
+ * @param memory - The places remembered.
+ * @param product - The product picked.
+ * @param exists - Whether a remembered place is still there (a closed notebook is not).
+ *
+ * @returns The place.
+ */
+export function placeOfProduct(
+  memory: PlaceMemory,
+  product: ProductKey,
+  exists: (place: PlaceId) => boolean = () => true
+): PlaceId {
+  const left = memory[product];
+  return left && exists(left) ? left : firstPlaceOf(product);
+}
+
+/** A product's web page, or one of its links', on the landing. */
+export function webUrlOf(origin: string, path: string): string {
+  return `${origin.replace(/\/+$/, '')}${path}`;
+}

@@ -4,7 +4,7 @@
  */
 
 /**
- * The app's keychain for a harness's credentials (DESKTOP DK-06, O-2): a
+ * The app's keychain for a harness's credentials: a
  * value kept encrypted and never in clear in the file, forgotten with an
  * empty value, refused in a sentence without the OS keychain, its name as
  * the harness declares it; the log names the key, never the value.

@@ -4,7 +4,7 @@
  */
 
 /**
- * The Apps page's view model (DESKTOP DK-02): the applications with what
+ * The Apps page's view model: the applications with what
  * their deployments say, Build from the spec (agent-runtimes' reader and
  * writer), Try's deployment or why not, Activity's rows from the Sessions
  * list with their lineage, Deployments' rows and the change offered; and

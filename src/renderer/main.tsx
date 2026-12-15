@@ -253,7 +253,7 @@ const init = async () => {
   setupPrimerPortals();
 
   // The Reactor the chat reads its display renderers and session entries
-  // from (DESKTOP DK-01): registered before anything mounts.
+  // from: registered before anything mounts.
   registerDesktopReactor(desktopSessionActions(desktopWays));
 
   const root = ReactDOM.createRoot(

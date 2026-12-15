@@ -7,7 +7,11 @@
  * @module renderer/App
  *
  * Main React application component for the Datalayer Electron app.
- * Manages authentication, view navigation, and component orchestration.
+ * Manages authentication and where the person is: a product picked in the
+ * header's switch (Home, Agent Ready, Agent Studio, Agent Server) and one
+ * of its sections picked in its sidebar (`shared/navigation.ts`). The menu
+ * bar, the command palette (⌘K / Ctrl+K), the tray and a notification all
+ * lead to the same places, through the same commands (`shared/commands.ts`).
  */
 
 import React, {
@@ -19,8 +23,7 @@ import React, {
   lazy,
   Suspense,
 } from 'react';
-import { Box } from '@primer/react';
-import { ThemedProvider } from '@datalayer/primer-addons';
+import { Box, ThemedProvider } from '@datalayer/primer-addons';
 // import { useCoreStore } from '@datalayer/core/lib/state'; // Unused for now
 import { useParallelPreload } from './hooks/usePreload';
 import { useService } from './contexts/ServiceContext';
@@ -29,8 +32,31 @@ import Environments from './pages/Environments';
 import LoadingScreen from './components/app/LoadingScreen';
 import AppHeader from './components/app/Header';
 import AppLayout from './components/app/Layout';
+import CommandPalette from './components/app/CommandPalette';
+import ProductSidebar from './components/app/ProductSidebar';
+import Home from './pages/Home';
+import type { ReadySection } from './pages/AgentReady';
+import type { ServerSection } from './pages/agentServerPage';
+import type { PageIntent } from './navigation/intent';
+import { type Command, commandOfAction, type Intent } from '../shared/commands';
+import {
+  documentPlace,
+  HOME_PLACE,
+  notebookPlace,
+  type PlaceId,
+  type PlaceMemory,
+  placeOfProduct,
+  type ProductKey,
+  productOf,
+  productOfPlace,
+  rememberPlace,
+  sectionOfPlace,
+  webUrlOf,
+} from '../shared/navigation';
+import type { ShieldHold } from '@datalayer/agent-server/client';
 import LoadingSpinner from './components/common/LoadingSpinner';
 import { MENU_ACTION_EVENT } from './pages/Sessions';
+import { useBroughtForward } from './hooks/useBroughtForward';
 import { OPEN_SESSION_EVENT, OPEN_APPS_EVENT } from './pages/appsEvents';
 import { User, NotebookData, DocumentData } from '../shared/types';
 import { setupConsoleFiltering } from './utils/app';
@@ -48,6 +74,8 @@ const Library = lazy(() => import('./pages/Spaces'));
 const Runtimes = lazy(() => import('./pages/Runtimes'));
 const Sessions = lazy(() => import('./pages/Sessions'));
 const Apps = lazy(() => import('./pages/Apps'));
+const AgentReady = lazy(() => import('./pages/AgentReady'));
+const AgentServer = lazy(() => import('./pages/AgentServer'));
 
 /**
  * Main application component.
@@ -71,14 +99,36 @@ const App: React.FC = () => {
   // Support multiple open notebooks and documents
   const [openNotebooks, setOpenNotebooks] = useState<NotebookData[]>([]);
   const [openDocuments, setOpenDocuments] = useState<DocumentData[]>([]);
-  // Sessions is the first view after sign-in (DESKTOP DK-07).
-  const [activeTabId, setActiveTabId] = useState<string>('sessions');
+  // Where the person is: Home first after sign-in; each product remembers
+  // the section it was left on.
+  const [place, setPlace] = useState<PlaceId>(HOME_PLACE);
+  const [memory, setMemory] = useState<PlaceMemory>({ home: HOME_PLACE });
+  const [intent, setIntent] = useState<PageIntent | null>(null);
+  const asked = useRef(0);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+  const [landing, setLanding] = useState('');
+  // The calls waiting for an approval, as the main process tells them.
+  const [holds, setHolds] = useState<ShieldHold[] | null>(null);
+  const mac = useMemo(() => /Mac/i.test(navigator.userAgent), []);
 
-  // The notebook last in front: what an application's agent is given as
-  // the host's page, when its Appspec lets it (APPS A-20, D-10).
+  const product = productOfPlace(place);
+  const section = sectionOfPlace(place);
+
+  /** Goes to a place; the page there is asked what the command wanted. */
+  const go = useCallback((to: PlaceId, wanted?: Intent) => {
+    setPlace(to);
+    setMemory(current => rememberPlace(current, to));
+    if (wanted) {
+      asked.current += 1;
+      setIntent({ name: wanted, asked: asked.current });
+    }
+  }, []);
+
+  // The notebook last in front: what an agent is given as the host's
+  // page, when its spec lets it.
   const frontNotebookId = useRef<string | null>(null);
-  if (activeTabId.startsWith('notebook-')) {
-    frontNotebookId.current = activeTabId.slice('notebook-'.length);
+  if (section.startsWith('notebook-') && product === 'studio') {
+    frontNotebookId.current = section.slice('notebook-'.length);
   }
   const frontNotebook =
     openNotebooks.find(nb => nb.id === frontNotebookId.current) ?? null;
@@ -197,7 +247,7 @@ const App: React.FC = () => {
 
     initializeApp();
 
-    // Listen for menu actions (DESKTOP DK-04): the latest handler, so a
+    // Listen for menu actions: the latest handler, so a
     // view or a sign-out of the current render answers
     if (window.electronAPI) {
       window.electronAPI.onMenuAction((action: string) => {
@@ -212,57 +262,129 @@ const App: React.FC = () => {
     };
   }, [startAllPreloads]);
 
-  // *Open in Apps* brings Apps to the front; a session of
-  // its Activity, the Sessions page (DESKTOP DK-02).
+  // *Open in Agent Studio* brings the person's agents to the front; a
+  // session of an agent's Activity, the Sessions page.
   useEffect(() => {
-    const toApps = () => setActiveTabId('apps');
-    const toSessions = () => setActiveTabId('sessions');
+    const toApps = () => go('studio/agents');
+    const toSessions = () => go('studio/sessions');
     window.addEventListener(OPEN_APPS_EVENT, toApps);
     window.addEventListener(OPEN_SESSION_EVENT, toSessions);
     return () => {
       window.removeEventListener(OPEN_APPS_EVENT, toApps);
       window.removeEventListener(OPEN_SESSION_EVENT, toSessions);
     };
+  }, [go]);
+
+  // The landing's origin: where what the app does not offer is opened.
+  useEffect(() => {
+    void window.desktopAPI.shell.landing().then(setLanding, () => undefined);
   }, []);
 
-  // What the menu's entries do (DESKTOP DK-04): the views switched, sign
-  // out; the sessions' entries are the Sessions page's (DK-07, DK-10).
-  const menuAction = useRef<(action: string) => void>(() => undefined);
-  menuAction.current = (action: string) => {
-    switch (action) {
-      case 'show-sessions':
-        setActiveTabId('sessions');
+  // The tray or a notification was clicked: the app goes to that place,
+  // to Sessions for a session's.
+  useBroughtForward(go);
+
+  // The calls waiting: read once signed in, then as the main process tells.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setHolds(null);
+      return;
+    }
+    let alive = true;
+    window.desktopAPI.server.approvals().then(
+      read => alive && setHolds(read),
+      () => undefined
+    );
+    const off = window.desktopAPI.server.onApprovalsChanged(setHolds);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [isAuthenticated]);
+
+  // ⌘K / Ctrl+K opens the palette. Opening is not a toggle: the menu's
+  // accelerator and this key may both answer one press.
+  useEffect(() => {
+    if (!isAuthenticated) {
+      return;
+    }
+    const onKey = (event: KeyboardEvent) => {
+      if (
+        event.key.toLowerCase() === 'k' &&
+        (mac ? event.metaKey : event.ctrlKey) &&
+        !event.altKey &&
+        !event.shiftKey
+      ) {
+        event.preventDefault();
+        setPaletteOpen(true);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [mac, isAuthenticated]);
+
+  /** Whether a remembered place is still there: a closed notebook is not. */
+  const exists = (at: PlaceId): boolean => {
+    const name = sectionOfPlace(at);
+    if (name.startsWith('notebook-')) {
+      return openNotebooks.some(nb => at === notebookPlace(nb.id));
+    }
+    if (name.startsWith('document-')) {
+      return openDocuments.some(doc => at === documentPlace(doc.id));
+    }
+    return true;
+  };
+
+  /** The switch: a product opened where the person left it. */
+  const openProduct = (key: ProductKey) =>
+    go(placeOfProduct(memory, key, exists));
+
+  /** Runs a command: the palette's and the menu bar's, the same. */
+  const runCommand = (command: Command) => {
+    const run = command.run;
+    switch (run.kind) {
+      case 'go':
+        go(run.place, run.intent);
         break;
-      case 'show-apps':
-        setActiveTabId('apps');
+      case 'product':
+        openProduct(run.product);
         break;
-      case 'show-spaces':
-        setActiveTabId('sessions');
+      case 'sessions':
+        // The Sessions page answers these, shown first.
+        go('studio/sessions');
+        window.dispatchEvent(
+          new CustomEvent(MENU_ACTION_EVENT, { detail: run.action })
+        );
         break;
-      case 'show-runtimes':
-        setActiveTabId('runtimes');
-        break;
-      case 'show-environments':
-        setActiveTabId('environments');
+      case 'web':
+        if (landing) {
+          window.electronAPI?.openExternal(webUrlOf(landing, run.path));
+        }
         break;
       case 'sign-out':
-        handleLogout();
+        void handleLogout();
         break;
-      case 'work-in-folder':
-      case 'new-datalayer-session':
-      case 'import-session':
-      case 'resume-last-session':
-        // The Sessions page answers these (DK-07, DK-10), shown first.
-        setActiveTabId('sessions');
-        window.dispatchEvent(
-          new CustomEvent(MENU_ACTION_EVENT, { detail: action })
-        );
-        break;
-      default:
-        window.dispatchEvent(
-          new CustomEvent(MENU_ACTION_EVENT, { detail: action })
-        );
-        break;
+    }
+  };
+
+  // What the menu's entries do: a command run (`command:<id>`), the
+  // palette opened, sign out; any other entry is the Sessions page's.
+  const menuAction = useRef<(action: string) => void>(() => undefined);
+  menuAction.current = (action: string) => {
+    if (!isAuthenticated) {
+      return;
+    }
+    const command = commandOfAction(action);
+    if (command) {
+      runCommand(command);
+    } else if (action === 'command-palette') {
+      setPaletteOpen(true);
+    } else if (action === 'sign-out') {
+      void handleLogout();
+    } else {
+      window.dispatchEvent(
+        new CustomEvent(MENU_ACTION_EVENT, { detail: action })
+      );
     }
   };
 
@@ -274,21 +396,21 @@ const App: React.FC = () => {
       setOpenNotebooks(prev => {
         const filtered = prev.filter(nb => nb.id !== notebookId);
 
-        // If we closed the active tab, switch to another tab or spaces
-        if (activeTabId === `notebook-${notebookId}`) {
+        // The one in front closed: the next one open, else Spaces
+        if (place === notebookPlace(notebookId)) {
           if (filtered.length > 0) {
-            setActiveTabId(`notebook-${filtered[0].id}`);
+            go(notebookPlace(filtered[0].id));
           } else if (openDocuments.length > 0) {
-            setActiveTabId(`document-${openDocuments[0].id}`);
+            go(documentPlace(openDocuments[0].id));
           } else {
-            setActiveTabId('sessions');
+            go('studio/spaces');
           }
         }
 
         return filtered;
       });
     },
-    [activeTabId, openDocuments]
+    [place, openDocuments, go]
   );
 
   // Close a specific document tab
@@ -297,21 +419,21 @@ const App: React.FC = () => {
       setOpenDocuments(prev => {
         const filtered = prev.filter(doc => doc.id !== documentId);
 
-        // If we closed the active tab, switch to another tab or spaces
-        if (activeTabId === `document-${documentId}`) {
+        // The one in front closed: the next one open, else Spaces
+        if (place === documentPlace(documentId)) {
           if (filtered.length > 0) {
-            setActiveTabId(`document-${filtered[0].id}`);
+            go(documentPlace(filtered[0].id));
           } else if (openNotebooks.length > 0) {
-            setActiveTabId(`notebook-${openNotebooks[0].id}`);
+            go(notebookPlace(openNotebooks[0].id));
           } else {
-            setActiveTabId('sessions');
+            go('studio/spaces');
           }
         }
 
         return filtered;
       });
     },
-    [activeTabId, openNotebooks]
+    [place, openNotebooks, go]
   );
 
   const handleLogout = async () => {
@@ -323,41 +445,43 @@ const App: React.FC = () => {
       // Clean up app state
       setOpenNotebooks([]);
       setOpenDocuments([]);
-      setActiveTabId('sessions');
+      setPaletteOpen(false);
+      setPlace(HOME_PLACE);
+      setMemory({ home: HOME_PLACE });
     } catch (error) {
       logger.error('[Auth] Logout failed:', error);
     }
   };
 
-  const handleNotebookSelect = useCallback((notebook: NotebookData) => {
-    setOpenNotebooks(prev => {
-      // Check if already open
-      const exists = prev.find(nb => nb.id === notebook.id);
-      if (exists) {
-        // Just switch to it
-        setActiveTabId(`notebook-${notebook.id}`);
-        return prev;
-      }
-      // Add new notebook
-      setActiveTabId(`notebook-${notebook.id}`);
-      return [...prev, notebook];
-    });
-  }, []);
+  const handleNotebookSelect = useCallback(
+    (notebook: NotebookData) => {
+      // Opened once; brought to the front either way
+      setOpenNotebooks(prev =>
+        prev.some(nb => nb.id === notebook.id) ? prev : [...prev, notebook]
+      );
+      go(notebookPlace(notebook.id));
+    },
+    [go]
+  );
 
-  const handleDocumentSelect = useCallback((document: DocumentData) => {
-    setOpenDocuments(prev => {
-      // Check if already open
-      const exists = prev.find(doc => doc.id === document.id);
-      if (exists) {
-        // Just switch to it
-        setActiveTabId(`document-${document.id}`);
-        return prev;
-      }
-      // Add new document
-      setActiveTabId(`document-${document.id}`);
-      return [...prev, document];
-    });
-  }, []);
+  const handleDocumentSelect = useCallback(
+    (document: DocumentData) => {
+      setOpenDocuments(prev =>
+        prev.some(doc => doc.id === document.id) ? prev : [...prev, document]
+      );
+      go(documentPlace(document.id));
+    },
+    [go]
+  );
+
+  // The section each of the two products shows, kept while another
+  // product is in front.
+  const readySection = sectionOfPlace(
+    placeOfProduct(memory, 'ready')
+  ) as ReadySection;
+  const serverSection = sectionOfPlace(
+    placeOfProduct(memory, 'server')
+  ) as ServerSection;
 
   const renderView = (): React.ReactElement => {
     // Keep all views mounted and toggle visibility to avoid remounts
@@ -369,23 +493,24 @@ const App: React.FC = () => {
             key={`notebook-${notebook.id}`}
             sx={{
               flex: 1,
-              display:
-                activeTabId === `notebook-${notebook.id}` ? 'flex' : 'none',
+              display: place === notebookPlace(notebook.id) ? 'flex' : 'none',
               flexDirection: 'column',
               minHeight: 0,
               overflow: 'hidden',
             }}
           >
-            <Suspense
-              fallback={
-                <LoadingSpinner
-                  variant="fullscreen"
-                  message="Loading notebook editor..."
-                />
-              }
-            >
-              <NotebookEditor notebookId={notebook.id} />
-            </Suspense>
+            <ViewErrorBoundary view="A notebook">
+              <Suspense
+                fallback={
+                  <LoadingSpinner
+                    variant="fullscreen"
+                    message="Loading notebook editor..."
+                  />
+                }
+              >
+                <NotebookEditor notebookId={notebook.id} />
+              </Suspense>
+            </ViewErrorBoundary>
           </Box>
         ))}
 
@@ -395,116 +520,211 @@ const App: React.FC = () => {
             key={`document-${document.id}`}
             sx={{
               flex: 1,
-              display:
-                activeTabId === `document-${document.id}` ? 'flex' : 'none',
+              display: place === documentPlace(document.id) ? 'flex' : 'none',
               flexDirection: 'column',
               minHeight: 0,
               overflow: 'hidden',
             }}
           >
-            <Suspense
-              fallback={
-                <LoadingSpinner
-                  variant="inline"
-                  message="Loading document editor..."
+            <ViewErrorBoundary view="A document">
+              <Suspense
+                fallback={
+                  <LoadingSpinner
+                    variant="inline"
+                    message="Loading document editor..."
+                  />
+                }
+              >
+                <DocumentEditor
+                  selectedDocument={document}
+                  onClose={() => handleDocumentClose(document.id)}
                 />
-              }
-            >
-              <DocumentEditor
-                selectedDocument={document}
-                onClose={() => handleDocumentClose(document.id)}
-              />
-            </Suspense>
+              </Suspense>
+            </ViewErrorBoundary>
           </Box>
         ))}
 
-        {/* Apps, native (DESKTOP DK-02): the person's applications,
-            Build, Try, Activity and Deployments */}
+        {/* Home: the score, the steps, the traffic, the three products */}
         <Box
           sx={{
-            display: activeTabId === 'apps' ? 'block' : 'none',
+            display: place === HOME_PLACE ? 'block' : 'none',
             height: '100%',
             overflow: 'hidden',
           }}
         >
-          <Suspense
-            fallback={
-              <LoadingSpinner variant="inline" message="Loading Apps..." />
-            }
-          >
-            <Apps isAuthenticated={isAuthenticated} user={user} />
-          </Suspense>
+          <ViewErrorBoundary view="Home">
+            <Home
+              isAuthenticated={isAuthenticated}
+              active={place === HOME_PLACE}
+              waiting={holds?.length}
+              onPlace={go}
+              onProduct={openProduct}
+            />
+          </ViewErrorBoundary>
+        </Box>
+
+        {/* Agent Ready: a website audited on Datalayer or on this
+            machine, its score, its fixes, its past audits */}
+        <Box
+          sx={{
+            display: product === 'ready' ? 'block' : 'none',
+            height: '100%',
+            overflow: 'hidden',
+          }}
+        >
+          <ViewErrorBoundary view="Agent Ready">
+            <Suspense
+              fallback={
+                <LoadingSpinner
+                  variant="inline"
+                  message="Loading Agent Ready..."
+                />
+              }
+            >
+              <AgentReady
+                isAuthenticated={isAuthenticated}
+                section={readySection}
+                intent={intent}
+                onAudit={() => go('ready/audit', 'audit-website')}
+              />
+            </Suspense>
+          </ViewErrorBoundary>
+        </Box>
+
+        {/* Agent Server: traffic, websites, actions, permissions and
+            approvals */}
+        <Box
+          sx={{
+            display: product === 'server' ? 'block' : 'none',
+            height: '100%',
+            overflow: 'hidden',
+          }}
+        >
+          <ViewErrorBoundary view="Agent Server">
+            <Suspense
+              fallback={
+                <LoadingSpinner
+                  variant="inline"
+                  message="Loading Agent Server..."
+                />
+              }
+            >
+              <AgentServer
+                isAuthenticated={isAuthenticated}
+                section={serverSection}
+                intent={intent}
+                waiting={holds}
+              />
+            </Suspense>
+          </ViewErrorBoundary>
+        </Box>
+
+        {/* Agent Studio's agents, native: the person's agents, Build,
+            Try, Activity and Deployments */}
+        <Box
+          sx={{
+            display: place === 'studio/agents' ? 'block' : 'none',
+            height: '100%',
+            overflow: 'hidden',
+          }}
+        >
+          <ViewErrorBoundary view="Your agents">
+            <Suspense
+              fallback={
+                <LoadingSpinner
+                  variant="inline"
+                  message="Loading Agent Studio..."
+                />
+              }
+            >
+              <Apps isAuthenticated={isAuthenticated} user={user} />
+            </Suspense>
+          </ViewErrorBoundary>
         </Box>
 
         {/* Library view */}
         <Box
           sx={{
-            display: activeTabId === 'spaces' ? 'block' : 'none',
+            display: place === 'studio/spaces' ? 'block' : 'none',
             height: '100%',
             overflow: 'visible',
           }}
         >
-          <Suspense
-            fallback={
-              <LoadingSpinner variant="inline" message="Loading library..." />
-            }
-          >
-            <Library
-              onNotebookSelect={handleNotebookSelect}
-              onDocumentSelect={handleDocumentSelect}
-              isAuthenticated={isAuthenticated}
-            />
-          </Suspense>
+          <ViewErrorBoundary view="Spaces">
+            <Suspense
+              fallback={
+                <LoadingSpinner variant="inline" message="Loading library..." />
+              }
+            >
+              <Library
+                onNotebookSelect={handleNotebookSelect}
+                onDocumentSelect={handleDocumentSelect}
+                isAuthenticated={isAuthenticated}
+              />
+            </Suspense>
+          </ViewErrorBoundary>
         </Box>
 
         {/* Runtimes view */}
         <Box
           sx={{
-            display: activeTabId === 'runtimes' ? 'block' : 'none',
+            display: place === 'studio/runtimes' ? 'block' : 'none',
             height: '100%',
             overflow: 'visible',
           }}
         >
-          <Suspense
-            fallback={
-              <LoadingSpinner variant="inline" message="Loading runtimes..." />
-            }
-          >
-            <Runtimes isAuthenticated={isAuthenticated} />
-          </Suspense>
+          <ViewErrorBoundary view="Active agents">
+            <Suspense
+              fallback={
+                <LoadingSpinner
+                  variant="inline"
+                  message="Loading runtimes..."
+                />
+              }
+            >
+              <Runtimes isAuthenticated={isAuthenticated} />
+            </Suspense>
+          </ViewErrorBoundary>
         </Box>
 
         {/* Sessions: the person's sessions on Datalayer and on this
-            machine, the chat beside them (DESKTOP DK-07) */}
+            machine, the chat beside them */}
         <Box
           sx={{
-            display: activeTabId === 'sessions' ? 'block' : 'none',
+            display: place === 'studio/sessions' ? 'block' : 'none',
             height: '100%',
             overflow: 'hidden',
           }}
         >
-          <Suspense
-            fallback={
-              <LoadingSpinner variant="inline" message="Loading sessions..." />
-            }
-          >
-            <Sessions
-              isAuthenticated={isAuthenticated}
-              user={user}
-              frontNotebook={frontNotebook}
-            />
-          </Suspense>
+          <ViewErrorBoundary view="Sessions">
+            <Suspense
+              fallback={
+                <LoadingSpinner
+                  variant="inline"
+                  message="Loading sessions..."
+                />
+              }
+            >
+              <Sessions
+                isAuthenticated={isAuthenticated}
+                user={user}
+                frontNotebook={frontNotebook}
+              />
+            </Suspense>
+          </ViewErrorBoundary>
         </Box>
 
         {/* Environments view */}
         <Box
           sx={{
-            display: activeTabId === 'environments' ? 'block' : 'none',
+            display: place === 'studio/environments' ? 'block' : 'none',
             height: '100%',
             overflow: 'visible',
           }}
         >
-          <Environments />
+          <ViewErrorBoundary view="Environments">
+            <Environments />
+          </ViewErrorBoundary>
         </Box>
       </>
     );
@@ -558,32 +778,52 @@ const App: React.FC = () => {
       >
         <AppLayout>
           <AppHeader
-            activeTabId={activeTabId}
-            openNotebooks={openNotebooks}
-            openDocuments={openDocuments}
+            product={product}
+            onProduct={openProduct}
+            onPalette={() => setPaletteOpen(true)}
+            mac={mac}
             isAuthenticated={isAuthenticated}
             user={user}
-            onTabChange={setActiveTabId}
-            onNotebookClose={handleNotebookClose}
-            onDocumentClose={handleDocumentClose}
             onLogout={handleLogout}
           />
 
-          <Box
-            sx={{
-              flex: 1,
-              overflow: 'hidden',
-              p: 0,
-              position: 'relative',
-              minHeight: 0,
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <ViewErrorBoundary key={activeTabId} view={activeTabId}>
+          <Box sx={{ flex: 1, display: 'flex', minHeight: 0 }}>
+            <ProductSidebar
+              product={product}
+              place={place}
+              onPlace={go}
+              waiting={holds?.length ?? 0}
+              landing={landing}
+              openNotebooks={openNotebooks}
+              openDocuments={openDocuments}
+              onNotebookClose={handleNotebookClose}
+              onDocumentClose={handleDocumentClose}
+            />
+            <Box
+              as="main"
+              aria-label={productOf(product).label}
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                overflow: 'hidden',
+                position: 'relative',
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
+              }}
+            >
               {renderView()}
-            </ViewErrorBoundary>
+            </Box>
           </Box>
+          <CommandPalette
+            open={paletteOpen && isAuthenticated}
+            onClose={() => setPaletteOpen(false)}
+            onRun={command => {
+              setPaletteOpen(false);
+              runCommand(command);
+            }}
+            mac={mac}
+          />
         </AppLayout>
       </Box>
     </>

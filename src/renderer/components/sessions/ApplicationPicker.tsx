@@ -4,7 +4,7 @@
  */
 
 /**
- * The application the agent runs as (DESKTOP DK-07): the blank harness
+ * The application the agent runs as: the blank harness
  * application by default, then the folder's own Appspecs when the main
  * process lists them.
  *
@@ -39,7 +39,7 @@ export function ApplicationPicker(
       <Text as="p" sx={{ mt: 0, color: 'fg.muted' }}>
         {WORK_IN_FOLDER_WORDS.pickApplication}
       </Text>
-      <ActionList selectionVariant="single" aria-label="Applications">
+      <ActionList selectionVariant="single" aria-label="Agents">
         {choices.map((choice, index) => (
           <ActionList.Item
             key={`${choice.path}-${choice.label}`}

@@ -4,7 +4,7 @@
  */
 
 /**
- * Apps, native (DESKTOP DK-02): the app's own React page, as the
+ * Apps, native: the app's own React page, as the
  * Sessions page is — no web page embedded. On the left the person's
  * applications (Spacer's, through the main process's `apps:list`), each
  * with what its deployments say; on the right the one picked, on four

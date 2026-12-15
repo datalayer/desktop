@@ -1,0 +1,243 @@
+/*
+ * Copyright (c) 2023-2025 Datalayer, Inc.
+ * Distributed under the terms of the Modified BSD License.
+ */
+
+/**
+ * The sidebar of the product in front, as on the web: the product's name
+ * and what it is for, its sections (the one shown marked, Approvals with
+ * the count of what waits), then what it keeps on datalayer.ai as links
+ * that open the browser. Home lists every product's sections under the
+ * product's name; Agent Studio also lists the notebooks and documents
+ * opened from Spaces, each closed from its row.
+ *
+ * @module renderer/components/app/ProductSidebar
+ */
+
+import React from 'react';
+import { CounterLabel, Heading, NavList, Text } from '@primer/react';
+import { Box } from '@datalayer/primer-addons';
+import {
+  BookIcon,
+  FileIcon,
+  LinkExternalIcon,
+  XIcon,
+} from '@primer/octicons-react';
+import {
+  APPROVALS_PLACE,
+  documentPlace,
+  notebookPlace,
+  type NavSection,
+  type PlaceId,
+  PRODUCT_KEYS,
+  type ProductKey,
+  productOf,
+  SECTIONS,
+  WEB_LINKS,
+  webUrlOf,
+} from '../../../shared/navigation';
+import { PRODUCT_ICONS, sectionIcon } from '../../navigation/icons';
+import { useProductInks } from '../../navigation/ring';
+
+/** An artifact opened from Spaces. */
+export interface OpenArtifact {
+  id: string;
+  name: string;
+  description?: string;
+}
+
+/** Props for {@link ProductSidebar}. */
+export interface ProductSidebarProps {
+  product: ProductKey;
+  place: PlaceId;
+  onPlace: (place: PlaceId) => void;
+  /** How many calls wait for an approval; shown beside Approvals. */
+  waiting: number;
+  /** The landing's origin; the web links are left out until it is known. */
+  landing: string;
+  openNotebooks: OpenArtifact[];
+  openDocuments: OpenArtifact[];
+  onNotebookClose: (id: string) => void;
+  onDocumentClose: (id: string) => void;
+}
+
+/** The sidebar's width. */
+export const SIDEBAR_WIDTH = 232;
+
+const ProductSidebar: React.FC<ProductSidebarProps> = ({
+  product,
+  place,
+  onPlace,
+  waiting,
+  landing,
+  openNotebooks,
+  openDocuments,
+  onNotebookClose,
+  onDocumentClose,
+}) => {
+  const facts = productOf(product);
+  const inks = useProductInks();
+  const ProductIcon = PRODUCT_ICONS[product];
+
+  const item = (section: NavSection) => {
+    const SectionIcon = sectionIcon(section.place);
+    return (
+      <NavList.Item
+        key={section.place}
+        href="#"
+        aria-current={place === section.place ? 'page' : undefined}
+        title={section.purpose}
+        data-place={section.place}
+        onClick={event => {
+          event.preventDefault();
+          onPlace(section.place);
+        }}
+      >
+        <NavList.LeadingVisual>
+          <SectionIcon />
+        </NavList.LeadingVisual>
+        {section.label}
+        {section.place === APPROVALS_PLACE && waiting > 0 ? (
+          <NavList.TrailingVisual>
+            <CounterLabel
+              scheme="primary"
+              aria-label={`${waiting} waiting for you`}
+            >
+              {waiting}
+            </CounterLabel>
+          </NavList.TrailingVisual>
+        ) : null}
+      </NavList.Item>
+    );
+  };
+
+  const artifact = (
+    one: OpenArtifact,
+    at: PlaceId,
+    ArtifactIcon: typeof BookIcon,
+    onClose: (id: string) => void
+  ) => (
+    <NavList.Item
+      key={at}
+      href="#"
+      aria-current={place === at ? 'page' : undefined}
+      title={one.description}
+      data-place={at}
+      onClick={event => {
+        event.preventDefault();
+        onPlace(at);
+      }}
+    >
+      <NavList.LeadingVisual>
+        <ArtifactIcon />
+      </NavList.LeadingVisual>
+      {one.name}
+      <NavList.TrailingAction
+        label={`Close ${one.name}`}
+        icon={XIcon}
+        onClick={(event: React.MouseEvent) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onClose(one.id);
+        }}
+      />
+    </NavList.Item>
+  );
+
+  const links = WEB_LINKS[product];
+  const opened = openNotebooks.length + openDocuments.length > 0;
+
+  return (
+    <Box
+      as="nav"
+      aria-label={facts.label}
+      data-testid="product-sidebar"
+      sx={{
+        width: SIDEBAR_WIDTH,
+        flexShrink: 0,
+        display: 'flex',
+        flexDirection: 'column',
+        minHeight: 0,
+        borderRight: '1px solid',
+        borderColor: 'border.default',
+        bg: 'canvas.inset',
+      }}
+    >
+      <Box sx={{ px: 3, pt: 3, pb: 2 }}>
+        <Heading
+          as="h1"
+          data-product-title={product}
+          sx={{
+            fontSize: 2,
+            m: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              color: product === 'home' ? 'fg.muted' : inks[product],
+            }}
+          >
+            <ProductIcon size={16} />
+          </Box>
+          {facts.label}
+        </Heading>
+        <Text
+          as="p"
+          sx={{ m: 0, mt: 1, fontSize: 0, color: 'fg.muted', lineHeight: 1.4 }}
+        >
+          {facts.says}
+        </Text>
+      </Box>
+      <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2 }}>
+        <NavList aria-label={`${facts.label} sections`}>
+          {SECTIONS[product].map(item)}
+          {product === 'home'
+            ? PRODUCT_KEYS.filter(key => key !== 'home').map(key => (
+                <NavList.Group key={key} title={productOf(key).label}>
+                  {SECTIONS[key].map(item)}
+                </NavList.Group>
+              ))
+            : null}
+          {product === 'studio' && opened ? (
+            <NavList.Group title="Open">
+              {openNotebooks.map(one =>
+                artifact(one, notebookPlace(one.id), BookIcon, onNotebookClose)
+              )}
+              {openDocuments.map(one =>
+                artifact(one, documentPlace(one.id), FileIcon, onDocumentClose)
+              )}
+            </NavList.Group>
+          ) : null}
+          {landing && links.length > 0 ? (
+            <NavList.Group title="On datalayer.ai">
+              {links.map(link => (
+                <NavList.Item
+                  key={link.key}
+                  href={webUrlOf(landing, link.path)}
+                  data-web-link={link.key}
+                  onClick={event => {
+                    event.preventDefault();
+                    window.electronAPI?.openExternal(
+                      webUrlOf(landing, link.path)
+                    );
+                  }}
+                >
+                  {link.label}
+                  <NavList.TrailingVisual>
+                    <LinkExternalIcon />
+                  </NavList.TrailingVisual>
+                </NavList.Item>
+              ))}
+            </NavList.Group>
+          ) : null}
+        </NavList>
+      </Box>
+    </Box>
+  );
+};
+
+export default ProductSidebar;

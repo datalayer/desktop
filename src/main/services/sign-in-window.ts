@@ -4,7 +4,7 @@
  */
 
 /**
- * The provider sign-in's window (DESKTOP DK-03): a small `BrowserWindow`
+ * The provider sign-in's window: a small `BrowserWindow`
  * over the main window, in a partition of its own that is never kept
  * (`sign-in`, in memory, cleared when the window closes), showing IAM's
  * provider page and what that page navigates to on the web. The callback

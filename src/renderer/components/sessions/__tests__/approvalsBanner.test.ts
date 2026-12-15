@@ -4,7 +4,7 @@
  */
 
 /**
- * The banner's rules (DESKTOP DK-13): which approvals belong to the chat in
+ * The banner's rules: which approvals belong to the chat in
  * front, how many wait, and what a decision came to — the main process's
  * sentence, shown as it is; none refused.
  */

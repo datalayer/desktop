@@ -6,12 +6,13 @@
 // @vitest-environment node
 
 /**
- * The menu (DESKTOP DK-04): the template built from one pure function,
- * asserted entry by entry with the `when` of each — signed out: no
- * session on Datalayer and no sign-out; no local runtime: no stop; no
- * session in front: no export and no Open in Apps; the developer
- * tools only when allowed; macOS and the others; Sessions first, then
- * Edit; signed out, every menu but Help disabled — and the wiring: an
+ * The menu: the template built from one pure function, asserted entry by
+ * entry with the `when` of each — signed out: no session on Datalayer and
+ * no sign-out; no local runtime: no stop; no session in front: no export
+ * and no agent of the session; the developer tools only when allowed;
+ * macOS and the others; File, Edit and View, then a menu a product (Agent
+ * Ready, Agent Studio, Agent Server) whose entries are the palette's own
+ * commands; signed out, every menu but Help disabled — and the wiring: an
  * entry's action sent to the renderer as `menu-action`, the menu rebuilt
  * on sign-in.
  */
@@ -58,6 +59,7 @@ vi.mock('../window-manager', () => ({
   }),
 }));
 
+import { commandOfAction } from '../../../shared/commands';
 import {
   HELP_URLS,
   actionsOf,
@@ -101,13 +103,15 @@ const menu = (template: MenuEntry[], label: string): MenuEntry[] => {
 };
 
 describe('menuTemplate', () => {
-  it('signed out, no runtime, nothing in front: the folder, the import, the views, the help', () => {
+  it('signed out, no runtime, nothing in front: the folder, the import, the products, the help', () => {
     const template = menuTemplate(base);
     expect(labels(template)).toEqual([
-      'Sessions',
-      'Edit',
       'File',
+      'Edit',
       'View',
+      'Agent Ready',
+      'Agent Studio',
+      'Agent Server',
       'Help',
     ]);
     expect(labels(menu(template, 'File'))).toEqual([
@@ -116,13 +120,9 @@ describe('menuTemplate', () => {
       '—',
       'Quit',
     ]);
-    expect(labels(menu(template, 'Sessions'))).toEqual(['Resume last']);
     expect(labels(menu(template, 'View'))).toEqual([
-      'Sessions',
-      'Apps',
-      'Spaces',
-      'Agents',
-      'Environments',
+      'Home',
+      'Command palette…',
       '—',
       'Reload',
       'Force Reload',
@@ -133,6 +133,46 @@ describe('menuTemplate', () => {
       '—',
       'Toggle Fullscreen',
     ]);
+    expect(labels(menu(template, 'Agent Ready'))).toEqual([
+      'Open Agent Ready',
+      '—',
+      'Audit a website…',
+      'Past audits',
+      '—',
+      'On datalayer.ai',
+    ]);
+    expect(
+      labels(menu(menu(template, 'Agent Ready'), 'On datalayer.ai'))
+    ).toEqual(['Files', 'Journeys', 'Evaluations', 'Compare', 'Monitoring']);
+    expect(labels(menu(template, 'Agent Studio'))).toEqual([
+      'Open Agent Studio',
+      '—',
+      'Your agents',
+      'Sessions',
+      'Active agents',
+      'Spaces',
+      'Environments',
+      '—',
+      'Resume the last session',
+      '—',
+      'New agent on datalayer.ai',
+    ]);
+    expect(labels(menu(template, 'Agent Server'))).toEqual([
+      'Open Agent Server',
+      '—',
+      'Open approvals',
+      'Add a website…',
+      '—',
+      'Traffic',
+      'Websites',
+      'Actions',
+      'Permissions',
+      '—',
+      'On datalayer.ai',
+    ]);
+    expect(
+      labels(menu(menu(template, 'Agent Server'), 'On datalayer.ai'))
+    ).toEqual(['Pages', 'Activity', 'Playground', 'Sources', 'API', 'Connect']);
     expect(labels(menu(template, 'Help'))).toEqual([
       'Datalayer docs',
       'Report a problem',
@@ -141,18 +181,51 @@ describe('menuTemplate', () => {
       'About Datalayer Desktop',
     ]);
     expect(actionsOf(template)).toEqual([
-      'resume-last-session',
       'work-in-folder',
       'import-session',
-      'show-sessions',
-      'show-apps',
-      'show-spaces',
-      'show-runtimes',
-      'show-environments',
+      'command:open-home',
+      'command-palette',
+      'command:open-ready',
+      'command:audit-website',
+      'command:go-ready-past',
+      'command:web-ready-files',
+      'command:web-ready-journeys',
+      'command:web-ready-evaluations',
+      'command:web-ready-compare',
+      'command:web-ready-monitoring',
+      'command:open-studio',
+      'command:go-studio-agents',
+      'command:go-studio-sessions',
+      'command:go-studio-runtimes',
+      'command:go-studio-spaces',
+      'command:go-studio-environments',
+      'resume-last-session',
+      'command:new-agent',
+      'command:open-server',
+      'command:open-approvals',
+      'command:add-website',
+      'command:go-server-traffic',
+      'command:go-server-websites',
+      'command:go-server-actions',
+      'command:go-server-permissions',
+      'command:web-server-pages',
+      'command:web-server-activity',
+      'command:web-server-playground',
+      'command:web-server-sources',
+      'command:web-server-api',
+      'command:web-server-connect',
     ]);
   });
 
-  it('signed in: a session on Datalayer and sign out; a runtime running: its stop; a session in front: export and Open in Apps', () => {
+  it('every command the menu sends is one the app has', () => {
+    const sent = actionsOf(
+      menuTemplate({ ...base, signedIn: true, sessionInFront: true })
+    ).filter(action => action.startsWith('command:'));
+    expect(sent.length).toBeGreaterThan(20);
+    expect(sent.every(action => commandOfAction(action))).toBe(true);
+  });
+
+  it('signed in: a session on Datalayer and sign out; a runtime running: its stop; a session in front: its export and its agent', () => {
     const template = menuTemplate({
       ...base,
       signedIn: true,
@@ -169,22 +242,27 @@ describe('menuTemplate', () => {
       'Sign out',
       'Quit',
     ]);
-    expect(labels(menu(template, 'Sessions'))).toEqual([
-      'Resume last',
-      'Export…',
-      'Open in Apps',
+    expect(labels(menu(template, 'Agent Studio')).slice(8)).toEqual([
+      'Resume the last session',
+      'Export the session…',
+      'Show the session’s agent',
+      '—',
+      'New agent on datalayer.ai',
     ]);
     expect(actionsOf(template)).toContain('new-datalayer-session');
     expect(actionsOf(template)).toContain('stop-local-runtime');
     expect(actionsOf(template)).toContain('sign-out');
+    expect(actionsOf(template)).toContain('export-session');
+    expect(actionsOf(template)).toContain('open-in-apps');
   });
 
-  it('a session in front while signed out: export, but no Apps for it', () => {
+  it('a session in front while signed out: export, but no agent for it', () => {
     const template = menuTemplate({ ...base, sessionInFront: true });
-    expect(labels(menu(template, 'Sessions'))).toEqual([
-      'Resume last',
-      'Export…',
+    expect(labels(menu(template, 'Agent Studio')).slice(8, 10)).toEqual([
+      'Resume the last session',
+      'Export the session…',
     ]);
+    expect(actionsOf(template)).not.toContain('open-in-apps');
   });
 
   it('the developer tools only when allowed', () => {
@@ -204,10 +282,12 @@ describe('menuTemplate', () => {
     });
     expect(labels(template)).toEqual([
       'Datalayer Desktop',
-      'Sessions',
-      'Edit',
       'File',
+      'Edit',
       'View',
+      'Agent Ready',
+      'Agent Studio',
+      'Agent Server',
       'Window',
       'Help',
     ]);
@@ -243,10 +323,12 @@ describe('menuTemplate', () => {
   it('signed out, every menu but Help is disabled', () => {
     const template = menuTemplate(base);
     expect(enabledOf(template)).toEqual({
-      Sessions: false,
-      Edit: false,
       File: false,
+      Edit: false,
       View: false,
+      'Agent Ready': false,
+      'Agent Studio': false,
+      'Agent Server': false,
       Help: true,
     });
     // Help's entries are all usable.
@@ -257,13 +339,7 @@ describe('menuTemplate', () => {
 
   it('signed in, every menu is enabled', () => {
     const template = menuTemplate({ ...base, signedIn: true });
-    expect(enabledOf(template)).toEqual({
-      Sessions: true,
-      Edit: true,
-      File: true,
-      View: true,
-      Help: true,
-    });
+    expect(Object.values(enabledOf(template)).every(Boolean)).toBe(true);
     const mac = menuTemplate({ ...base, platform: 'darwin', signedIn: true });
     expect(Object.values(enabledOf(mac)).every(Boolean)).toBe(true);
     expect(
@@ -277,10 +353,12 @@ describe('menuTemplate', () => {
     const template = menuTemplate({ ...base, platform: 'darwin' });
     expect(enabledOf(template)).toEqual({
       'Datalayer Desktop': true,
-      Sessions: false,
-      Edit: true,
       File: false,
+      Edit: true,
       View: false,
+      'Agent Ready': false,
+      'Agent Studio': false,
+      'Agent Server': false,
       Window: false,
       Help: true,
     });
@@ -301,14 +379,48 @@ describe('menuTemplate', () => {
     expect(
       file.find(e => e.label === 'New session on Datalayer…')?.accelerator
     ).toBe('CmdOrCtrl+N');
-    const view = menu(menuTemplate(base), 'View') as Array<{
-      label?: string;
-      accelerator?: string;
-    }>;
-    expect(view.find(e => e.label === 'Sessions')?.accelerator).toBe(
-      'CmdOrCtrl+1'
+    const template = menuTemplate({ ...base, sessionInFront: true });
+    const shortcut = (of: string, label: string): string | undefined =>
+      (
+        menu(template, of) as Array<{ label?: string; accelerator?: string }>
+      ).find(e => e.label === label)?.accelerator;
+    // One shortcut a product; the sections go through the palette.
+    expect(shortcut('View', 'Home')).toBe('CmdOrCtrl+1');
+    expect(shortcut('Agent Ready', 'Open Agent Ready')).toBe('CmdOrCtrl+2');
+    expect(shortcut('Agent Studio', 'Open Agent Studio')).toBe('CmdOrCtrl+3');
+    expect(shortcut('Agent Server', 'Open Agent Server')).toBe('CmdOrCtrl+4');
+    expect(shortcut('View', 'Command palette…')).toBe('CmdOrCtrl+K');
+    expect(shortcut('Agent Studio', 'Resume the last session')).toBe(
+      'CmdOrCtrl+Shift+L'
     );
-    expect(view.find(e => e.label === 'Apps')?.accelerator).toBe('CmdOrCtrl+2');
+    expect(shortcut('Agent Studio', 'Export the session…')).toBe(
+      'CmdOrCtrl+Shift+E'
+    );
+    expect(shortcut('Agent Server', 'Traffic')).toBeUndefined();
+  });
+
+  it('no shortcut is given twice', () => {
+    const given: string[] = [];
+    const walk = (entries: MenuEntry[]): void => {
+      for (const entry of entries) {
+        if ('type' in entry) {
+          continue;
+        }
+        if (entry.accelerator) {
+          given.push(entry.accelerator);
+        }
+        walk(entry.submenu || []);
+      }
+    };
+    walk(
+      menuTemplate({
+        ...base,
+        signedIn: true,
+        sessionInFront: true,
+        localRuntimeRunning: true,
+      })
+    );
+    expect(new Set(given).size).toBe(given.length);
   });
 });
 
@@ -323,11 +435,11 @@ describe('the wiring', () => {
       click?: () => void;
     };
     const file = (electron.built as Built[]).find(m => m.label === 'File')!;
-    // Signed out: Sessions first (after the app menu on macOS), then Edit;
+    // Signed out: File first (after the app menu on macOS), then Edit;
     // the disabled menus are the ones the template says (the host's OS).
     const builtLabels = (electron.built as Built[]).map(m => m.label);
     expect(builtLabels.slice(onMac ? 1 : 0, onMac ? 3 : 2)).toEqual([
-      'Sessions',
+      'File',
       'Edit',
     ]);
     expect(enabledLabels(electron.built as Built[])).toEqual(
@@ -335,6 +447,15 @@ describe('the wiring', () => {
     );
     file.submenu!.find(e => e.label === 'Work in a folder…')!.click!();
     expect(electron.send).toHaveBeenCalledWith('menu-action', 'work-in-folder');
+    // A product's entry sends its command, the palette's own.
+    const server = (electron.built as Built[]).find(
+      m => m.label === 'Agent Server'
+    )!;
+    server.submenu!.find(e => e.label === 'Open approvals')!.click!();
+    expect(electron.send).toHaveBeenCalledWith(
+      'menu-action',
+      'command:open-approvals'
+    );
     expect(file.submenu!.map(e => e.label)).not.toContain(
       'Stop the local runtime'
     );
@@ -349,7 +470,7 @@ describe('the wiring', () => {
     expect(again.submenu!.map(e => e.label)).not.toContain(
       'Stop the local runtime'
     );
-    // A local runtime started (DK-05): the runtimes say so, the menu follows.
+    // A local runtime started: the runtimes say so, the menu follows.
     electron.runtimeRunning = true;
     expect(electron.runtimeListeners).toHaveLength(1);
     electron.runtimeListeners[0]();

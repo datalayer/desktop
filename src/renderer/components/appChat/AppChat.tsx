@@ -4,7 +4,7 @@
  */
 
 /**
- * A deployed application's agent, talked to in Desktop (APPS A-20).
+ * A deployed application's agent, talked to in Desktop.
  *
  * The conversation is `@datalayer/agent-runtimes`' `<Chat>` over the
  * agent's session API — an AG-UI run on
@@ -17,18 +17,18 @@
  *
  * Before the chat opens, the spec of the version the deployment runs is
  * read from the Operator (`GET /api/runtimes/v1/agents/{uid}/versions/{n}`):
- * only that version decides. One that takes only a signed user (D-21) is opened
+ * only that version decides. One that takes only a signed user is opened
  * with a user token ai-agents signs for the person (asked by the main
  * process, `appChatAPI.userToken`), put in each run's body as
  * `forwardedProps.agent.user_token` (`signedRunFetch`) while the chat is
- * open; what its host may pass (D-10) decides whether its
+ * open; what its host may pass decides whether its
  * agent is given `host_context`, answered with the notebook last in front as
- * `page`. Its approvals (R-05, DK-13) are ai-agents' Tool Approvals, read
+ * `page`. Its approvals are ai-agents' Tool Approvals, read
  * by the main process and handed in by the Sessions page, answered in
  * `<Chat>`'s approval banner through the main process; its tool calls are
- * listed as the transcript's lines (A-06) under the chat. Opened on a
- * session of the application (DK-08), it draws that conversation and the
- * session's menu (DK-10).
+ * listed as the transcript's lines under the chat. Opened on a
+ * session of the application, it draws that conversation and the
+ * session's menu.
  *
  * @module renderer/components/appChat/AppChat
  */
@@ -77,7 +77,7 @@ export interface AppChatProps {
   /** Reads the notebook last in front; `undefined` when none is open. */
   readNotebook: () => Promise<NotebookContext | undefined>;
   /**
-   * A session of the application opened from the Sessions page (DK-08):
+   * A session of the application opened from the Sessions page:
    * its conversation is read by uid from the always-on runtime, held there or
    * resumed from its record; none opens a new conversation.
    */
@@ -85,13 +85,13 @@ export interface AppChatProps {
   /**
    * What the session's `⋯` menu may use (the app's save and open dialogs,
    * its picker) and is told; the menu is drawn from the Reactor registered
-   * for the renderer. Absent, no menu is drawn (A-20's chat as it was).
+   * for the renderer. Absent, no menu is drawn (the chat as it was).
    */
   sessionActions?: ChatSessionActions;
   /** Told the person's message was sent, and the agent's answer received. */
   onTurn?: (phase: 'sent' | 'answered') => void;
   /**
-   * The approvals its agent waits on (DK-13): read by the main process
+   * The approvals its agent waits on: read by the main process
    * (ai-agents polled there) and handed in by the page; a decision goes
    * back over IPC to ai-agents' one route, refetched before deciding, a
    * 409 said.
@@ -196,7 +196,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
   const [signedReady, setSignedReady] = useState(false);
   const signedUser = useRef<SignedUser | null>(null);
 
-  // A signed application (D-21): the person signed for it by ai-agents,
+  // A signed application: the person signed for it by ai-agents,
   // asked by the main process; the user token goes in each run's body.
   const userToken = useCallback(async (): Promise<string> => {
     const kept = signedUser.current;
@@ -243,7 +243,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
   const refused = signedRefused;
   const waiting = signed && !signedReady && !signedRefused;
 
-  // What Desktop passes as the host (D-10): the version deployed's terms.
+  // What Desktop passes as the host: the version deployed's terms.
   const notebookLine = host ? notebookContextRefusal(handle, host) : '';
   const frontendTools = useMemo(() => {
     if (!host) {
@@ -315,8 +315,8 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
           // Another session opened is another conversation.
           key={`${handle.uid} ${openUid ?? ''}`}
           protocol={protocol}
-          // The session opened from the Sessions page (DK-08), read from
-          // the always-on runtime by uid; its menu beside the header (DK-10).
+          // The session opened from the Sessions page, read from
+          // the always-on runtime by uid; its menu beside the header.
           thread={
             openUid
               ? { id: openUid, messages: [], fromRuntime: true }

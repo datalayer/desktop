@@ -4,20 +4,31 @@
  */
 
 /**
- * The app menu (DESKTOP DK-04): it says what the app can do. *File → Work
+ * The app menu: it says what the app can do. *File → Work
  * in a folder…*, *New session on Datalayer…*, *Import a session…*, *Stop
- * the local runtime*; *Sessions → Resume last*, *Export…*, *Open in the
- * Apps*; *View → Sessions | Apps | Spaces | Agents | Environments*
- * and the developer tools; *Help → Datalayer docs*, *Report a problem*;
- * *Sign out*. The shortcuts are in the menu: the menu is the overlay.
+ * the local runtime*; *View → Home*, *Command palette…* and the developer
+ * tools; then one menu per product, as the header's switch has them —
+ * *Agent Ready* (open it, *Audit a website…*, its sections), *Agent
+ * Studio* (open it, its sections, *Resume the last session*, *Export the
+ * session…*, *Show the session's agent*, *New agent on datalayer.ai*) and
+ * *Agent Server* (open it, *Open approvals*, *Add a website…*, its
+ * sections) — each ending with what it keeps *On datalayer.ai*; *Help →
+ * Datalayer docs*, *Report a problem*; *Sign out*.
+ *
+ * One shortcut per product (⌘1 Home, ⌘2 Agent Ready, ⌘3 Agent Studio, ⌘4
+ * Agent Server) and one for the palette (⌘K): a section is reached through
+ * its menu or the palette. The products' entries are the commands of
+ * `shared/commands.ts` — the same list the palette shows — each sent to
+ * the renderer as `command:<id>`.
  *
  * `menuTemplate` is pure: the entries from the state, each with its
  * `when` applied (signed out: no session on Datalayer and no sign-out; no
- * local runtime: no stop; no session in front: no export, no Apps for
- * it). Sessions comes first, then Edit, File, View (and Window on macOS),
+ * local runtime: no stop; no session in front: no export, no agent shown
+ * for it). File, Edit, View, the three products (and Window on macOS),
  * Help; on macOS the app's own menu stays first, as the OS puts it. Signed
- * out, every menu but Help is disabled (see `signedOutTemplate`). `createMenu` and `refreshMenu` build Electron's menu from it; an
- * entry with an `action` sends it to the renderer as `menu-action`, which
+ * out, every menu but Help is disabled (see `signedOutTemplate`).
+ * `createMenu` and `refreshMenu` build Electron's menu from it; an entry
+ * with an `action` sends it to the renderer as `menu-action`, which
  * already listens.
  *
  * @module main/app/menu-manager
@@ -30,6 +41,17 @@ import { getMainWindow } from './window-manager';
 import { EXTERNAL_URLS } from '../config/constants';
 import { anyLocalRuntime, localRuntimes } from '../services/local-runtime';
 import type { MenuActionId } from '../../shared/types/shell.types';
+import {
+  commandAction,
+  commandOf,
+  PALETTE_ACCELERATOR,
+} from '../../shared/commands';
+import {
+  type ProductKey,
+  productOf,
+  SECTIONS,
+  WEB_LINKS,
+} from '../../shared/navigation';
 
 /** What the menu is built from. */
 export interface MenuState {
@@ -39,9 +61,9 @@ export interface MenuState {
   appName: string;
   /** The person is signed in to Datalayer. */
   signedIn: boolean;
-  /** A local runtime (`agent serve local:`) of the app is running (DK-05). */
+  /** A local runtime (`agent serve local:`) of the app is running. */
   localRuntimeRunning: boolean;
-  /** A session is open in the chat (DK-07). */
+  /** A session is open in the chat. */
   sessionInFront: boolean;
   /** The developer tools are allowed. */
   devTools: boolean;
@@ -138,37 +160,108 @@ function editMenu(state: MenuState): MenuEntry {
   return { label: 'Edit', submenu: entries };
 }
 
-function sessionsMenu(state: MenuState): MenuEntry {
+/** The entry of the menu bar for a command: its title, its shortcut, `command:<id>` sent. */
+function commandEntry(id: string, label?: string): MenuEntry {
+  const command = commandOf(id);
+  if (!command) {
+    throw new Error(`The menu names a command the app has not: ${id}.`);
+  }
+  return {
+    label: label ?? command.title,
+    action: commandAction(id),
+    ...(command.accelerator ? { accelerator: command.accelerator } : {}),
+  };
+}
+
+/** A product's sections, each a command that goes to it. */
+function sectionEntries(product: ProductKey, skip: string[] = []): MenuEntry[] {
+  return SECTIONS[product]
+    .filter(section => !skip.includes(section.place))
+    .map(section =>
+      commandEntry(`go-${section.place.replace('/', '-')}`, section.label)
+    );
+}
+
+/** What a product keeps on the web, under one entry. */
+function webEntry(product: ProductKey, skip: string[] = []): MenuEntry[] {
+  const links = WEB_LINKS[product].filter(link => !skip.includes(link.key));
+  return links.length === 0
+    ? []
+    : [
+        { type: 'separator' },
+        {
+          label: 'On datalayer.ai',
+          submenu: links.map(link =>
+            commandEntry(`web-${product}-${link.key}`, link.label)
+          ),
+        },
+      ];
+}
+
+function agentReadyMenu(): MenuEntry {
+  return {
+    label: productOf('ready').label,
+    submenu: [
+      commandEntry('open-ready'),
+      { type: 'separator' },
+      commandEntry('audit-website'),
+      ...sectionEntries('ready', ['ready/audit']),
+      ...webEntry('ready'),
+    ],
+  };
+}
+
+function agentStudioMenu(state: MenuState): MenuEntry {
   const entries: MenuEntry[] = [
+    commandEntry('open-studio'),
+    { type: 'separator' },
+    ...sectionEntries('studio'),
+    { type: 'separator' },
     {
-      label: 'Resume last',
+      label: 'Resume the last session',
       action: 'resume-last-session',
       accelerator: 'CmdOrCtrl+Shift+L',
     },
   ];
   if (state.sessionInFront) {
     entries.push({
-      label: 'Export…',
+      label: 'Export the session…',
       action: 'export-session',
       accelerator: 'CmdOrCtrl+Shift+E',
     });
     if (state.signedIn) {
-      entries.push({ label: 'Open in Apps', action: 'open-in-apps' });
+      entries.push({
+        label: 'Show the session’s agent',
+        action: 'open-in-apps',
+      });
     }
   }
-  return { label: 'Sessions', submenu: entries };
+  entries.push({ type: 'separator' }, commandEntry('new-agent'));
+  return { label: productOf('studio').label, submenu: entries };
+}
+
+function agentServerMenu(): MenuEntry {
+  return {
+    label: productOf('server').label,
+    submenu: [
+      commandEntry('open-server'),
+      { type: 'separator' },
+      commandEntry('open-approvals'),
+      commandEntry('add-website'),
+      { type: 'separator' },
+      ...sectionEntries('server', ['server/approvals']),
+      ...webEntry('server'),
+    ],
+  };
 }
 
 function viewMenu(state: MenuState): MenuEntry {
   const entries: MenuEntry[] = [
-    { label: 'Sessions', action: 'show-sessions', accelerator: 'CmdOrCtrl+1' },
-    { label: 'Apps', action: 'show-apps', accelerator: 'CmdOrCtrl+2' },
-    { label: 'Spaces', action: 'show-spaces', accelerator: 'CmdOrCtrl+3' },
-    { label: 'Agents', action: 'show-runtimes', accelerator: 'CmdOrCtrl+4' },
+    commandEntry('open-home', 'Home'),
     {
-      label: 'Environments',
-      action: 'show-environments',
-      accelerator: 'CmdOrCtrl+5',
+      label: 'Command palette…',
+      action: 'command-palette',
+      accelerator: PALETTE_ACCELERATOR,
     },
     { type: 'separator' },
     { label: 'Reload', role: 'reload' },
@@ -250,18 +343,22 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
     state.platform === 'darwin'
       ? [
           appMenu(state),
-          sessionsMenu(state),
-          editMenu(state),
           fileMenu(state),
+          editMenu(state),
           viewMenu(state),
+          agentReadyMenu(),
+          agentStudioMenu(state),
+          agentServerMenu(),
           windowMenu(),
           helpMenu(state),
         ]
       : [
-          sessionsMenu(state),
-          editMenu(state),
           fileMenu(state),
+          editMenu(state),
           viewMenu(state),
+          agentReadyMenu(),
+          agentStudioMenu(state),
+          agentServerMenu(),
           helpMenu(state),
         ];
   return state.signedIn ? template : signedOutTemplate(template, state);
@@ -342,8 +439,8 @@ let followingRuntimes = false;
 
 /**
  * The state now: what was last said of sign-in and the session in front,
- * and whether a local runtime runs, asked each time (DK-05's
- * `anyLocalRuntime`).
+ * and whether a local runtime runs, asked each time
+ * (`anyLocalRuntime`).
  */
 function currentState(): MenuState {
   if (!state) {
@@ -422,7 +519,7 @@ function electronEntry(entry: MenuEntry): Electron.MenuItemConstructorOptions {
  */
 export function createMenu(): void {
   if (!followingRuntimes) {
-    // A runtime started or stopped (DK-05) shows or hides its stop.
+    // A runtime started or stopped shows or hides its stop.
     followingRuntimes = true;
     localRuntimes.onChange(() => createMenu());
   }
@@ -434,7 +531,7 @@ export function createMenu(): void {
 
 /**
  * Rebuilds the menu with part of the state changed: sign-in and sign-out,
- * a session in front (DK-07); a local runtime started or stopped (DK-05)
+ * a session in front; a local runtime started or stopped
  * is read from the runtimes themselves.
  *
  * @param changed - The part that changed.

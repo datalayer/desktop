@@ -22,7 +22,7 @@ tests/
     ├── app.ts                # launchApp, signInWithToken, windowUrls, menuLabels
     ├── launch.e2e.ts         # the window, no web page embedded, the menu, no token in a renderer
     ├── sign-in.e2e.ts        # a provider in the sign-in window, the typed token, sign-out, a relaunch
-    ├── apps.e2e.ts           # the Apps tab: applications, Build, Try, Activity, Deployments
+    ├── apps.e2e.ts           # Agent Studio, Your agents: Build, Try, Activity, Deployments
     └── sessions.e2e.ts       # the Sessions page lists and a row opens
 ```
 

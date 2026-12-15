@@ -7,7 +7,7 @@
 
 /**
  * The stub `agent` answers what the app's main process asks of a local
- * runtime (DESKTOP DK-15): its version, the port line, the health, the
+ * runtime: its version, the port line, the health, the
  * harness catalogue, its agent and the agent's ULID, the agent's sessions
  * with their filters, a session opened, described, renamed, resumed,
  * forked, exported, imported and removed, a turn answered as AG-UI events,

@@ -5,7 +5,7 @@
 
 /**
  * How another part of the app asks Apps to open an application on a
- * section (*Open in Apps*, DESKTOP DK-02) and the Sessions page to
+ * section (*Open in Apps*) and the Sessions page to
  * open a session (a row of Apps' Activity). Light on purpose: the
  * app shell and the session entries import it without Apps' page.
  *

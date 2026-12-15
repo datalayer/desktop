@@ -4,7 +4,7 @@
  */
 
 /**
- * The IPC contract's readers (DESKTOP §7): each channel's argument read at
+ * The IPC contract's readers: each channel's argument read at
  * the boundary, a wrong shape refused in a sentence naming the channel —
  * never guessed, never defaulted.
  */
@@ -26,6 +26,12 @@ import {
   readSave,
   readAppUid,
   readDeploymentStateChange,
+  readAuditAddress,
+  readHoldResolution,
+  readPermissionChange,
+  readProductUid,
+  readSiteOrigin,
+  readSwitch,
 } from '../types/ipc.types';
 
 describe('the folders', () => {
@@ -210,9 +216,9 @@ describe('the dialogs, the shell, Apps, the front', () => {
     expect(() => readRevealPath({ path: 'project' })).toThrow(/absolute path/);
   });
 
-  it('reads an application of Apps by uid, never a path', () => {
+  it('reads an agent of Agent Studio by uid, never a path', () => {
     expect(readAppUid({ uid: 'app-1' })).toBe('app-1');
-    expect(() => readAppUid({ uid: '../x' })).toThrow(/an application's uid/);
+    expect(() => readAppUid({ uid: '../x' })).toThrow(/an agent's uid/);
     expect(() => readAppUid({})).toThrow(/uid/);
   });
 
@@ -236,5 +242,81 @@ describe('the dialogs, the shell, Apps, the front', () => {
     expect(readFront({ uid: null })).toBeNull();
     expect(readFront({})).toBeNull();
     expect(() => readFront({ uid: 7 })).toThrow(/uid as a non-empty/);
+  });
+
+  it('reads a uid of Agent Ready or Agent Server, never a path', () => {
+    expect(readProductUid({ uid: '01JABC' }, IPC.readyAudit)).toBe('01JABC');
+    expect(readProductUid({ siteUid: 's-1' }, IPC.readyAudits, 'siteUid')).toBe(
+      's-1'
+    );
+    expect(() => readProductUid({ uid: '../x' }, IPC.readyAudit)).toThrow(
+      /ready:audit takes uid as a uid/
+    );
+    expect(() => readProductUid({}, IPC.serverCheckSite)).toThrow(/uid/);
+  });
+
+  it('reads the address an audit takes, and the origin a website is added by', () => {
+    expect(readAuditAddress({ url: 'example.com' }, IPC.readyLocalAudit)).toBe(
+      'https://example.com'
+    );
+    expect(() =>
+      readAuditAddress(
+        { url: 'https://example.com/$(id)' },
+        IPC.readyLocalAudit
+      )
+    ).toThrow(/An audit takes a website’s address/);
+    expect(() => readAuditAddress({}, IPC.readyAddSite)).toThrow(
+      /ready:add-site takes url/
+    );
+    expect(readSiteOrigin({ origin: 'https://example.com/shop' })).toBe(
+      'https://example.com'
+    );
+    expect(() => readSiteOrigin({ origin: 'http://example.com' })).toThrow(
+      /A website is added by its address/
+    );
+  });
+
+  it('reads a permission’s change: allow, ask, deny or inherit', () => {
+    const change = {
+      level: 'personal',
+      subject: 'u1',
+      tool: 'send_mail',
+      decision: 'inherit',
+    };
+    expect(readPermissionChange(change)).toEqual(change);
+    expect(() =>
+      readPermissionChange({ ...change, decision: 'maybe' })
+    ).toThrow(/allow, ask, deny or inherit/);
+    expect(() =>
+      readPermissionChange({ ...change, level: 'everyone' })
+    ).toThrow(/personal, team or organization/);
+    expect(() => readPermissionChange({ ...change, tool: '' })).toThrow(
+      /tool as a non-empty/
+    );
+  });
+
+  it('reads a waiting call settled: allow or deny, a note when given', () => {
+    expect(readHoldResolution({ id: 'h1', outcome: 'allow' })).toEqual({
+      id: 'h1',
+      outcome: 'allow',
+    });
+    expect(
+      readHoldResolution({ id: 'h1', outcome: 'deny', note: 'Not today' })
+    ).toEqual({ id: 'h1', outcome: 'deny', note: 'Not today' });
+    expect(() => readHoldResolution({ id: 'h1', outcome: 'approve' })).toThrow(
+      /allow or deny/
+    );
+    expect(() => readHoldResolution({ id: 'a/b', outcome: 'deny' })).toThrow(
+      /id as a uid/
+    );
+  });
+
+  it('reads a switch of the settings: on or off, nothing else', () => {
+    expect(readSwitch({ on: false }, 'settings:x')).toBe(false);
+    expect(readSwitch({ on: true }, 'settings:x')).toBe(true);
+    expect(() => readSwitch({ on: 'yes' }, 'settings:x')).toThrow(
+      'settings:x takes on as true or false.'
+    );
+    expect(() => readSwitch(undefined, 'settings:x')).toThrow();
   });
 });

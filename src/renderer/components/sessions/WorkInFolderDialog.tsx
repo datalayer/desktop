@@ -4,16 +4,16 @@
  */
 
 /**
- * Work in a folder (DESKTOP DK-07), the dialog: a folder picked, the
+ * Work in a folder, the dialog: a folder picked, the
  * folder's runtime started by the main process (`local-runtime:start`),
  * a harness picked from the runtime's catalogue with the machine checked
- * for it (DK-06), an agent picked, then the agent configured on the
+ * for it, an agent picked, then the agent configured on the
  * folder's runtime (`POST /api/v1/agents/configure`), its ULID read
  * (`GET /api/v1/runtime-agents`) and a session of it opened
  * (`POST /api/v1/agents/{agent_uid}/sessions`, agent-runtimes'
  * `agentSessionsClient`) — the harness started in it over ACP behind the
  * Shield, the folder's own instructions file kept and said by the runtime
- * in the session's first line (VS-23, 1.5.70). A refusal of the runtime
+ * in the session's first line (1.5.70). A refusal of the runtime
  * is shown as it said it.
  *
  * @module renderer/components/sessions/WorkInFolderDialog
@@ -113,7 +113,7 @@ export function WorkInFolderDialog(
     }
   }, [folder]);
 
-  // The machine checked for the harness picked (DK-06).
+  // The machine checked for the harness picked.
   const runCheck = useCallback(async () => {
     if (!harness) {
       setCheck(null);
@@ -164,7 +164,7 @@ export function WorkInFolderDialog(
       if (!configured.ok) {
         throw new Error(
           runtimeRefusal(
-            'Configuring the application',
+            'Configuring the agent',
             configured.status,
             await configured.text()
           )

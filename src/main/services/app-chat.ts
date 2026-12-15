@@ -4,7 +4,7 @@
  */
 
 /**
- * A deployed application's agent, the main process's side (APPS A-20).
+ * A deployed application's agent, the main process's side.
  *
  * The main process lists the person's deployments at ai-agents
  * (`GET /api/ai-agents/v1/agents/deployments`, on the runtimes plane) with
@@ -14,21 +14,21 @@
  * prefixes it signs: the session's `webRequest` lends the person's token to the
  * renderer's requests under them (`lentHeaders`), and to nothing else — the
  * view of an application never asks for it, as VS Code's network bridge
- * lends it to its webview (A-18).
+ * lends it to its webview.
  *
  * The renderer reaches only what the window's Content Security Policy lets
  * it (`connect-src`): the Datalayer domains and the configured services'
  * origins (`appChatConnectSources`, read by the security manager). A
  * deployment always on on a runtime elsewhere is listed closed, with why.
  *
- * An application that takes only a signed user (D-21) is signed for the
+ * An application that takes only a signed user is signed for the
  * person here — ai-agents asked with the token this process holds
  * (`app-chat:user-token`, `fetchUserToken`) — and only the short user token
  * reaches the renderer, which sends it with each run.
  *
  * Since 0.1.0 it is always on: the Sessions page's *New session on
- * Datalayer…* picks from this list (DESKTOP DK-08; the `agentChatEnabled`
- * flag of 0.0.5 is gone, O-1).
+ * Datalayer…* picks from this list (the `agentChatEnabled`
+ * flag of 0.0.5 is gone).
  *
  * @module main/services/app-chat
  */
@@ -232,7 +232,7 @@ export async function listAppChatDeployments(): Promise<AppChatDeployments> {
   const token = sdkBridge.getConfig().token;
   if (!sdkBridge.isAuthenticated() || !token) {
     signedPrefixes = [];
-    throw new Error('Sign in to Datalayer to talk to your applications.');
+    throw new Error('Sign in to Datalayer to talk to your agents.');
   }
   try {
     const response = await fetch(deploymentsUrl(services.aiAgentsUrl), {
@@ -270,7 +270,7 @@ export async function listAppChatDeployments(): Promise<AppChatDeployments> {
 }
 
 /**
- * Signs the person for a deployment that takes only a signed user (D-21):
+ * Signs the person for a deployment that takes only a signed user:
  * ai-agents asked with the token this process holds; only the short user
  * token, for that deployment, goes back to the renderer.
  *
@@ -285,7 +285,7 @@ export async function appChatUserToken(
 ): Promise<SignedUser> {
   const token = sdkBridge.getConfig().token;
   if (!sdkBridge.isAuthenticated() || !token) {
-    throw new Error('Sign in to Datalayer to talk to your applications.');
+    throw new Error('Sign in to Datalayer to talk to your agents.');
   }
   if (typeof deploymentUid !== 'string' || !deploymentUid.trim()) {
     throw new Error(

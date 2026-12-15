@@ -9,10 +9,10 @@
  * refuse a wrong shape at the boundary in a sentence (fail fast — a handler
  * never guesses what the other side meant).
  *
- * Sessions (DESKTOP §7, the day-one contract): `local-runtime:*`,
+ * Sessions (the day-one contract): `local-runtime:*`,
  * `sessions:*`, `approvals:*`, `dialog:*`, `shell:reveal`, `apps:*`,
  * `attention:*`. The pure logic of the rows and the merge is not here but
- * in agent-runtimes `portable/` (decision D-13); these are the shapes that
+ * in agent-runtimes `portable/`; these are the shapes that
  * travel.
  *
  * @module types/ipc
@@ -39,6 +39,18 @@ import type {
   SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 import type { DeploymentStateChange } from '../apps';
+import { auditAddressOf } from '../ready';
+import type {
+  ShieldLevel,
+  ToolDecisionChoice,
+} from '@datalayer/agent-server/client';
+import {
+  DECISION_CHOICES,
+  type HoldResolution,
+  type PermissionChange,
+  SHIELD_LEVELS,
+  siteOriginOf,
+} from '../server';
 export type {
   ListedApp,
   AppDocument,
@@ -64,7 +76,7 @@ export interface AuthState {
 export type SerializedData = unknown;
 
 // ---------------------------------------------------------------------------
-// The channels (DESKTOP §7)
+// The channels
 // ---------------------------------------------------------------------------
 
 /** Every channel of the sessions contract, by name: `ipcMain.handle` ones and the events the main process sends. */
@@ -77,7 +89,7 @@ export const IPC = {
   localRuntimeList: 'local-runtime:list',
   /** `{folder?}` → {@link HarnessFacts}[]: the catalogue from a running runtime's `GET /api/v1/harnesses`. */
   localRuntimeHarnesses: 'local-runtime:harnesses',
-  /** `{harness}` → {@link HarnessCheckResult}: what the machine has for it (DK-06). */
+  /** `{harness}` → {@link HarnessCheckResult}: what the machine has for it. */
   localRuntimeCheckHarness: 'local-runtime:check-harness',
   /** → {@link RememberedFolders}: the last ten folders worked in, the last one first. */
   localRuntimeFolders: 'local-runtime:folders',
@@ -105,15 +117,55 @@ export const IPC = {
   dialogOpenFile: 'dialog:open-file',
   /** `{path}` → void: the file or folder shown in Finder, Explorer or the file manager. */
   shellReveal: 'shell:reveal',
-  /** → {@link AppsListed}: the person's applications and the landing's origin (DK-02). */
+  /** → {@link AppsListed}: the person's agents and the landing's origin. */
   appsList: 'apps:list',
-  /** `{uid}` → {@link AppDocument}: one application's Appspec. */
+  /** `{uid}` → {@link AppDocument}: one agent's spec. */
   appsApp: 'apps:app',
   /** → {@link AppDeployment}[]: the person's deployments at ai-agents. */
   appsDeployments: 'apps:deployments',
   /** {@link DeploymentStateChange} → {@link AppDeployment}: a deployment paused or resumed, for one version. */
   appsDeploymentState: 'apps:deployment-state',
-  /** `{uid}` renderer → main (invoke, answers nothing): the session the chat shows now, or null — it is never notified (DK-14). */
+  /** → string: the landing's origin, where what the app does not offer is opened on the web. */
+  shellLanding: 'shell:landing',
+  /** → {@link ReadySite}[]: the person's websites on Agent Ready, each with its newest audit. */
+  readySites: 'ready:sites',
+  /** `{url}` → {@link ReadySite}: a website added to the person's own. */
+  readyAddSite: 'ready:add-site',
+  /** `{siteUid}` → {@link ReadyAuditSummary}: an audit started on Datalayer. */
+  readyStartAudit: 'ready:start-audit',
+  /** `{siteUid}` → {@link ReadyAuditSummary}[]: a website's audits, newest first. */
+  readyAudits: 'ready:audits',
+  /** `{uid}` → {@link ReadyAudit}: one audit in full. */
+  readyAudit: 'ready:audit',
+  /** `{url}` → {@link ReadyAudit}: an audit run on this machine by `agent ready audit`; nothing asked of Datalayer. */
+  readyLocalAudit: 'ready:local-audit',
+  /** → {@link ServerTraffic}: what reached the person's published agents. */
+  serverTraffic: 'server:traffic',
+  /** → {@link ServerSite}[]: the person's websites an Agent Server serves. */
+  serverSites: 'server:sites',
+  /** `{origin}` → {@link ServerSite}: a website added, with the record that proves its domain. */
+  serverAddSite: 'server:add-site',
+  /** `{uid}` → {@link ServerSite}: its domain checked now. */
+  serverCheckSite: 'server:check-site',
+  /** → {@link ServerActions}: the actions an agent reaches, with the Shield's decision of each. */
+  serverActions: 'server:actions',
+  /** → {@link ServerPermissions}: the person's own permissions. */
+  serverPermissions: 'server:permissions',
+  /** {@link PermissionChange} → {@link PermissionChanged}: one action allowed, asked about or denied. */
+  serverSetPermission: 'server:set-permission',
+  /** → {@link ServerHold}[]: the calls that wait for a person. */
+  serverApprovals: 'server:approvals',
+  /** {@link HoldResolution} → void: a waiting call allowed or denied. */
+  serverResolve: 'server:resolve',
+  /** Event: the calls waiting changed; the payload is the new list ({@link ServerHold}[]). */
+  serverApprovalsChanged: 'server:approvals-changed',
+  /** Event main → renderer, a place (`server/approvals`): the tray or a notification was clicked. */
+  shellOpen: 'shell:open',
+  /** → boolean: whether a call that comes to wait for approval is notified. */
+  settingsApprovalNotifications: 'settings:approval-notifications',
+  /** `{on}` → void: turns that notification on or off. */
+  settingsSetApprovalNotifications: 'settings:set-approval-notifications',
+  /** `{uid}` renderer → main (invoke, answers nothing): the session the chat shows now, or null — it is never notified. */
   attentionFront: 'attention:front',
   /** Event main → renderer {@link AttentionFocus}: a notification or the tray was clicked; the renderer opens that session, or the approval's. */
   attentionFocus: 'attention:focus',
@@ -135,7 +187,7 @@ export interface LocalRuntimeInfo {
   port: number;
   /** agent-runtimes' version, as `agent --version` said it. */
   version: string;
-  /** Where each declared credential came from (O-2). */
+  /** Where each declared credential came from. */
   credentials: Record<string, CredentialSource>;
 }
 
@@ -143,7 +195,7 @@ export interface LocalRuntimeInfo {
 export interface RememberedFolders {
   /** The last ten, the most recent first. */
   folders: string[];
-  /** The last folder worked in, whose runtime starts at launch (O-7); null when none. */
+  /** The last folder worked in, whose runtime starts at launch; null when none. */
   last: string | null;
 }
 
@@ -151,7 +203,7 @@ export interface RememberedFolders {
 export interface HarnessCheckResult {
   harness: HarnessFacts;
   check: HarnessCheck;
-  /** Which credential source was used, said (O-2), or empty when none was found. */
+  /** Which credential source was used, said, or empty when none was found. */
   credentialSaid: string;
 }
 
@@ -433,12 +485,12 @@ export function readRevealPath(value: unknown): string {
   return path;
 }
 
-/** `apps:app {uid}`: an application's uid. */
+/** `apps:app {uid}`: an agent's uid. */
 export function readAppUid(value: unknown): string {
   const uid = text(record(value, IPC.appsApp), 'uid', IPC.appsApp);
   if (!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) {
     throw new Error(
-      `${IPC.appsApp} takes an application's uid, not ${JSON.stringify(uid)}.`
+      `${IPC.appsApp} takes an agent's uid, not ${JSON.stringify(uid)}.`
     );
   }
   return uid;
@@ -482,4 +534,84 @@ export function readFront(value: unknown): string | null {
     return null;
   }
   return text(given, 'uid', IPC.attentionFront);
+}
+
+const UID = /^[A-Za-z0-9_.:-]{1,128}$/;
+
+/** `{<name>}`: a uid of Agent Ready's or Agent Server's (a website, an audit, a hold). */
+export function readProductUid(
+  value: unknown,
+  channel: string,
+  name = 'uid'
+): string {
+  const uid = text(record(value, channel), name, channel);
+  if (!UID.test(uid)) {
+    throw new Error(
+      `${channel} takes ${name} as a uid, not ${JSON.stringify(uid)}.`
+    );
+  }
+  return uid;
+}
+
+/** `ready:add-site {url}`, `ready:local-audit {url}`: a website's address, as an audit takes it. */
+export function readAuditAddress(value: unknown, channel: string): string {
+  return auditAddressOf(text(record(value, channel), 'url', channel));
+}
+
+/** `server:add-site {origin}`: a website's `https` origin. */
+export function readSiteOrigin(value: unknown): string {
+  return siteOriginOf(
+    text(record(value, IPC.serverAddSite), 'origin', IPC.serverAddSite)
+  );
+}
+
+/** `server:set-permission {level, subject, tool, decision}`. */
+export function readPermissionChange(value: unknown): PermissionChange {
+  const channel = IPC.serverSetPermission;
+  const given = record(value, channel);
+  const decision = text(given, 'decision', channel);
+  if (!(DECISION_CHOICES as readonly string[]).includes(decision)) {
+    throw new Error(
+      `${channel} takes a decision of allow, ask, deny or inherit, not ${JSON.stringify(decision)}.`
+    );
+  }
+  const level = text(given, 'level', channel);
+  if (!(SHIELD_LEVELS as readonly string[]).includes(level)) {
+    throw new Error(
+      `${channel} takes a level of personal, team or organization, not ${JSON.stringify(level)}.`
+    );
+  }
+  return {
+    level: level as ShieldLevel,
+    subject: text(given, 'subject', channel),
+    tool: text(given, 'tool', channel),
+    decision: decision as ToolDecisionChoice,
+  };
+}
+
+/** `server:resolve {id, outcome, note?}`. */
+export function readHoldResolution(value: unknown): HoldResolution {
+  const channel = IPC.serverResolve;
+  const given = record(value, channel);
+  const outcome = text(given, 'outcome', channel);
+  if (outcome !== 'allow' && outcome !== 'deny') {
+    throw new Error(
+      `${channel} takes an outcome of allow or deny, not ${JSON.stringify(outcome)}.`
+    );
+  }
+  const note = optionalText(given, 'note', channel);
+  return {
+    id: readProductUid(given, channel, 'id'),
+    outcome,
+    ...(note ? { note } : {}),
+  };
+}
+
+/** `settings:set-approval-notifications {on}`. */
+export function readSwitch(value: unknown, channel: string): boolean {
+  const on = record(value, channel).on;
+  if (typeof on !== 'boolean') {
+    throw new Error(`${channel} takes on as true or false.`);
+  }
+  return on;
 }

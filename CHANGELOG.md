@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.1.6
+
+- **The same navigation as the web**: a product switch in the header (*Home*, *Agent Ready*, *Agent Studio*, *Agent Server*) and a sidebar for each product. Sessions, your agents, the active agents, Spaces and Environments are sections of Agent Studio; the flat tabs are gone. Coming back to a product takes you to the section you left it on. What a product keeps on the web is listed under its sections.
+- **Home**: your website's score today beside the score with Agent Server, the steps to get set up with the next one's button, the traffic of your published agents, what waits for your approval, and the three products. The app opens on Home after sign-in.
+- **The ring on Home**: Ready, Studio, Serve, and back, around your agent, at the top of Home. Each step opens its product; beside it, one line a step. Each product keeps its step’s colour on its Home card, in the header’s switch and on its sidebar’s title.
+- **Agent Ready**: a website audited on Datalayer (saved with its past audits) or on this machine with `agent ready audit` (nothing saved on Datalayer); its score, the score with an Agent Server, the four layers, what to fix first and what each check found. Two sections: *Audit* and *Past audits*.
+- **Agent Server**: the traffic of your published agents, your websites with the record that proves each domain, the actions and what the Shield decides of each (changed here when your role allows), your permissions, and the calls that wait for you, allowed or denied here.
+- **Command palette**: <kbd>⌘K</kbd> / <kbd>Ctrl</kbd>+<kbd>K</kbd>, or *Search actions* in the header: every action by name (*Audit a website*, *Open approvals*, *Add a website*, *New agent*…) and every section.
+- **Approvals outside the window**: the tray lists the calls waiting and your website's last score; a call that comes to wait is notified by your OS (the agent and the action, never the arguments), and a click opens *Approvals*. *Notify me when a call waits for approval*, on Approvals and in the tray, turns it off (`"approvalNotifications": false` in `settings.json`).
+- **Menu bar**: *Agent Ready*, *Agent Studio* and *Agent Server* menus with their actions, replacing the flat *View* list and the *Sessions* menu (its entries are in *Agent Studio*). Shortcuts: Home ⌘1, Agent Ready ⌘2, Agent Studio ⌘3, Agent Server ⌘4, command palette ⌘K.
+- Wording: an agent is called an agent everywhere (the Sessions filter, *Work in a folder…*, the pickers), and always-on is said as such.
+- Agent Ready and Agent Server are read through their own clients, `@datalayer/agent-ready` and `@datalayer/agent-server`, the ones the web uses.
+- The sessions list keeps what just changed (a session imported, say) when an earlier read of Datalayer answers late: only the last read is drawn.
+- Signing out takes the account's data with it for good: a read of Home, Agent Ready or Agent Server still under way when you sign out is dropped when it answers, so nothing of the account before is shown at the next sign-in; the tray and the notifications drop such a late answer too, and never show or announce the approvals or the score of the account that signed out.
+- A session's notification or tray entry clicked from Home or another product brings Sessions forward with that conversation, not only the window.
+- *Work in a folder…*, *New session on Datalayer…*, *Import a session…* and *Resume the last session* from the menu bar show Sessions first, as they do from the command palette.
+- The command palette keeps the keyboard: <kbd>Tab</kbd> stays in its field, what is behind it cannot be focused or clicked while it is open, and <kbd>Esc</kbd> always closes it.
+- Agent Ready: picking the website already picked keeps its report and its past audits; an audit that failed says why under the website's name, also when the website has no earlier audit.
+
 ## 0.1.5
 
 - No green or grey frame on the segmented controls (Sessions' *All · Datalayer · Local*, Apps' sections): the selected segment is the white knob alone, and a click leaves no ring.

@@ -4,7 +4,7 @@
  */
 
 /**
- * Apps, native — the main process's side (DESKTOP DK-02). The
+ * Apps, native — the main process's side. The
  * *Apps* tab is the app's own React page; what it reads of Datalayer is
  * read here, with the token this process holds, and handed over IPC as the
  * Sessions page's lists are: the person's agents (the Operator's, through
@@ -44,9 +44,10 @@ import { type AppChatServices, deploymentsUrl } from '../../shared/appChat';
 import { isDevelopment } from '../app/environment';
 import { servicesOf } from './app-chat';
 import { sdkBridge } from './datalayer-sdk-bridge';
+import { refusal } from './signed-fetch';
 
 /** The sentence when nobody is signed in. */
-export const APPS_SIGNED_OUT = 'Sign in to Datalayer to see your applications.';
+export const APPS_SIGNED_OUT = 'Sign in to Datalayer to see your agents.';
 
 /** What Apps' calls need of the world. */
 export interface AppsDeps {
@@ -57,40 +58,6 @@ export interface AppsDeps {
   /** The landing's origin. */
   landing: () => string;
   fetch: typeof fetch;
-}
-
-/**
- * A service's refusal in a sentence: its `detail` (a string, or its
- * `message`), else the status.
- *
- * @param response - The answer.
- * @param what - What was asked, for the sentence.
- *
- * @returns The sentence.
- */
-async function refusal(response: Response, what: string): Promise<string> {
-  try {
-    const body = (await response.json()) as {
-      detail?: unknown;
-      message?: unknown;
-    };
-    const detail = body.detail;
-    if (typeof detail === 'string' && detail) {
-      return `${what}: ${detail}`;
-    }
-    if (detail && typeof detail === 'object') {
-      const message = (detail as { message?: unknown }).message;
-      if (typeof message === 'string' && message) {
-        return `${what}: ${message}`;
-      }
-    }
-    if (typeof body.message === 'string' && body.message) {
-      return `${what}: ${body.message}`;
-    }
-  } catch {
-    // The status says it.
-  }
-  return `${what} (${response.status}).`;
 }
 
 /**
@@ -183,15 +150,19 @@ export const apps = appsCalls({
 export function registerAppsIpc(): void {
   const logged = <T>(what: string, call: () => Promise<T>): Promise<T> =>
     call().catch(error => {
-      log.warn(`[Apps] ${what}:`, {
+      log.warn(`[Agent Studio] ${what}:`, {
         message: error instanceof Error ? error.message : String(error),
       });
       throw error;
     });
-  ipcMain.handle(IPC.appsList, () => logged('applications', () => apps.list()));
+  // Where what the app does not offer is opened on the web.
+  ipcMain.handle(IPC.shellLanding, () =>
+    landingOrigin(process.env, isDevelopment())
+  );
+  ipcMain.handle(IPC.appsList, () => logged('agents', () => apps.list()));
   ipcMain.handle(IPC.appsApp, (_event, argument: unknown) => {
     const uid = readAppUid(argument);
-    return logged(`application ${uid}`, () => apps.app(uid));
+    return logged(`agent ${uid}`, () => apps.app(uid));
   });
   ipcMain.handle(IPC.appsDeployments, () =>
     logged('deployments', () => apps.deployments())

@@ -4,7 +4,7 @@
  */
 
 /**
- * The Apps page's pure parts (DESKTOP DK-02): the applications listed
+ * The Apps page's pure parts: the applications listed
  * with what their deployments say, an agent's Build (its spec's facts and
  * its YAML, written by agent-runtimes' `writeAgentspecYaml`), Try
  * (the always-on deployment the chat opens on, or why there is none), Activity
@@ -36,13 +36,13 @@ export { APPS_SECTIONS, type AppsSection } from './appsEvents';
 
 /** The words the page says, in one place. */
 export const APPS_WORDS = {
-  title: 'Your applications',
+  title: 'Your agents',
   refresh: 'Refresh',
-  signedOut: 'Sign in to Datalayer to see your applications.',
-  loading: 'Reading your applications…',
-  none: 'You have no application yet: make one on datalayer.ai.',
-  newOnWeb: 'New application on datalayer.ai',
-  pickOne: 'Pick an application on the left.',
+  signedOut: 'Sign in to Datalayer to see your agents.',
+  loading: 'Reading your agents…',
+  none: 'You have no agent yet: make one on datalayer.ai.',
+  newOnWeb: 'New agent on datalayer.ai',
+  pickOne: 'Pick an agent on the left.',
   pickOneSaid:
     'Build shows its spec, Try talks to it, Activity lists its sessions, Deployments pauses and resumes it.',
   openOnWeb: 'Open on datalayer.ai',
@@ -52,20 +52,20 @@ export const APPS_WORDS = {
     activity: 'Activity',
     deployments: 'Deployments',
   } satisfies Record<AppsSection, string>,
-  readingApp: 'Reading the application…',
+  readingApp: 'Reading the agent…',
   buildReadOnly:
-    'Read here; edit, validate and ship it on datalayer.ai, where the editors of Apps are.',
+    'Read here; edit, validate and ship it on datalayer.ai, where the editors of Agent Studio are.',
   yamlTitle: 'Its spec',
-  noSession: 'No session of this application yet.',
+  noSession: 'No session of this agent yet.',
   openSession: 'Open in Sessions',
-  noDeployment: 'This application is not deployed: ship it on datalayer.ai.',
+  noDeployment: 'This agent is not deployed: ship it on datalayer.ai.',
   pause: 'Pause',
   resume: 'Resume',
   paused: (name: string, version: number) =>
     `${name} is paused (version ${version}).`,
   resumed: (name: string, version: number) =>
     `${name} answers again (version ${version}).`,
-  notTalkable: 'None of this application’s deployments can be talked to here.',
+  notTalkable: 'None of this agent’s deployments can be talked to here.',
   tryOnWeb: 'Try it on datalayer.ai',
 } as const;
 

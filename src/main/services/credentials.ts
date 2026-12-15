@@ -5,7 +5,7 @@
 
 /**
  * The credentials a harness declares (`ANTHROPIC_API_KEY` for Claude
- * Code), kept in the app's keychain (DESKTOP DK-06, decision O-2): typed
+ * Code), kept in the app's keychain: typed
  * once in a dialog, encrypted with Electron's `safeStorage` (the OS
  * keychain: Keychain, DPAPI, libsecret), written under the app's user data
  * folder, never shown and never logged. The environment is read first; the

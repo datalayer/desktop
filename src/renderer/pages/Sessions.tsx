@@ -4,7 +4,7 @@
  */
 
 /**
- * Sessions (DESKTOP DK-07, DK-08, DK-09, DK-10, DK-13) — the first view
+ * Sessions — the first view
  * after sign-in: the person's sessions on Datalayer and on this machine in
  * one list on the left (the main process's `sessions:list`, merged and
  * grouped by place then application, filtered, paged), the chat on the
@@ -14,7 +14,7 @@
  * in a folder of theirs on a local runtime; *New session on Datalayer…*
  * opens one on an always-on application; a row opens its session in
  * the chat, a paused one resumed on the folder's runtime started if need
- * be, one held in VS Code or a terminal refused until paused (D-12). The
+ * be, one held in VS Code or a terminal refused until paused. The
  * verbs are the chat's own entries and the app's, drawn from the one
  * registry in the chat's `⋯` menu and on each row; what they need of the
  * app — a save dialog, an open dialog, a picker, a text asked — goes over
@@ -137,7 +137,7 @@ const message = (error: unknown): string =>
 
 /**
  * Reads a notebook open in Desktop from its model: its path, its cell
- * count, its selected cell (A-20, D-10).
+ * count, its selected cell.
  */
 async function readOpenNotebook(
   notebook: NotebookData
@@ -192,11 +192,21 @@ const Sessions: React.FC<SessionsProps> = ({
   const entries = useContributions(AgentSessionAction);
 
   // The list, read on open, on a change either side says, and by the button.
+  // Only the answer to the last read is drawn: an earlier read that answers
+  // late (Datalayer slow to answer) would put back a list without what
+  // changed since, a session just imported say.
+  const lastRead = useRef(0);
   const refresh = useCallback(async () => {
+    const read = ++lastRead.current;
     try {
-      setListed(await window.desktopAPI.sessions.list(filter));
+      const answered = await window.desktopAPI.sessions.list(filter);
+      if (read === lastRead.current) {
+        setListed(answered);
+      }
     } catch (error) {
-      setSaid(message(error));
+      if (read === lastRead.current) {
+        setSaid(message(error));
+      }
     }
   }, [filter]);
 
@@ -224,7 +234,7 @@ const Sessions: React.FC<SessionsProps> = ({
     };
   }, [refresh, readRunning]);
 
-  // The person's applications on Datalayer (A-20's list, through the main process).
+  // The person's applications on Datalayer (listed through the main process).
   const listDeployments = useCallback(async () => {
     if (!isAuthenticated) {
       setDeployments(null);
@@ -247,7 +257,7 @@ const Sessions: React.FC<SessionsProps> = ({
     void listDeployments();
   }, [listDeployments]);
 
-  // The approvals waiting for the person, both places (DK-13).
+  // The approvals waiting for the person, both places.
   useEffect(() => {
     let live = true;
     window.desktopAPI.approvals
@@ -312,10 +322,10 @@ const Sessions: React.FC<SessionsProps> = ({
     [entryOf, openEntry, refresh]
   );
 
-  // A notification or the tray clicked: that session in front (DK-14).
+  // A notification or the tray clicked: that session in front.
   useEffect(() => window.desktopAPI.attention.onFocus(openByUid), [openByUid]);
 
-  // A session of Apps' Activity: that session in front (DK-02).
+  // A session of Apps' Activity: that session in front.
   useEffect(() => {
     const listener = (event: Event) => {
       const uid = (event as CustomEvent<string>).detail;
@@ -333,7 +343,7 @@ const Sessions: React.FC<SessionsProps> = ({
     void window.desktopAPI.attention.front(target?.uid || null);
   }, [target]);
 
-  // What the app's entries ask of the page (DK-10).
+  // What the app's entries ask of the page.
   const askText = useCallback(
     (title: string, value: string) =>
       new Promise<string | undefined>(resolve => {
@@ -477,7 +487,7 @@ const Sessions: React.FC<SessionsProps> = ({
     [frontNotebook]
   );
 
-  // The menu's actions (DK-04), dispatched by App.
+  // The menu's actions, dispatched by App.
   const runEntry = useCallback(
     async (id: string) => {
       if (!target) {

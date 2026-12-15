@@ -4,7 +4,7 @@
  */
 
 /**
- * The two sources of the sessions list (DESKTOP DK-09), read by the main
+ * The two sources of the sessions list, read by the main
  * process: the person's sessions **on Datalayer** — the open and paused
  * ones the Operator holds, through ai-agents' `GET
  * /api/ai-agents/v1/agents/sessions` with the token this process holds — and
@@ -13,11 +13,11 @@
  * (`GET /api/v1/agents/{agent_uid}/sessions`) over loopback, with no token
  * (the file store is one, so any runtime lists every local session, `held`
  * true only for its own). The rows and the merge are agent-runtimes'
- * `portable/sessionList.ts` (DK-25); the renderer gets the merged places
+ * `portable/sessionList.ts`; the renderer gets the merged places
  * over `sessions:list` and never the token.
  *
  * A local row's folder comes with the row (`workspace`, agent-runtimes
- * 1.5.71, DK-26); until that release, a row held by a runtime of the app
+ * 1.5.71); until that release, a row held by a runtime of the app
  * is read again at `GET /sessions/{uid}` for its `harness_session`'s
  * workspace, and a row nobody holds says *folder unknown*.
  *
@@ -66,7 +66,7 @@ export interface SessionsSourcesDeps {
 export interface SessionsSources {
   /** The two places merged, the filter applied. */
   list(filter?: SessionFilter): Promise<SessionsListed>;
-  /** The sessions of both places as last listed, for the OS's attention (DK-14). */
+  /** The sessions of both places as last listed, for the OS's attention. */
   lastRows(): SessionAttention[];
 }
 

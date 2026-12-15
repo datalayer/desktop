@@ -5,7 +5,7 @@
 
 /**
  * What the preload exposes as `window.desktopAPI`: the sessions contract
- * (`ipc.types.ts`, DESKTOP §7) as the renderer calls it — each channel a
+ * (`ipc.types.ts`) as the renderer calls it — each channel a
  * typed function, each event a subscription that returns its own removal.
  * The channels, their shapes and the readers at the boundary are the
  * contract's; this is the renderer's handle on them.
@@ -13,6 +13,20 @@
  * @module types/desktopApi
  */
 
+import type {
+  ReadyAudit,
+  ReadyAuditSummary,
+  ReadySite,
+} from '@datalayer/agent-ready/client';
+import type {
+  ServerTraffic,
+  ShieldHold,
+  ShieldToolInventory,
+  ShieldToolPermissionChange,
+  ShieldToolPermissions,
+  Site,
+} from '@datalayer/agent-server/client';
+import type { HoldResolution, PermissionChange } from '../server';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import type {
   SessionFilter,
@@ -56,7 +70,7 @@ export interface DesktopAPI {
     folders: () => Promise<RememberedFolders>;
     /** `local-runtime:harnesses {folder?}`: the catalogue from a running runtime. */
     harnesses: (folder?: string) => Promise<HarnessFacts[]>;
-    /** `local-runtime:check-harness {harness}`: what the machine has for it (DK-06). */
+    /** `local-runtime:check-harness {harness}`: what the machine has for it. */
     checkHarness: (harness: string) => Promise<HarnessCheckResult>;
     /** `local-runtime:changed`: a local runtime started or stopped. */
     onChanged: (callback: () => void) => Unsubscribe;
@@ -86,6 +100,56 @@ export interface DesktopAPI {
   shell: {
     /** `shell:reveal {path}`: the file or folder shown in the OS's file browser. */
     reveal: (path: string) => Promise<void>;
+    /** `shell:landing`: the landing's origin, where what the app does not offer is opened. */
+    landing: () => Promise<string>;
+    /** `shell:open`: the tray or a notification was clicked; the app goes to that place. */
+    onOpen: (callback: (place: string) => void) => Unsubscribe;
+  };
+  ready: {
+    /** `ready:sites`: the person's websites, each with its newest audit. */
+    sites: () => Promise<ReadySite[]>;
+    /** `ready:add-site {url}`: a website added to the person's own. */
+    addSite: (url: string) => Promise<ReadySite>;
+    /** `ready:start-audit {siteUid}`: an audit started on Datalayer. */
+    startAudit: (siteUid: string) => Promise<ReadyAuditSummary>;
+    /** `ready:audits {siteUid}`: a website's audits, newest first. */
+    audits: (siteUid: string) => Promise<ReadyAuditSummary[]>;
+    /** `ready:audit {uid}`: one audit in full. */
+    audit: (uid: string) => Promise<ReadyAudit>;
+    /** `ready:local-audit {url}`: an audit run on this machine; nothing asked of Datalayer. */
+    localAudit: (url: string) => Promise<ReadyAudit>;
+  };
+  server: {
+    /** `server:traffic`: what reached the person's published agents. */
+    traffic: () => Promise<ServerTraffic>;
+    /** `server:sites`: the person's websites an Agent Server serves. */
+    sites: () => Promise<Site[]>;
+    /** `server:add-site {origin}`: a website added, with the record that proves its domain. */
+    addSite: (origin: string) => Promise<Site>;
+    /** `server:check-site {uid}`: its domain checked now. */
+    checkSite: (uid: string) => Promise<Site>;
+    /** `server:actions`: the actions an agent reaches, with the Shield's decision of each. */
+    actions: () => Promise<ShieldToolInventory>;
+    /** `server:permissions`: the person's own permissions. */
+    permissions: () => Promise<ShieldToolPermissions>;
+    /** `server:set-permission`: one action allowed, asked about or denied; `inherit` clears it. */
+    setPermission: (
+      change: PermissionChange
+    ) => Promise<ShieldToolPermissionChange>;
+    /** `server:approvals`: the calls that wait for a person. */
+    approvals: () => Promise<ShieldHold[]>;
+    /** `server:resolve`: a waiting call allowed or denied. */
+    resolve: (resolution: HoldResolution) => Promise<void>;
+    /** `server:approvals-changed`: the calls waiting changed; the payload is the new list. */
+    onApprovalsChanged: (
+      callback: (holds: ShieldHold[]) => void
+    ) => Unsubscribe;
+  };
+  settings: {
+    /** `settings:approval-notifications`: whether a call that comes to wait is notified. */
+    approvalNotifications: () => Promise<boolean>;
+    /** `settings:set-approval-notifications {on}`: turns that notification on or off. */
+    setApprovalNotifications: (on: boolean) => Promise<void>;
   };
   apps: {
     /** `apps:list`: the person's applications, newest first, and the landing's origin. */

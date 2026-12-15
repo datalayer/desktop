@@ -1,0 +1,65 @@
+/*
+ * Copyright (c) 2023-2025 Datalayer, Inc.
+ * Distributed under the terms of the Modified BSD License.
+ */
+
+/**
+ * The marks of the products and of their sections, the same as on the web:
+ * a house for Home, a gauge for Agent Ready, a sparkle for Agent Studio, a
+ * server for Agent Server.
+ *
+ * @module renderer/navigation/icons
+ */
+
+import {
+  AgentIcon,
+  ChecklistIcon,
+  CommentDiscussionIcon,
+  ContainerIcon,
+  GlobeIcon,
+  GraphIcon,
+  HistoryIcon,
+  HomeIcon,
+  HourglassIcon,
+  type Icon,
+  MeterIcon,
+  PulseIcon,
+  ServerIcon,
+  ShieldCheckIcon,
+  SpaceIcon,
+  SparkleFillIcon,
+  ZapIcon,
+} from '@primer/octicons-react';
+import type { PlaceId, ProductKey } from '../../shared/navigation';
+
+/** Each product's mark. */
+export const PRODUCT_ICONS: Record<ProductKey, Icon> = {
+  home: HomeIcon,
+  ready: MeterIcon,
+  studio: SparkleFillIcon,
+  server: ServerIcon,
+};
+
+const SECTION_ICONS: Record<string, Icon> = {
+  'home/overview': HomeIcon,
+  'ready/audit': ChecklistIcon,
+  'ready/past': HistoryIcon,
+  'studio/agents': AgentIcon,
+  'studio/sessions': CommentDiscussionIcon,
+  'studio/runtimes': PulseIcon,
+  'studio/spaces': SpaceIcon,
+  'studio/environments': ContainerIcon,
+  'server/traffic': GraphIcon,
+  'server/websites': GlobeIcon,
+  'server/actions': ZapIcon,
+  'server/permissions': ShieldCheckIcon,
+  'server/approvals': HourglassIcon,
+};
+
+/** A section's mark; its product's for a place the sidebar does not list. */
+export function sectionIcon(place: PlaceId): Icon {
+  return (
+    SECTION_ICONS[place] ??
+    PRODUCT_ICONS[place.slice(0, place.indexOf('/')) as ProductKey]
+  );
+}

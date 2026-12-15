@@ -6,7 +6,7 @@
 // @vitest-environment node
 
 /**
- * Sign-in (DESKTOP DK-03): the callback parsed (the state, a missing token
+ * Sign-in: the callback parsed (the state, a missing token
  * refused in a sentence, IAM's error said), the server's state read from
  * the authorization URL, the flow — started with a fresh nonce and the
  * callback `datalayer://auth`, the token kept once the state matches, a

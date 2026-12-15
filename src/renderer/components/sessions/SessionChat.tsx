@@ -4,14 +4,14 @@
  */
 
 /**
- * One chat for both places (DESKTOP decision D-1, DK-08): a session on
+ * One chat for both places: a session on
  * this machine opens in Agent Runtimes' `<Chat thread sessionActions>` on
  * the local runtime's session API — nothing signed, the runtime is this
- * machine's own — and a session on Datalayer in `AppChat` (A-20's chat on
+ * machine's own — and a session on Datalayer in `AppChat` (the chat on
  * the always-on deployment, its lender, its signed user and `host_context`
  * kept whole), the same thread, the same menu drawn from the Reactor
  * registered for the renderer, the same approval banner fed by the main
- * process (DK-13).
+ * process.
  *
  * @module renderer/components/sessions/SessionChat
  */
@@ -38,9 +38,9 @@ export interface SessionChatProps {
   user: { handle: string } | null;
   /** Reads the notebook last in front; `undefined` when none is open. */
   readNotebook: () => Promise<NotebookContext | undefined>;
-  /** What the session's menu may use and is told (DK-10). */
+  /** What the session's menu may use and is told. */
   sessionActions: ChatSessionActions;
-  /** The approvals of this chat's place and agent (DK-13). */
+  /** The approvals of this chat's place and agent. */
   pendingApprovals: PendingApproval[];
   /** Decides one through the main process; resolves once the place answered. */
   decideApproval: (approvalId: string, approved: boolean) => Promise<void>;
@@ -50,7 +50,7 @@ export interface SessionChatProps {
 
 /** The sentence when a session on Datalayer is opened before the services are known. */
 export const SERVICES_UNKNOWN =
-  'The Datalayer services are not known yet: list your applications first.';
+  'The Datalayer services are not known yet: list your agents first.';
 
 /**
  * The chat for the target: the local runtime's, or the always-on deployment's.

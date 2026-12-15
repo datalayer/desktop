@@ -10,6 +10,7 @@
  * @module preload/index
  */
 
+import type { ShieldHold } from '@datalayer/agent-server/client';
 import { contextBridge, ipcRenderer } from 'electron';
 // import log from 'electron-log/renderer'; // Uncomment when needed for logging
 
@@ -253,7 +254,7 @@ contextBridge.exposeInMainWorld('datalayerClient', {
 });
 
 /**
- * A deployed application's agent (APPS A-20): the person's deployments,
+ * A deployed application's agent: the person's deployments,
  * listed by the main process. No token is handed over: the main process
  * lends it to the requests of the runtimes listed.
  */
@@ -264,7 +265,7 @@ contextBridge.exposeInMainWorld('appChatAPI', {
 });
 
 /**
- * Sessions (DESKTOP §7): the contract between the renderer and the main
+ * Sessions: the contract between the renderer and the main
  * process — the channels of `ipc.types.ts`'s `IPC`, typed for the renderer
  * in `desktopApi.types.ts`. The renderer never holds the token: the main
  * process reads the two places and lends the token where it is needed; a
@@ -316,6 +317,43 @@ const desktopAPI: DesktopAPI = {
   },
   shell: {
     reveal: path => ipcRenderer.invoke(IPC.shellReveal, { path }),
+    landing: () => ipcRenderer.invoke(IPC.shellLanding),
+    onOpen: callback =>
+      on(IPC.shellOpen, place => {
+        if (typeof place === 'string') {
+          callback(place);
+        }
+      }),
+  },
+  ready: {
+    sites: () => ipcRenderer.invoke(IPC.readySites),
+    addSite: url => ipcRenderer.invoke(IPC.readyAddSite, { url }),
+    startAudit: siteUid => ipcRenderer.invoke(IPC.readyStartAudit, { siteUid }),
+    audits: siteUid => ipcRenderer.invoke(IPC.readyAudits, { siteUid }),
+    audit: uid => ipcRenderer.invoke(IPC.readyAudit, { uid }),
+    localAudit: url => ipcRenderer.invoke(IPC.readyLocalAudit, { url }),
+  },
+  server: {
+    traffic: () => ipcRenderer.invoke(IPC.serverTraffic),
+    sites: () => ipcRenderer.invoke(IPC.serverSites),
+    addSite: origin => ipcRenderer.invoke(IPC.serverAddSite, { origin }),
+    checkSite: uid => ipcRenderer.invoke(IPC.serverCheckSite, { uid }),
+    actions: () => ipcRenderer.invoke(IPC.serverActions),
+    permissions: () => ipcRenderer.invoke(IPC.serverPermissions),
+    setPermission: change =>
+      ipcRenderer.invoke(IPC.serverSetPermission, change),
+    approvals: () => ipcRenderer.invoke(IPC.serverApprovals),
+    resolve: resolution => ipcRenderer.invoke(IPC.serverResolve, resolution),
+    onApprovalsChanged: callback =>
+      on(IPC.serverApprovalsChanged, holds =>
+        callback(Array.isArray(holds) ? (holds as ShieldHold[]) : [])
+      ),
+  },
+  settings: {
+    approvalNotifications: () =>
+      ipcRenderer.invoke(IPC.settingsApprovalNotifications),
+    setApprovalNotifications: value =>
+      ipcRenderer.invoke(IPC.settingsSetApprovalNotifications, { on: value }),
   },
   apps: {
     list: () => ipcRenderer.invoke(IPC.appsList),
@@ -339,7 +377,7 @@ const desktopAPI: DesktopAPI = {
 contextBridge.exposeInMainWorld('desktopAPI', desktopAPI);
 
 /**
- * Sign-in (DESKTOP DK-03): the main process opens IAM's provider page in
+ * Sign-in: the main process opens IAM's provider page in
  * a sign-in window of its own and keeps the token; the renderer never sees it.
  */
 const signInAPI: SignInAPI = {
@@ -357,7 +395,7 @@ const signInAPI: SignInAPI = {
 contextBridge.exposeInMainWorld('signInAPI', signInAPI);
 
 /**
- * The menu (DESKTOP DK-04): what the renderer shows, so the entries enable.
+ * The menu: what the renderer shows, so the entries enable.
  */
 const menuAPI: MenuAPI = {
   setState: (state: MenuRendererState) =>
@@ -547,7 +585,7 @@ declare global {
     electronAPI: ElectronAPI;
     datalayerClient: DatalayerIPCClient;
     proxyAPI: ProxyAPI;
-    /** The sessions contract (DESKTOP §7). */
+    /** The sessions contract. */
     desktopAPI: DesktopAPI;
   }
 }

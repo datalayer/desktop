@@ -4,7 +4,7 @@
  */
 
 /**
- * The shell's IPC shapes (DESKTOP DK-03, DK-04): sign-in and the menu,
+ * The shell's IPC shapes: sign-in and the menu,
  * between the main process and the renderer.
  *
  * - `sign-in:start {provider}` → `SignInStarted`; `sign-in:failed`
@@ -21,7 +21,7 @@ export type SignInProvider = 'github' | 'google' | 'linkedin' | 'okta';
 /** What `sign-in:start` answers: the page is showing, or why not. */
 export type SignInStarted = { ok: true } | { ok: false; sentence: string };
 
-/** The entries of the app menu the renderer answers (DK-04). */
+/** The entries of the app menu the renderer answers. */
 export type MenuActionId =
   | 'work-in-folder'
   | 'new-datalayer-session'
@@ -30,11 +30,10 @@ export type MenuActionId =
   | 'resume-last-session'
   | 'export-session'
   | 'open-in-apps'
-  | 'show-sessions'
-  | 'show-apps'
-  | 'show-spaces'
-  | 'show-runtimes'
-  | 'show-environments'
+  /** A command of `shared/commands.ts`, by its id: a product, a section, a product action. */
+  | `command:${string}`
+  /** The command palette, opened. */
+  | 'command-palette'
   | 'sign-out';
 
 /** What the renderer tells the menu about what it shows. */

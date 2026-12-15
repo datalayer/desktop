@@ -4,25 +4,25 @@
  */
 
 /**
- * Waiting for you, the two sources (DESKTOP DK-13), the main process's: an
+ * Waiting for you, the two sources, the main process's: an
  * *ask me first* decision is decided through the place's one way —
  *
  * - **on this machine, over the local runtime's websocket**
  *   (`/api/v1/tool-approvals/ws`): one socket per running runtime,
  *   `agent.snapshot` messages list what is pending, a
  *   `tool_approval_decision` message decides, the next snapshot confirms
- *   (VS-07 as built; the runtime has no `/approve|reject` route);
+ *   (the runtime has no `/approve|reject` route);
  * - **on Datalayer**, ai-agents' `/tool-approvals/{id}/approve|reject`,
- *   polled every 3 s while signed in (as A-20 polls), the approval read
+ *   polled every 3 s while signed in, the approval read
  *   again before deciding, a 409 said (*answered elsewhere*), a 404
  *   revealing nothing (the phone's rules).
  *
  * The sources are here and not in the renderer so that the OS can tell the
- * person with the chat closed (DK-14); the renderer gets the pending list
+ * person with the chat closed; the renderer gets the pending list
  * over `approvals:pending` and `approvals:changed`, and sends decisions
  * over `approvals:decide`. The pure parts — the snapshot read, the
  * decision's shape, what it came to — are agent-runtimes'
- * `portable/localApprovals.ts` and `portable/attention.ts` (DK-25).
+ * `portable/localApprovals.ts` and `portable/attention.ts`.
  *
  * @module main/services/approvals
  */

@@ -4,7 +4,7 @@
  */
 
 /**
- * The local runtime (DESKTOP DK-05) and the harness check (DK-06) against
+ * The local runtime and the harness check against
  * a stub `agent` (a Node script answering `--version`, printing its port,
  * serving `/health`, `/api/v1/harnesses` and the sessions): the refusals
  * (absent, too old) each naming the install line, the port read, the
@@ -244,7 +244,7 @@ describe('the local runtime', () => {
     expect(logged.join('\n')).not.toContain('sk-from-keychain');
   });
 
-  it('checks the harness against the machine: the adapter not pinned offered, the keychain said (DK-06)', async () => {
+  it('checks the harness against the machine: the adapter not pinned offered, the keychain said', async () => {
     configure({ agentPath });
     kept.ANTHROPIC_API_KEY = 'sk-from-keychain';
     await runtimes.ensureRunning(folder);
@@ -270,7 +270,7 @@ describe('the local runtime', () => {
     );
   });
 
-  it('starts the last folder remembered at launch (O-7), and nothing when none is', async () => {
+  it('starts the last folder remembered at launch, and nothing when none is', async () => {
     configure({ agentPath });
     expect(await runtimes.startLastFolder()).toBeNull();
     expect(logged.join('\n')).toContain('No folder remembered');

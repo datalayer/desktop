@@ -4,8 +4,8 @@
  */
 
 /**
- * New session on Datalayer (DESKTOP DK-08): the person's applications as
- * ai-agents lists their deployments (A-20's `deploymentChoiceOf`) — one
+ * New session on Datalayer: the person's applications as
+ * ai-agents lists their deployments (`deploymentChoiceOf`) — one
  * always on and live is pickable, every other one closed with its
  * sentence, none talkable said so.
  *
@@ -54,7 +54,7 @@ export function DeploymentPicker(
         ) : null}
         {choices === null && !problem ? (
           <Text as="p" sx={{ color: 'fg.muted' }}>
-            Listing your applications…
+            Listing your agents…
           </Text>
         ) : null}
         {none ? (
@@ -63,7 +63,7 @@ export function DeploymentPicker(
           </Text>
         ) : null}
         {choices && choices.length > 0 ? (
-          <ActionList aria-label="Your applications">
+          <ActionList aria-label="Your agents">
             {choices.map(choice =>
               choice.kind === 'talk' ? (
                 <ActionList.Item

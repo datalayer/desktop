@@ -4,14 +4,14 @@
  */
 
 /**
- * The Sessions page's view model (DESKTOP DK-07, DK-09): the merged list
+ * The Sessions page's view model: the merged list
  * the main process answers (`sessions:list`, agent-runtimes'
  * `portable/sessionList`: the places, the groups by application, each row
  * as `agent sessions list` prints it, the elsewhere rule) paged for the
  * page; what opening a row does — the always-on deployment of its application,
  * or the local runtime of its folder, started first when it is not
  * running — and the sentences said when it cannot: a session held in VS
- * Code or a terminal (decision D-12), a folder unknown (DK-26), an
+ * Code or a terminal, a folder unknown, an
  * application not always on.
  *
  * Pure: no React, no `window`, no network. The page fetches and draws.
@@ -41,7 +41,7 @@ export const SESSIONS_WORDS = {
   resumeFolderUnknown: (uid: string): string =>
     `${uid} runs in a folder this runtime does not name yet: open the folder it was started in (File → Work in a folder…), then resume it.`,
   noDeployment: (title: string): string =>
-    `${title || 'This session'} runs on Datalayer, and its application is not always on: turn on Always on in its Ship tab, then open it again.`,
+    `${title || 'This session'} runs on Datalayer, and its agent is not always on: turn on Always on in its Ship tab, then open it again.`,
   opened: (title: string, state: string): string =>
     `${title || 'This session'} (${state}): its conversation is open here.`,
   startingRuntime: (folder: string): string =>
@@ -49,11 +49,10 @@ export const SESSIONS_WORDS = {
   pickASession: 'Pick a session on the left, or start one.',
   homeTitle: 'Start a session',
   homeSays:
-    'A coding agent in a folder of yours on this machine, or an always-on application of yours on Datalayer.',
+    'A coding agent in a folder of yours on this machine, or an always-on agent of yours on Datalayer.',
   homeWorkInFolder:
     'Claude Code, Codex or another harness, in a folder you pick, behind the Shield.',
-  homeOnDatalayer:
-    'The agent of an application you shipped and keep always on.',
+  homeOnDatalayer: 'An agent you shipped and turned always on.',
   recentTitle: 'Recent sessions',
   signedOut: 'Sign in to Datalayer to see your sessions there.',
   workInFolder: 'Work in a folder…',
@@ -65,12 +64,12 @@ export const SESSIONS_WORDS = {
   onDatalayer: 'Datalayer',
   onThisMachine: 'Local',
   anyState: 'Any state',
-  app: 'Application',
+  app: 'Agent',
   titleFilter: 'Title',
   waiting: (count: number): string =>
     `${count} request${count === 1 ? '' : 's'} waiting for you`,
   deploymentsRefused: (why: string): string =>
-    `Your applications on Datalayer could not be listed: ${why}`,
+    `Your agents on Datalayer could not be listed: ${why}`,
 } as const;
 
 /** How many rows a page shows before *Show more*. */
@@ -182,7 +181,7 @@ export type OpenDecision =
 /**
  * What opening a row does: a session on this machine opens on the runtime
  * holding it, else on the runtime of its folder — running, or started
- * first — unless it is held in VS Code or a terminal (D-12: refused until
+ * first — unless it is held in VS Code or a terminal (refused until
  * paused) or ended; a session on Datalayer opens on the always-on deployment of
  * its application, or says why not.
  */

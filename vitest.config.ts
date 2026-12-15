@@ -4,7 +4,7 @@
  */
 
 /**
- * Vitest configuration for Datalayer Desktop (DESKTOP DK-15).
+ * Vitest configuration for Datalayer Desktop.
  *
  * One configuration, three projects (vitest 3.2's `test.projects`, which
  * replaces the workspace file): `main` for the main process's services and

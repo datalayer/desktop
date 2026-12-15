@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/desktop",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Datalayer Desktop - Official desktop application",
   "main": "dist/main/index.js",
   "author": "Datalayer",
@@ -50,12 +50,15 @@
     "dist:dev-prod:linux": "cross-env ELECTRON_DEV_PROD=true npm run build && cross-env ELECTRON_DEV_PROD=true electron-builder --linux"
   },
   "dependencies": {
+    "@datalayer/agent-ready": "^0.0.8",
     "@datalayer/agent-runtimes": "^1.13.31",
+    "@datalayer/agent-server": "^0.0.4",
     "@datalayer/core": "^1.2.21",
+    "@datalayer/design": "^1.0.18",
     "@datalayer/docs": "^1.0.0",
     "@datalayer/jupyter-react": "^2.0.20",
     "@datalayer/lexical-loro": "^1.0.6",
-    "@datalayer/primer-addons": "^1.0.54",
+    "@datalayer/primer-addons": "^1.0.62",
     "@datalayer/reactor": "^1.3.2",
     "@jupyterlab/services": "^7.0.0",
     "@lexical/code": "0.49.0",

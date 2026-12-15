@@ -4,22 +4,65 @@
  */
 
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AppHeader from '../Header';
 import { useThemeStore } from '../../../theme/themeStore';
 
 const props = {
-  activeTabId: 'home',
-  openNotebooks: [],
-  openDocuments: [],
+  product: 'home' as const,
+  onProduct: vi.fn(),
+  onPalette: vi.fn(),
+  mac: false,
   isAuthenticated: false,
   user: null,
-  onTabChange: vi.fn(),
-  onNotebookClose: vi.fn(),
-  onDocumentClose: vi.fn(),
   onLogout: vi.fn(),
 };
+
+describe('AppHeader navigation', () => {
+  it('switches between Home and the three products, the one in front marked', async () => {
+    const onProduct = vi.fn();
+    const user = userEvent.setup();
+    render(<AppHeader {...props} product="server" onProduct={onProduct} />);
+
+    const group = screen.getByRole('list', { name: 'Product' });
+    const names = within(group)
+      .getAllByRole('button')
+      .map(button => button.textContent);
+    expect(names).toEqual([
+      'Home',
+      'Agent Ready',
+      'Agent Studio',
+      'Agent Server',
+    ]);
+    expect(
+      within(group).getByRole('button', { name: 'Agent Server' })
+    ).toHaveAttribute('aria-current', 'true');
+
+    await user.click(
+      within(group).getByRole('button', { name: 'Agent Ready' })
+    );
+    expect(onProduct).toHaveBeenCalledWith('ready');
+  });
+
+  it('opens the command palette from its button, the shortcut written on it', async () => {
+    const onPalette = vi.fn();
+    const user = userEvent.setup();
+    const { rerender } = render(<AppHeader {...props} onPalette={onPalette} />);
+
+    const button = screen.getByRole('button', {
+      name: 'Open the command palette',
+    });
+    expect(button).toHaveTextContent('Ctrl+K');
+    await user.click(button);
+    expect(onPalette).toHaveBeenCalledTimes(1);
+
+    rerender(<AppHeader {...props} mac onPalette={onPalette} />);
+    expect(
+      screen.getByRole('button', { name: 'Open the command palette' })
+    ).toHaveTextContent('⌘K');
+  });
+});
 
 describe('AppHeader appearance', () => {
   it('shows the appearance menu, its trigger naming the stored colour mode', () => {

@@ -4,7 +4,7 @@
  */
 
 /**
- * Work in a folder (DESKTOP DK-07), the pure parts: the harnesses as the
+ * Work in a folder, the pure parts: the harnesses as the
  * picker lists them with their terms; the agents offered — the blank
  * harness agent (extending the harness's coding agent, reading and editing
  * in the folder done, deleting and running a command asked first, every
@@ -45,12 +45,12 @@ export const WORK_IN_FOLDER_WORDS = {
     `${name} is kept in the app’s keychain.`,
   setupLine: 'What is missing is installed by this command, run in a terminal:',
   checkAgain: 'Check again',
-  pickApplication: 'Pick the application the agent runs as.',
+  pickApplication: 'Pick the agent that works in the folder.',
   blank: (harness: string): string => `${harness} in this folder`,
   blankDetail:
-    'The blank harness application: reading and editing done; deleting and running a command asked first; every action in the record.',
+    'The blank harness agent: reading and editing done; deleting and running a command asked first; every action in the record.',
   starting: 'Starting the local runtime…',
-  configuring: 'Configuring the application on the folder’s runtime…',
+  configuring: 'Configuring the agent on the folder’s runtime…',
   opening: 'Opening the session…',
   start: 'Start',
   next: 'Next',
@@ -181,7 +181,7 @@ export function appChoices(
   const choices: AppChoice[] = [
     {
       label: WORK_IN_FOLDER_WORDS.blank(harness.name),
-      description: 'the blank harness application',
+      description: 'the blank harness agent',
       detail: WORK_IN_FOLDER_WORDS.blankDetail,
       spec: blankHarnessApp(harness, folderName),
       path: '',

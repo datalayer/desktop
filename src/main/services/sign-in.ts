@@ -4,7 +4,7 @@
  */
 
 /**
- * The provider sign-in (DESKTOP DK-03, decision D-2): *Sign in* opens
+ * The provider sign-in: *Sign in* opens
  * IAM's provider sign-in (GitHub, Google, LinkedIn, Okta — the
  * authorization URL `@datalayer/core`'s `oauth2` gives, with the callback
  * `datalayer://auth`, the contract VS Code's `oauthFlowManager.ts` uses) in
@@ -28,7 +28,7 @@
 
 import { randomBytes } from 'crypto';
 
-/** The callback IAM sends the browser to, the scheme the phone's (O-4). */
+/** The callback IAM sends the browser to, the scheme the phone's. */
 export const SIGN_IN_CALLBACK = 'datalayer://auth';
 
 /**

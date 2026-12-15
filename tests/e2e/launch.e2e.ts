@@ -4,7 +4,7 @@
  */
 
 /**
- * The app launches (DESKTOP DK-15): the window opens on the Login page
+ * The app launches: the window opens on the Login page
  * with the two ways to sign in, no web page is embedded (Apps is the
  * app's own page), the menu says what the app can do while signed out, and
  * no renderer can ask for the token.
@@ -57,20 +57,39 @@ test('embeds no web page: one window, no child view', async () => {
 test('the menu, signed out: no session on Datalayer, no sign-out, no stop', async () => {
   const menu = await menuLabels(launched.app);
   expect(Object.keys(menu)).toEqual([
-    'Sessions',
-    'Edit',
     'File',
+    'Edit',
     'View',
+    'Agent Ready',
+    'Agent Studio',
+    'Agent Server',
     'Help',
   ]);
   expect(menu.File).toEqual(['Work in a folder…', 'Import a session…', 'Quit']);
-  expect(menu.Sessions).toEqual(['Resume last']);
-  expect(menu.View.slice(0, 5)).toEqual([
+  expect(menu.View.slice(0, 2)).toEqual(['Home', 'Command palette…']);
+  expect(menu['Agent Ready'].slice(0, 3)).toEqual([
+    'Open Agent Ready',
+    'Audit a website…',
+    'Past audits',
+  ]);
+  expect(menu['Agent Studio']).toEqual([
+    'Open Agent Studio',
+    'Your agents',
     'Sessions',
-    'Apps',
+    'Active agents',
     'Spaces',
-    'Agents',
     'Environments',
+    'Resume the last session',
+    'New agent on datalayer.ai',
+  ]);
+  expect(menu['Agent Server'].slice(0, 7)).toEqual([
+    'Open Agent Server',
+    'Open approvals',
+    'Add a website…',
+    'Traffic',
+    'Websites',
+    'Actions',
+    'Permissions',
   ]);
   expect(menu.Help).toEqual([
     'Datalayer docs',

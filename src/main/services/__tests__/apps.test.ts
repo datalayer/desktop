@@ -6,7 +6,7 @@
 // @vitest-environment node
 
 /**
- * Apps' calls in the main process (DESKTOP DK-02): each signed with
+ * Apps' calls in the main process: each signed with
  * the token this process holds, none made signed out, the routes asked,
  * the change sent for one exact version, a refusal said with the
  * service's detail.

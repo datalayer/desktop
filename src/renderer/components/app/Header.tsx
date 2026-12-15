@@ -10,41 +10,46 @@
  */
 
 import React, { useState } from 'react';
-import { Header } from '@primer/react';
+import { Button, Header, Text } from '@primer/react';
+import { SearchIcon } from '@primer/octicons-react';
 import {
   AppearanceMenuWithStore,
   DatalayerLogoText,
   useSystemColorMode,
 } from '@datalayer/primer-addons';
+import { PALETTE_ACCELERATOR, shortcutSaid } from '../../../shared/commands';
+import type { ProductKey } from '../../../shared/navigation';
 import { useThemeStore } from '../../theme/themeStore';
-import NavigationTabs from './NavigationTabs';
+import ProductSwitch from './ProductSwitch';
 import UserMenu from './UserMenu';
 import { User } from '../../../shared/types';
 
 export interface AppHeaderProps {
-  activeTabId: string;
-  openNotebooks: Array<{ id: string; name: string; description?: string }>;
-  openDocuments: Array<{ id: string; name: string; description?: string }>;
+  /** The product in front. */
+  product: ProductKey;
+  onProduct: (product: ProductKey) => void;
+  /** Opens the command palette. */
+  onPalette: () => void;
+  /** Whether the shortcuts are written the Mac's way. */
+  mac: boolean;
   isAuthenticated: boolean;
   user: User | null;
-  onTabChange: (tabId: string) => void;
-  onNotebookClose: (notebookId: string) => void;
-  onDocumentClose: (documentId: string) => void;
   onLogout: () => void;
 }
 
 /**
- * Application header component with tab navigation.
+ * The app's header, the same on every page: the logo, the switch between
+ * Home, Agent Ready, Agent Studio and Agent Server, then, at the right,
+ * the button of the command palette (its shortcut written on it), the
+ * appearance menu and the person's menu.
  */
 const AppHeader: React.FC<AppHeaderProps> = ({
-  activeTabId,
-  openNotebooks,
-  openDocuments,
+  product,
+  onProduct,
+  onPalette,
+  mac,
   isAuthenticated,
   user,
-  onTabChange,
-  onNotebookClose,
-  onDocumentClose,
   onLogout,
 }) => {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -79,14 +84,33 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         />
       </Header.Item>
 
-      <NavigationTabs
-        activeTabId={activeTabId}
-        openNotebooks={openNotebooks}
-        openDocuments={openDocuments}
-        onTabChange={onTabChange}
-        onNotebookClose={onNotebookClose}
-        onDocumentClose={onDocumentClose}
-      />
+      <Header.Item>
+        <ProductSwitch product={product} onProduct={onProduct} mac={mac} />
+      </Header.Item>
+
+      <Header.Item full />
+
+      <Header.Item sx={{ mr: 2 }}>
+        <Button
+          size="small"
+          leadingVisual={SearchIcon}
+          aria-label="Open the command palette"
+          aria-keyshortcuts={mac ? 'Meta+K' : 'Control+K'}
+          onClick={onPalette}
+          data-testid="palette-button"
+          sx={{ color: 'fg.muted', fontWeight: 'normal' }}
+          trailingVisual={() => (
+            <Text
+              as="kbd"
+              sx={{ fontFamily: 'inherit', fontSize: 0, color: 'fg.subtle' }}
+            >
+              {shortcutSaid(PALETTE_ACCELERATOR, mac)}
+            </Text>
+          )}
+        >
+          Search actions
+        </Button>
+      </Header.Item>
 
       <Header.Item sx={{ mr: 2 }}>
         <AppearanceMenuWithStore useStore={useThemeStore} />
