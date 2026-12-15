@@ -37,11 +37,11 @@ test.afterAll(async () => {
 
 test('the Apps tab lists the applications, natively', async () => {
   const { window, app } = launched;
-  await tab(window, 'Apps').click();
+  await tab(window, 'Agent Studio').click();
   const page = window.getByTestId('apps-page');
-  await expect(
-    page.getByRole('heading', { name: 'Your applications' })
-  ).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'Your agents' })).toBeVisible({
+    timeout: 30_000,
+  });
   const row = page.locator('[data-app-row="app-1"]');
   await expect(row).toContainText('Desk');
   await expect(row).toContainText('Live · version 3');
@@ -102,7 +102,7 @@ test('View → Apps shows it as the tab does, and nothing broke', async () => {
     const view = Menu.getApplicationMenu()?.items.find(
       item => item.label === 'View'
     );
-    view?.submenu?.items.find(item => item.label === 'Apps')?.click();
+    view?.submenu?.items.find(item => item.label === 'Agent Studio')?.click();
   });
   await expect(window.getByTestId('apps-page')).toBeVisible();
   expect(pageErrors).toEqual([]);

@@ -18,6 +18,8 @@ import {
   XIcon,
   AgentIcon,
   BrowserIcon,
+  GlobeIcon,
+  MeterIcon,
   CommentDiscussionIcon,
   SpaceIcon,
 } from '@primer/octicons-react';
@@ -34,7 +36,8 @@ export interface NavigationTabsProps {
 
 /**
  * Container component for navigation tabs with horizontal scrolling.
- * Shows Sessions, Apps, Spaces, Agents, Environments, and all open notebooks/documents.
+ * Shows Sessions, the three products (Agent Ready, Agent Studio, Agent
+ * Server), Spaces, Agents, Environments, and all open notebooks/documents.
  */
 const NavigationTabs: React.FC<NavigationTabsProps> = ({
   activeTabId,
@@ -77,12 +80,28 @@ const NavigationTabs: React.FC<NavigationTabsProps> = ({
         onClick={() => onTabChange('sessions')}
       />
 
-      {/* Apps, embedded (DESKTOP DK-02) */}
+      {/* The three products, in the order a business meets them:
+          measure, build, serve */}
       <NavigationTab
-        label="Apps"
+        label="Agent Ready"
+        icon={MeterIcon as unknown as React.ComponentType<{ size?: number }>}
+        isActive={activeTabId === 'agent-ready'}
+        onClick={() => onTabChange('agent-ready')}
+      />
+
+      {/* Agent Studio: the person's agents (DESKTOP DK-02) */}
+      <NavigationTab
+        label="Agent Studio"
         icon={BrowserIcon as unknown as React.ComponentType<{ size?: number }>}
         isActive={activeTabId === 'apps'}
         onClick={() => onTabChange('apps')}
+      />
+
+      <NavigationTab
+        label="Agent Server"
+        icon={GlobeIcon as unknown as React.ComponentType<{ size?: number }>}
+        isActive={activeTabId === 'agent-server'}
+        onClick={() => onTabChange('agent-server')}
       />
 
       <NavigationTab

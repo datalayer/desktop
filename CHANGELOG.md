@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- **Agent Ready**, a new tab: a website audited on Datalayer (saved with its past audits) or on this machine with `agent ready audit`, without signing in; its score, the score with an Agent Server, the four layers, what to fix first and what each check found.
+- **Agent Server**, a new tab: the traffic of your published agents, your websites with the record that proves each domain, the actions and what the Shield decides of each (changed here when your role allows), your permissions, and the calls that wait for you, allowed or denied here.
+- The Apps tab is **Agent Studio**: *View → Agent Studio*, *Open in Agent Studio*; it lists *Your agents*.
+- *View* shortcuts: Agent Ready ⌘2, Agent Studio ⌘3, Agent Server ⌘4, Spaces ⌘5, Agents ⌘6, Environments ⌘7.
+
 ## 0.1.5
 
 - No green or grey frame on the segmented controls (Sessions' *All · Datalayer · Local*, Apps' sections): the selected segment is the white knob alone, and a click leaves no ring.

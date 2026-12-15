@@ -9,7 +9,7 @@
  * The menu (DESKTOP DK-04): the template built from one pure function,
  * asserted entry by entry with the `when` of each — signed out: no
  * session on Datalayer and no sign-out; no local runtime: no stop; no
- * session in front: no export and no Open in Apps; the developer
+ * session in front: no export and no Open in Agent Studio; the developer
  * tools only when allowed; macOS and the others; Sessions first, then
  * Edit; signed out, every menu but Help disabled — and the wiring: an
  * entry's action sent to the renderer as `menu-action`, the menu rebuilt
@@ -119,7 +119,9 @@ describe('menuTemplate', () => {
     expect(labels(menu(template, 'Sessions'))).toEqual(['Resume last']);
     expect(labels(menu(template, 'View'))).toEqual([
       'Sessions',
-      'Apps',
+      'Agent Ready',
+      'Agent Studio',
+      'Agent Server',
       'Spaces',
       'Agents',
       'Environments',
@@ -145,14 +147,16 @@ describe('menuTemplate', () => {
       'work-in-folder',
       'import-session',
       'show-sessions',
+      'show-agent-ready',
       'show-apps',
+      'show-agent-server',
       'show-spaces',
       'show-runtimes',
       'show-environments',
     ]);
   });
 
-  it('signed in: a session on Datalayer and sign out; a runtime running: its stop; a session in front: export and Open in Apps', () => {
+  it('signed in: a session on Datalayer and sign out; a runtime running: its stop; a session in front: export and Open in Agent Studio', () => {
     const template = menuTemplate({
       ...base,
       signedIn: true,
@@ -172,7 +176,7 @@ describe('menuTemplate', () => {
     expect(labels(menu(template, 'Sessions'))).toEqual([
       'Resume last',
       'Export…',
-      'Open in Apps',
+      'Open in Agent Studio',
     ]);
     expect(actionsOf(template)).toContain('new-datalayer-session');
     expect(actionsOf(template)).toContain('stop-local-runtime');
@@ -308,7 +312,9 @@ describe('menuTemplate', () => {
     expect(view.find(e => e.label === 'Sessions')?.accelerator).toBe(
       'CmdOrCtrl+1'
     );
-    expect(view.find(e => e.label === 'Apps')?.accelerator).toBe('CmdOrCtrl+2');
+    expect(view.find(e => e.label === 'Agent Studio')?.accelerator).toBe(
+      'CmdOrCtrl+3'
+    );
   });
 });
 

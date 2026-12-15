@@ -54,6 +54,8 @@ import {
 } from './services/sign-in';
 import { closeSignInWindow, openSignInWindow } from './services/sign-in-window';
 import { registerAppsIpc } from './services/apps';
+import { registerReadyIpc } from './services/ready';
+import { registerServerIpc } from './services/server';
 
 // Type definitions
 interface VersionInfo {
@@ -208,6 +210,11 @@ function registerIPCHandlers(): void {
 
   // Apps' reads and its one change (DK-02): the main process's token.
   registerAppsIpc();
+
+  // Agent Ready and Agent Server: their reads and changes, the main
+  // process's token; an audit on this machine through the local `agent`.
+  registerReadyIpc();
+  registerServerIpc();
 
   // The menu's entries follow what the renderer shows (DK-04).
   ipcMain.handle(

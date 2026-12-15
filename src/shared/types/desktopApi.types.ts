@@ -33,6 +33,17 @@ import type {
   AppsListed,
   AppDeployment,
   DeploymentStateChange,
+  HoldResolution,
+  PermissionChange,
+  PermissionChanged,
+  ReadyAudit,
+  ReadyAuditSummary,
+  ReadySite,
+  ServerActions,
+  ServerHold,
+  ServerPermissions,
+  ServerSite,
+  ServerTraffic,
 } from './ipc.types';
 
 /** A subscription's removal. */
@@ -86,6 +97,42 @@ export interface DesktopAPI {
   shell: {
     /** `shell:reveal {path}`: the file or folder shown in the OS's file browser. */
     reveal: (path: string) => Promise<void>;
+    /** `shell:landing`: the landing's origin, where what the app does not offer is opened. */
+    landing: () => Promise<string>;
+  };
+  ready: {
+    /** `ready:sites`: the person's websites, each with its newest audit. */
+    sites: () => Promise<ReadySite[]>;
+    /** `ready:add-site {url}`: a website added to the person's own. */
+    addSite: (url: string) => Promise<ReadySite>;
+    /** `ready:start-audit {siteUid}`: an audit started on Datalayer. */
+    startAudit: (siteUid: string) => Promise<ReadyAuditSummary>;
+    /** `ready:audits {siteUid}`: a website's audits, newest first. */
+    audits: (siteUid: string) => Promise<ReadyAuditSummary[]>;
+    /** `ready:audit {uid}`: one audit in full. */
+    audit: (uid: string) => Promise<ReadyAudit>;
+    /** `ready:local-audit {url}`: an audit run on this machine, no sign-in. */
+    localAudit: (url: string) => Promise<ReadyAudit>;
+  };
+  server: {
+    /** `server:traffic`: what reached the person's published agents. */
+    traffic: () => Promise<ServerTraffic>;
+    /** `server:sites`: the person's websites an Agent Server serves. */
+    sites: () => Promise<ServerSite[]>;
+    /** `server:add-site {origin}`: a website added, with the record that proves its domain. */
+    addSite: (origin: string) => Promise<ServerSite>;
+    /** `server:check-site {uid}`: its domain checked now. */
+    checkSite: (uid: string) => Promise<ServerSite>;
+    /** `server:actions`: the actions an agent reaches, with the Shield's decision of each. */
+    actions: () => Promise<ServerActions>;
+    /** `server:permissions`: the person's own permissions. */
+    permissions: () => Promise<ServerPermissions>;
+    /** `server:set-permission`: one action allowed, asked about or denied; `inherit` clears it. */
+    setPermission: (change: PermissionChange) => Promise<PermissionChanged>;
+    /** `server:approvals`: the calls that wait for a person. */
+    approvals: () => Promise<ServerHold[]>;
+    /** `server:resolve`: a waiting call allowed or denied. */
+    resolve: (resolution: HoldResolution) => Promise<void>;
   };
   apps: {
     /** `apps:list`: the person's applications, newest first, and the landing's origin. */

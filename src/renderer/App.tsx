@@ -48,6 +48,8 @@ const Library = lazy(() => import('./pages/Spaces'));
 const Runtimes = lazy(() => import('./pages/Runtimes'));
 const Sessions = lazy(() => import('./pages/Sessions'));
 const Apps = lazy(() => import('./pages/Apps'));
+const AgentReady = lazy(() => import('./pages/AgentReady'));
+const AgentServer = lazy(() => import('./pages/AgentServer'));
 
 /**
  * Main application component.
@@ -236,6 +238,12 @@ const App: React.FC = () => {
       case 'show-apps':
         setActiveTabId('apps');
         break;
+      case 'show-agent-ready':
+        setActiveTabId('agent-ready');
+        break;
+      case 'show-agent-server':
+        setActiveTabId('agent-server');
+        break;
       case 'show-spaces':
         setActiveTabId('sessions');
         break;
@@ -418,7 +426,49 @@ const App: React.FC = () => {
           </Box>
         ))}
 
-        {/* Apps, native (DESKTOP DK-02): the person's applications,
+        {/* Agent Ready: a website audited on Datalayer or on this
+            machine, its score, its fixes, its past audits */}
+        <Box
+          sx={{
+            display: activeTabId === 'agent-ready' ? 'block' : 'none',
+            height: '100%',
+            overflow: 'hidden',
+          }}
+        >
+          <Suspense
+            fallback={
+              <LoadingSpinner
+                variant="inline"
+                message="Loading Agent Ready..."
+              />
+            }
+          >
+            <AgentReady isAuthenticated={isAuthenticated} />
+          </Suspense>
+        </Box>
+
+        {/* Agent Server: traffic, websites, actions, permissions and
+            approvals */}
+        <Box
+          sx={{
+            display: activeTabId === 'agent-server' ? 'block' : 'none',
+            height: '100%',
+            overflow: 'hidden',
+          }}
+        >
+          <Suspense
+            fallback={
+              <LoadingSpinner
+                variant="inline"
+                message="Loading Agent Server..."
+              />
+            }
+          >
+            <AgentServer isAuthenticated={isAuthenticated} />
+          </Suspense>
+        </Box>
+
+        {/* Agent Studio, native (DESKTOP DK-02): the person's agents,
             Build, Try, Activity and Deployments */}
         <Box
           sx={{
@@ -429,7 +479,10 @@ const App: React.FC = () => {
         >
           <Suspense
             fallback={
-              <LoadingSpinner variant="inline" message="Loading Apps..." />
+              <LoadingSpinner
+                variant="inline"
+                message="Loading Agent Studio..."
+              />
             }
           >
             <Apps isAuthenticated={isAuthenticated} user={user} />

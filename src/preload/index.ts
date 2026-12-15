@@ -316,6 +316,27 @@ const desktopAPI: DesktopAPI = {
   },
   shell: {
     reveal: path => ipcRenderer.invoke(IPC.shellReveal, { path }),
+    landing: () => ipcRenderer.invoke(IPC.shellLanding),
+  },
+  ready: {
+    sites: () => ipcRenderer.invoke(IPC.readySites),
+    addSite: url => ipcRenderer.invoke(IPC.readyAddSite, { url }),
+    startAudit: siteUid => ipcRenderer.invoke(IPC.readyStartAudit, { siteUid }),
+    audits: siteUid => ipcRenderer.invoke(IPC.readyAudits, { siteUid }),
+    audit: uid => ipcRenderer.invoke(IPC.readyAudit, { uid }),
+    localAudit: url => ipcRenderer.invoke(IPC.readyLocalAudit, { url }),
+  },
+  server: {
+    traffic: () => ipcRenderer.invoke(IPC.serverTraffic),
+    sites: () => ipcRenderer.invoke(IPC.serverSites),
+    addSite: origin => ipcRenderer.invoke(IPC.serverAddSite, { origin }),
+    checkSite: uid => ipcRenderer.invoke(IPC.serverCheckSite, { uid }),
+    actions: () => ipcRenderer.invoke(IPC.serverActions),
+    permissions: () => ipcRenderer.invoke(IPC.serverPermissions),
+    setPermission: change =>
+      ipcRenderer.invoke(IPC.serverSetPermission, change),
+    approvals: () => ipcRenderer.invoke(IPC.serverApprovals),
+    resolve: resolution => ipcRenderer.invoke(IPC.serverResolve, resolution),
   },
   apps: {
     list: () => ipcRenderer.invoke(IPC.appsList),

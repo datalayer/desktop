@@ -65,9 +65,11 @@ test('the menu, signed out: no session on Datalayer, no sign-out, no stop', asyn
   ]);
   expect(menu.File).toEqual(['Work in a folder…', 'Import a session…', 'Quit']);
   expect(menu.Sessions).toEqual(['Resume last']);
-  expect(menu.View.slice(0, 5)).toEqual([
+  expect(menu.View.slice(0, 7)).toEqual([
     'Sessions',
-    'Apps',
+    'Agent Ready',
+    'Agent Studio',
+    'Agent Server',
     'Spaces',
     'Agents',
     'Environments',

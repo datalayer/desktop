@@ -6,15 +6,15 @@
 /**
  * The app menu (DESKTOP DK-04): it says what the app can do. *File → Work
  * in a folder…*, *New session on Datalayer…*, *Import a session…*, *Stop
- * the local runtime*; *Sessions → Resume last*, *Export…*, *Open in the
- * Apps*; *View → Sessions | Apps | Spaces | Agents | Environments*
- * and the developer tools; *Help → Datalayer docs*, *Report a problem*;
+ * the local runtime*; *Sessions → Resume last*, *Export…*, *Open in Agent
+ * Studio*; *View → Sessions | Agent Ready | Agent Studio | Agent Server |
+ * Spaces | Agents | Environments* and the developer tools; *Help → Datalayer docs*, *Report a problem*;
  * *Sign out*. The shortcuts are in the menu: the menu is the overlay.
  *
  * `menuTemplate` is pure: the entries from the state, each with its
  * `when` applied (signed out: no session on Datalayer and no sign-out; no
- * local runtime: no stop; no session in front: no export, no Apps for
- * it). Sessions comes first, then Edit, File, View (and Window on macOS),
+ * local runtime: no stop; no session in front: no export, no Agent Studio
+ * for it). Sessions comes first, then Edit, File, View (and Window on macOS),
  * Help; on macOS the app's own menu stays first, as the OS puts it. Signed
  * out, every menu but Help is disabled (see `signedOutTemplate`). `createMenu` and `refreshMenu` build Electron's menu from it; an
  * entry with an `action` sends it to the renderer as `menu-action`, which
@@ -153,7 +153,7 @@ function sessionsMenu(state: MenuState): MenuEntry {
       accelerator: 'CmdOrCtrl+Shift+E',
     });
     if (state.signedIn) {
-      entries.push({ label: 'Open in Apps', action: 'open-in-apps' });
+      entries.push({ label: 'Open in Agent Studio', action: 'open-in-apps' });
     }
   }
   return { label: 'Sessions', submenu: entries };
@@ -162,13 +162,25 @@ function sessionsMenu(state: MenuState): MenuEntry {
 function viewMenu(state: MenuState): MenuEntry {
   const entries: MenuEntry[] = [
     { label: 'Sessions', action: 'show-sessions', accelerator: 'CmdOrCtrl+1' },
-    { label: 'Apps', action: 'show-apps', accelerator: 'CmdOrCtrl+2' },
-    { label: 'Spaces', action: 'show-spaces', accelerator: 'CmdOrCtrl+3' },
-    { label: 'Agents', action: 'show-runtimes', accelerator: 'CmdOrCtrl+4' },
+    // The three products, in the order a business meets them: measure,
+    // build, serve.
+    {
+      label: 'Agent Ready',
+      action: 'show-agent-ready',
+      accelerator: 'CmdOrCtrl+2',
+    },
+    { label: 'Agent Studio', action: 'show-apps', accelerator: 'CmdOrCtrl+3' },
+    {
+      label: 'Agent Server',
+      action: 'show-agent-server',
+      accelerator: 'CmdOrCtrl+4',
+    },
+    { label: 'Spaces', action: 'show-spaces', accelerator: 'CmdOrCtrl+5' },
+    { label: 'Agents', action: 'show-runtimes', accelerator: 'CmdOrCtrl+6' },
     {
       label: 'Environments',
       action: 'show-environments',
-      accelerator: 'CmdOrCtrl+5',
+      accelerator: 'CmdOrCtrl+7',
     },
     { type: 'separator' },
     { label: 'Reload', role: 'reload' },

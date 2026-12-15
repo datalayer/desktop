@@ -74,7 +74,7 @@ const entries = (w: DesktopSessionWays) =>
   desktopSessionActions(w).map(value => ({ value }));
 
 describe('which entries apply', () => {
-  it('offers rename, end, reveal and Apps for an open local session of an agent', () => {
+  it('offers rename, end, reveal and Agent Studio for an open local session of an agent', () => {
     expect(
       sessionActionsFor(entries(ways(LOCAL)), facts()).map(e => e.id)
     ).toEqual([
@@ -85,7 +85,7 @@ describe('which entries apply', () => {
     ]);
   });
 
-  it('keeps the Finder for this machine, Apps for an application', () => {
+  it('keeps the Finder for this machine, Agent Studio for an agent', () => {
     expect(
       sessionActionsFor(entries(ways({ kind: 'datalayer' })), facts()).map(
         e => e.id
@@ -147,7 +147,7 @@ describe('what each does', () => {
     expect(said).toEqual([DESKTOP_SESSION_ACTION_WORDS.ended('s-1', file)]);
   });
 
-  it('reveals the folder of a local session, and opens the application’s Activity in Apps', async () => {
+  it('reveals the folder of a local session, and opens the agent’s Activity in Agent Studio', async () => {
     const w = ways(LOCAL);
     const { ctx, said } = context();
     const [, , reveal, apps] = desktopSessionActions(w);
@@ -157,7 +157,7 @@ describe('what each does', () => {
     expect(w.openApps).toHaveBeenCalledWith('app-1');
     expect(said).toEqual([
       '/w/app is shown in the Finder.',
-      'Fix the tests is listed on Activity, with every session of the application.',
+      'Fix the tests is listed on Activity, with every session of the agent.',
     ]);
   });
 
