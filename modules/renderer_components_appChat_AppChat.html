@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>renderer/components/appChat/AppChat | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>renderer/components/appChat/AppChat | Datalayer Desktop - v0.1.6</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.6</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -11,7 +11,7 @@
 <li><a href="" aria-current="page">renderer/components/appChat/AppChat</a></li></ul>
 <h1>Module renderer/components/appChat/AppChat</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>A deployed application's agent, talked to in Desktop (APPS A-20).</p>
+<div class="tsd-comment tsd-typography"><p>A deployed application's agent, talked to in Desktop.</p>
 <p>The conversation is <code>@datalayer/agent-runtimes</code>' <code>&lt;Chat&gt;</code> over the
 agent's session API — an AG-UI run on
 <code>&lt;always-on runtime&gt;/api/v1/agents/agents/&lt;agent&gt;/ag-ui/</code>, each thread a
@@ -22,18 +22,18 @@ the requests under the runtimes listed, Tool Approvals and the Operator's
 agents.</p>
 <p>Before the chat opens, the spec of the version the deployment runs is
 read from the Operator (<code>GET /api/runtimes/v1/agents/{uid}/versions/{n}</code>):
-only that version decides. One that takes only a signed user (D-21) is opened
+only that version decides. One that takes only a signed user is opened
 with a user token ai-agents signs for the person (asked by the main
 process, <code>appChatAPI.userToken</code>), put in each run's body as
 <code>forwardedProps.agent.user_token</code> (<code>signedRunFetch</code>) while the chat is
-open; what its host may pass (D-10) decides whether its
+open; what its host may pass decides whether its
 agent is given <code>host_context</code>, answered with the notebook last in front as
-<code>page</code>. Its approvals (R-05, DK-13) are ai-agents' Tool Approvals, read
+<code>page</code>. Its approvals are ai-agents' Tool Approvals, read
 by the main process and handed in by the Sessions page, answered in
 <code>&lt;Chat&gt;</code>'s approval banner through the main process; its tool calls are
-listed as the transcript's lines (A-06) under the chat. Opened on a
-session of the application (DK-08), it draws that conversation and the
-session's menu (DK-10).</p>
+listed as the transcript's lines under the chat. Opened on a
+session of the application, it draws that conversation and the
+session's menu.</p>
 </div></section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Interfaces"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="interfaces">Interfaces<a href="#interfaces" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="appchatprops"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Interface"><use href="../assets/icons.svg#icon-256"></use></svg><a href="../interfaces/renderer_components_appChat_AppChat.AppChatProps.html">AppChatProps</a><a href="#appchatprops" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details>
@@ -65,7 +65,7 @@ session's menu (DK-10).</p>
 <div><a href="#default"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Reference"><use href="../assets/icons.svg#icon-4194304"></use></svg><span>default</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.6</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

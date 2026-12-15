@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>main/services/app-chat | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>main/services/app-chat | Datalayer Desktop - v0.1.6</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.6</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -11,7 +11,7 @@
 <li><a href="" aria-current="page">main/services/app-chat</a></li></ul>
 <h1>Module main/services/app-chat</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>A deployed application's agent, the main process's side (APPS A-20).</p>
+<div class="tsd-comment tsd-typography"><p>A deployed application's agent, the main process's side.</p>
 <p>The main process lists the person's deployments at ai-agents
 (<code>GET /api/ai-agents/v1/agents/deployments</code>, on the runtimes plane) with
 the token it holds, and answers the renderer each one talked to or said
@@ -20,18 +20,18 @@ ai-agents' Tool Approvals and the Operator's agents (Runtimes) become the
 prefixes it signs: the session's <code>webRequest</code> lends the person's token to the
 renderer's requests under them (<code>lentHeaders</code>), and to nothing else — the
 view of an application never asks for it, as VS Code's network bridge
-lends it to its webview (A-18).</p>
+lends it to its webview.</p>
 <p>The renderer reaches only what the window's Content Security Policy lets
 it (<code>connect-src</code>): the Datalayer domains and the configured services'
 origins (<code>appChatConnectSources</code>, read by the security manager). A
 deployment always on on a runtime elsewhere is listed closed, with why.</p>
-<p>An application that takes only a signed user (D-21) is signed for the
+<p>An application that takes only a signed user is signed for the
 person here — ai-agents asked with the token this process holds
 (<code>app-chat:user-token</code>, <code>fetchUserToken</code>) — and only the short user token
 reaches the renderer, which sends it with each run.</p>
 <p>Since 0.1.0 it is always on: the Sessions page's <em>New session on
-Datalayer…</em> picks from this list (DESKTOP DK-08; the <code>agentChatEnabled</code>
-flag of 0.0.5 is gone, O-1).</p>
+Datalayer…</em> picks from this list (the <code>agentChatEnabled</code>
+flag of 0.0.5 is gone).</p>
 </div></section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Variables"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="variables">Variables<a href="#variables" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="datalayer_connect_sources"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Variable"><use href="../assets/icons.svg#icon-32"></use></svg><a href="../variables/main_services_app-chat.DATALAYER_CONNECT_SOURCES.html">DATALAYER_CONNECT_SOURCES</a><a href="#datalayer_connect_sources" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details>
@@ -59,7 +59,7 @@ flag of 0.0.5 is gone, O-1).</p>
 <div><a href="#appchatconnectsources"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>app<wbr/>Chat<wbr/>Connect<wbr/>Sources</span></a><a href="#appchatusertoken"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>app<wbr/>Chat<wbr/>User<wbr/>Token</span></a><a href="#forgetappchats"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>forget<wbr/>App<wbr/>Chats</span></a><a href="#lendtokentoappchats"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>lend<wbr/>Token<wbr/>To<wbr/>App<wbr/>Chats</span></a><a href="#listappchatdeployments"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>list<wbr/>App<wbr/>Chat<wbr/>Deployments</span></a><a href="#reachedunder"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>reached<wbr/>Under</span></a><a href="#servicesof"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>services<wbr/>Of</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.6</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

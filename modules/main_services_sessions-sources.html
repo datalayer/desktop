@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>main/services/sessions-sources | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>main/services/sessions-sources | Datalayer Desktop - v0.1.6</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.6</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -11,7 +11,7 @@
 <li><a href="" aria-current="page">main/services/sessions-sources</a></li></ul>
 <h1>Module main/services/sessions-sources</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>The two sources of the sessions list (DESKTOP DK-09), read by the main
+<div class="tsd-comment tsd-typography"><p>The two sources of the sessions list, read by the main
 process: the person's sessions <strong>on Datalayer</strong> — the open and paused
 ones the Operator holds, through ai-agents' <code>GET /api/ai-agents/v1/agents/sessions</code> with the token this process holds — and
 <strong>on this machine</strong> — each running local runtime's agents
@@ -19,10 +19,10 @@ ones the Operator holds, through ai-agents' <code>GET /api/ai-agents/v1/agents/s
 (<code>GET /api/v1/agents/{agent_uid}/sessions</code>) over loopback, with no token
 (the file store is one, so any runtime lists every local session, <code>held</code>
 true only for its own). The rows and the merge are agent-runtimes'
-<code>portable/sessionList.ts</code> (DK-25); the renderer gets the merged places
+<code>portable/sessionList.ts</code>; the renderer gets the merged places
 over <code>sessions:list</code> and never the token.</p>
 <p>A local row's folder comes with the row (<code>workspace</code>, agent-runtimes
-1.5.71, DK-26); until that release, a row held by a runtime of the app
+1.5.71); until that release, a row held by a runtime of the app
 is read again at <code>GET /sessions/{uid}</code> for its <code>harness_session</code>'s
 workspace, and a row nobody holds says <em>folder unknown</em>.</p>
 </div></section>
@@ -56,7 +56,7 @@ workspace, and a row nobody holds says <em>folder unknown</em>.</p>
 <div><a href="#createsessionssources"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>create<wbr/>Sessions<wbr/>Sources</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.6</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

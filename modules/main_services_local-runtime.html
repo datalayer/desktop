@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>main/services/local-runtime | Datalayer Desktop - v0.1.5</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.5</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>main/services/local-runtime | Datalayer Desktop - v0.1.6</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.6</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -11,28 +11,28 @@
 <li><a href="" aria-current="page">main/services/local-runtime</a></li></ul>
 <h1>Module main/services/local-runtime</h1></div>
 <section class="tsd-panel tsd-comment">
-<div class="tsd-comment tsd-typography"><p>The local runtime (DESKTOP DK-05) and the harness on the machine (DK-06),
+<div class="tsd-comment tsd-typography"><p>The local runtime and the harness on the machine,
 the main process's side.</p>
 <p>The app finds <code>agent</code> on the person's machine (a path set in the app's
 settings first, then <code>PATH</code>, then <code>uv tool</code>'s and <code>pipx</code>'s bins) with
 agent-runtimes at AGENT_MIN_VERSION or later (the portable's floor:
 before 1.10.11 <code>agent serve</code> knows no <code>local:</code>, and a bare <code>agent serve</code> is
-a runtime on Datalayer since), and starts <code>agent serve local: --host 127.0.0.1 --port 0</code> as a child process <strong>per folder</strong> (decisions D-10,
-D-12: never VS Code's or a terminal's runtime), its port read from the
+a runtime on Datalayer since), and starts <code>agent serve local: --host 127.0.0.1 --port 0</code> as a child process <strong>per folder</strong>
+(never VS Code's or a terminal's runtime), its port read from the
 first line that names one, its output in the app's log. The environment
 handed is <code>portable/localRuntime.ts</code>'s, the same as VS Code's: the
 trimmed set, the credentials the harness specs declare by name (the
 environment first, the app's keychain second — never anything
 undeclared), the folder as the workspace, <code>AGENT_RUNTIMES_SESSION_STORE= file</code>, and the person's token and IAM when signed in. Missing <code>agent</code>, a
 release too old or Python absent is refused in a sentence naming
-<code>uv tool install 'agent-runtimes[shield]'</code> — never bundled (D-4).</p>
-<p>The runtime of the last folder worked in starts at launch (D-11, O-7), so
+<code>uv tool install 'agent-runtimes[shield]'</code> — never bundled.</p>
+<p>The runtime of the last folder worked in starts at launch, so
 the list of this machine's sessions is read; the last ten folders are
 remembered in a JSON file under the app's user data folder (not
 <code>electron-store</code>: its release 10 is ESM-only and the main bundle is CJS).</p>
 <p>The pure parts — the candidate paths, the version floor, the port line,
 the environment, the harness check — are agent-runtimes'
-<code>portable/localRuntime.ts</code> (DK-25); this module does the I/O.</p>
+<code>portable/localRuntime.ts</code>; this module does the I/O.</p>
 </div></section>
 <details class="tsd-panel-group tsd-member-group tsd-accordion" open><summary class="tsd-accordion-summary" data-key="section-Classes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-chevronDown"></use></svg>
 <h2 class="tsd-anchor-link" id="classes">Classes<a href="#classes" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></h2></summary><dl class="tsd-member-summaries"><dt class="tsd-member-summary" id="localruntimerefused"><span class="tsd-member-summary-name"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Class"><use href="../assets/icons.svg#icon-128"></use></svg><a href="../classes/main_services_local-runtime.LocalRuntimeRefused.html">LocalRuntimeRefused</a><a href="#localruntimerefused" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="../assets/icons.svg#icon-anchor"></use></svg></a></span></dt><dd class="tsd-member-summary"></dd></dl></details>
@@ -68,7 +68,7 @@ the environment, the harness check — are agent-runtimes'
 <div><a href="#anylocalruntime"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>any<wbr/>Local<wbr/>Runtime</span></a><a href="#createlocalruntimes"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>create<wbr/>Local<wbr/>Runtimes</span></a><a href="#pathexists"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>path<wbr/>Exists</span></a><a href="#runcommand"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>run<wbr/>Command</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.5</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.6</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
