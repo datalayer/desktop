@@ -122,6 +122,8 @@ describe('menuTemplate', () => {
     ]);
     expect(labels(menu(template, 'View'))).toEqual([
       'Home',
+      'Profile',
+      'Settings…',
       'Command palette…',
       '—',
       'Reload',
@@ -402,6 +404,8 @@ describe('menuTemplate', () => {
     expect(shortcut('Agent Studio', 'Open Agent Studio')).toBe('CmdOrCtrl+3');
     expect(shortcut('Agent Server', 'Open Agent Server')).toBe('CmdOrCtrl+4');
     expect(shortcut('View', 'Command palette…')).toBe('CmdOrCtrl+K');
+    expect(shortcut('View', 'Settings…')).toBe('CmdOrCtrl+,');
+    expect(shortcut('View', 'Profile')).toBeUndefined();
     expect(shortcut('Agent Server', 'Resume the last session')).toBe(
       'CmdOrCtrl+Shift+L'
     );

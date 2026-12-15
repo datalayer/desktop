@@ -66,7 +66,12 @@ test('the menu, signed out: no session on Datalayer, no sign-out, no stop', asyn
     'Help',
   ]);
   expect(menu.File).toEqual(['Work in a folder…', 'Import a session…', 'Quit']);
-  expect(menu.View.slice(0, 2)).toEqual(['Home', 'Command palette…']);
+  expect(menu.View.slice(0, 4)).toEqual([
+    'Home',
+    'Profile',
+    'Settings…',
+    'Command palette…',
+  ]);
   expect(menu['Agent Ready'].slice(0, 3)).toEqual([
     'Open Agent Ready',
     'Audit a website…',
