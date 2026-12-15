@@ -43,6 +43,7 @@ import type { ServerTraffic } from '@datalayer/agent-server/client';
 import AgentsRing from '../components/products/AgentsRing';
 import PageHeader from '../components/products/PageHeader';
 import TrafficBars from '../components/products/TrafficBars';
+import { useAccountReads } from '../hooks/useAccountReads';
 import { PRODUCT_ICONS } from '../navigation/icons';
 import { type RingProduct, useProductInks } from '../navigation/ring';
 import { quiet, trafficFactsOf } from './agentServerPage';
@@ -125,8 +126,10 @@ const Home: React.FC<HomeProps> = ({
   const [traffic, setTraffic] = useState<ServerTraffic | undefined>();
   const [reading, setReading] = useState(false);
 
+  const begin = useAccountReads(isAuthenticated);
   const refresh = useCallback(async () => {
     const api = window.desktopAPI;
+    const current = begin();
     setReading(true);
     // Each on its own: a refusal leaves its own part unread.
     const [sites, deployments, serverSites, reached] = await Promise.allSettled(
@@ -137,6 +140,10 @@ const Home: React.FC<HomeProps> = ({
         api.server.traffic(),
       ]
     );
+    // Signed out meanwhile: the answers are of the account before.
+    if (!current()) {
+      return;
+    }
     setRead({
       sites: sites.status === 'fulfilled' ? sites.value : undefined,
       deployments:
@@ -146,12 +153,13 @@ const Home: React.FC<HomeProps> = ({
     });
     setTraffic(reached.status === 'fulfilled' ? reached.value : undefined);
     setReading(false);
-  }, []);
+  }, [begin]);
 
   useEffect(() => {
     if (!isAuthenticated) {
       setRead({});
       setTraffic(undefined);
+      setReading(false);
       return;
     }
     if (active) {

@@ -26,6 +26,12 @@
  * {@link SITES_EVERY} readings), and whenever the pages read them. Signed
  * out, nothing is asked and the products' part of the tray goes away.
  *
+ * What is read belongs to the sign-in it was asked under: each reading
+ * takes the sign-in's number first ({@link ProductAttention.signIn}), and
+ * an answer that comes back after the person signed out, or signed in
+ * again, is dropped — the tray, the notification and the renderer never
+ * get the calls or the score of the account before.
+ *
  * `createProductAttention` takes what it reads and what the OS does, so
  * the tests run without Electron or a network.
  *
@@ -213,10 +219,17 @@ export interface ProductAttentionDeps {
 export interface ProductAttention {
   /** Reads the calls waiting (and the websites when asked), then tells the person. */
   refresh(withSites?: boolean): Promise<void>;
-  /** The calls waiting, as a page just read them. */
-  holdsRead(holds: readonly ShieldHold[]): void;
-  /** The websites, as a page just read them. */
-  sitesRead(sites: readonly ReadySite[]): void;
+  /**
+   * The number of the sign-in in force, taken before a reading and given
+   * back with its answer: it changes each time the person signs in or out.
+   */
+  signIn(): number;
+  /** The person signed in or out: what was read is taken away, readings in flight are dropped, and it is read again. */
+  authenticationChanged(): Promise<void>;
+  /** The calls waiting, as just read under the sign-in `asked`; dropped when that sign-in is over. */
+  holdsRead(holds: readonly ShieldHold[], asked: number): void;
+  /** The websites, as just read under the sign-in `asked`; dropped when that sign-in is over. */
+  sitesRead(sites: readonly ReadySite[], asked: number): void;
   /** The calls waiting, as last read. */
   waiting(): ShieldHold[];
   /** Whether the notification is on. */
@@ -245,6 +258,10 @@ export function createProductAttention(
   let timer: ReturnType<typeof setInterval> | null = null;
   let readings = 0;
   let cleared = true;
+  // The sign-in in force: an answer asked under another one is dropped.
+  let signIn = 0;
+  const current = (asked: number): boolean =>
+    asked === signIn && deps.signedIn();
 
   const draw = (): void => {
     const part = productTrayOf(holds, sites, deps.notifications());
@@ -267,6 +284,8 @@ export function createProductAttention(
   };
 
   const clear = (): void => {
+    // Whatever is still being read was asked before: it is not this state's.
+    signIn += 1;
     if (cleared) {
       return;
     }
@@ -284,24 +303,37 @@ export function createProductAttention(
         clear();
         return;
       }
+      const asked = signIn;
       try {
-        service.holdsRead(await deps.holds());
+        service.holdsRead(await deps.holds(), asked);
       } catch (error) {
-        deps.log(
-          `The approvals were not read: ${error instanceof Error ? error.message : String(error)}`
-        );
-      }
-      if (withSites || sites === null) {
-        try {
-          service.sitesRead(await deps.sites());
-        } catch (error) {
+        if (current(asked)) {
           deps.log(
-            `The websites were not read: ${error instanceof Error ? error.message : String(error)}`
+            `The approvals were not read: ${error instanceof Error ? error.message : String(error)}`
           );
         }
       }
+      if (current(asked) && (withSites || sites === null)) {
+        try {
+          service.sitesRead(await deps.sites(), asked);
+        } catch (error) {
+          if (current(asked)) {
+            deps.log(
+              `The websites were not read: ${error instanceof Error ? error.message : String(error)}`
+            );
+          }
+        }
+      }
     },
-    holdsRead(read) {
+    signIn: () => signIn,
+    async authenticationChanged() {
+      clear();
+      await service.refresh(true);
+    },
+    holdsRead(read, asked) {
+      if (!current(asked)) {
+        return;
+      }
       cleared = false;
       const raised = read.filter(hold => !seen.has(hold.id));
       const changed =
@@ -326,7 +358,10 @@ export function createProductAttention(
       }
       draw();
     },
-    sitesRead(read) {
+    sitesRead(read, asked) {
+      if (!current(asked)) {
+        return;
+      }
       cleared = false;
       sites = [...read];
       draw();

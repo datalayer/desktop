@@ -42,7 +42,6 @@ import { type Command, commandOfAction, type Intent } from '../shared/commands';
 import {
   documentPlace,
   HOME_PLACE,
-  isPlace,
   notebookPlace,
   type PlaceId,
   type PlaceMemory,
@@ -57,6 +56,7 @@ import {
 import type { ShieldHold } from '@datalayer/agent-server/client';
 import LoadingSpinner from './components/common/LoadingSpinner';
 import { MENU_ACTION_EVENT } from './pages/Sessions';
+import { useBroughtForward } from './hooks/useBroughtForward';
 import { OPEN_SESSION_EVENT, OPEN_APPS_EVENT } from './pages/appsEvents';
 import { User, NotebookData, DocumentData } from '../shared/types';
 import { setupConsoleFiltering } from './utils/app';
@@ -280,16 +280,9 @@ const App: React.FC = () => {
     void window.desktopAPI.shell.landing().then(setLanding, () => undefined);
   }, []);
 
-  // The tray or a notification was clicked: the app goes to that place.
-  useEffect(
-    () =>
-      window.desktopAPI.shell.onOpen(to => {
-        if (isPlace(to)) {
-          go(to);
-        }
-      }),
-    [go]
-  );
+  // The tray or a notification was clicked: the app goes to that place,
+  // to Sessions for a session's.
+  useBroughtForward(go);
 
   // The calls waiting: read once signed in, then as the main process tells.
   useEffect(() => {

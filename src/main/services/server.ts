@@ -167,10 +167,13 @@ export const server = serverCalls({
  * Registers the `server:*` handlers.
  *
  * @param observers - Told the calls waiting each time the page reads them,
- * and asked to read them again once one is settled (the tray, the sidebar's count).
+ * with the sign-in they were asked under (taken before the read, so an
+ * answer that outlives its sign-in is dropped), and asked to read them
+ * again once one is settled (the tray, the sidebar's count).
  */
 export function registerServerIpc(observers: {
-  holds: (holds: readonly ShieldHold[]) => void;
+  signIn: () => number;
+  holds: (holds: readonly ShieldHold[], asked: number) => void;
   settled: () => void;
 }): void {
   const logged = <T>(what: string, work: () => Promise<T>): Promise<T> =>
@@ -208,8 +211,9 @@ export function registerServerIpc(observers: {
   });
   ipcMain.handle(IPC.serverApprovals, () =>
     logged('approvals', async () => {
+      const asked = observers.signIn();
       const holds = await server.approvals();
-      observers.holds(holds);
+      observers.holds(holds, asked);
       return holds;
     })
   );

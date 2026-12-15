@@ -58,6 +58,7 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
   const input = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const before = useRef<HTMLElement | null>(null);
+  const backdrop = useRef<HTMLDivElement>(null);
 
   const commands = useMemo(() => allCommands(), []);
   const found = useMemo(
@@ -66,16 +67,29 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
   );
   const grouped = typed.trim() === '';
 
-  // Opened: empty, the caret in the field; closed: the focus back where it was.
+  // Opened: empty, the caret in the field; closed: the focus back where it
+  // was. Modal for the keyboard and the screen reader too: while it is
+  // open, what is beside it (the header, the sidebar, the page) is inert —
+  // no focus, no click, not read — and is given back when it closes.
   useEffect(() => {
     if (!open) {
       return;
     }
     before.current = document.activeElement as HTMLElement | null;
+    const root = backdrop.current;
+    const beside = Array.from(root?.parentElement?.children ?? []).filter(
+      one => one !== root && !one.hasAttribute('inert')
+    );
+    for (const one of beside) {
+      one.setAttribute('inert', '');
+    }
     setTyped('');
     setFront(0);
     input.current?.focus();
     return () => {
+      for (const one of beside) {
+        one.removeAttribute('inert');
+      }
       before.current?.focus?.();
     };
   }, [open]);
@@ -123,11 +137,17 @@ const CommandPalette: React.FC<CommandPaletteProps> = ({
     } else if (event.key === 'Escape') {
       event.preventDefault();
       onClose();
+    } else if (event.key === 'Tab') {
+      // The field is the palette's one stop (the arrows move through the
+      // actions): Tab and Shift+Tab stay in it, so Escape always answers.
+      event.preventDefault();
+      input.current?.focus();
     }
   };
 
   return (
     <Box
+      ref={backdrop}
       data-testid="command-palette"
       onMouseDown={event => {
         if (event.target === event.currentTarget) {

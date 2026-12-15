@@ -135,7 +135,8 @@ function registerIPCHandlers(): void {
     }
     refreshMenu({ signedIn: authState.isAuthenticated });
     // Signed in: the calls waiting and the last score; signed out: none.
-    void productAttention.refresh(true);
+    // What was being read for the sign-in before is dropped.
+    void productAttention.authenticationChanged();
   }
 
   /**
@@ -217,9 +218,13 @@ function registerIPCHandlers(): void {
 
   // Agent Ready and Agent Server: their reads and changes, the main
   // process's token; an audit on this machine through the local `agent`.
-  registerReadyIpc({ sites: sites => productAttention.sitesRead(sites) });
+  registerReadyIpc({
+    signIn: () => productAttention.signIn(),
+    sites: (sites, asked) => productAttention.sitesRead(sites, asked),
+  });
   registerServerIpc({
-    holds: holds => productAttention.holdsRead(holds),
+    signIn: () => productAttention.signIn(),
+    holds: (holds, asked) => productAttention.holdsRead(holds, asked),
     settled: () => void productAttention.refresh(),
   });
   // The notification of a call that comes to wait, on or off.

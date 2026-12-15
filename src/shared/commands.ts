@@ -187,11 +187,16 @@ export function commandOf(id: string): Command | undefined {
 export const commandAction = (id: string): `command:${string}` =>
   `command:${id}`;
 
-/** The command a menu action names; none for another action. */
+/**
+ * The command a menu action names: `command:<id>`, or a command's own id
+ * sent bare (*Work in a folder…*, *Import a session…* of the File menu),
+ * so an entry of the menu bar does what the palette's does, the page it
+ * acts on brought forward. None for another action.
+ */
 export function commandOfAction(action: string): Command | undefined {
-  return action.startsWith('command:')
-    ? commandOf(action.slice('command:'.length))
-    : undefined;
+  return commandOf(
+    action.startsWith('command:') ? action.slice('command:'.length) : action
+  );
 }
 
 const words = (text: string): string[] =>

@@ -115,8 +115,30 @@ describe('the commands', () => {
     expect(commandOfAction('command:open-approvals')?.title).toBe(
       'Open approvals'
     );
-    expect(commandOfAction('work-in-folder')).toBeUndefined();
     expect(commandOfAction('command:nothing')).toBeUndefined();
+  });
+
+  it('are what the File and Agent Studio menus send bare, so the Sessions page is brought forward', () => {
+    for (const action of [
+      'work-in-folder',
+      'new-datalayer-session',
+      'import-session',
+      'resume-last-session',
+    ]) {
+      expect(commandOfAction(action)?.run).toEqual({
+        kind: 'sessions',
+        action,
+      });
+    }
+    // The entries that act on the session in front stay the page's own.
+    for (const action of [
+      'export-session',
+      'open-in-apps',
+      'stop-local-runtime',
+      'command-palette',
+    ]) {
+      expect(commandOfAction(action)).toBeUndefined();
+    }
   });
 });
 

@@ -54,6 +54,7 @@ import type {
 } from '@datalayer/agent-ready/client';
 import { readyWebUrl } from '../../shared/ready';
 import OpenOnWeb from '../components/apps/OpenOnWeb';
+import { useAccountReads } from '../hooks/useAccountReads';
 import {
   auditAsked,
   auditSaid,
@@ -271,17 +272,25 @@ const AgentReady: React.FC<AgentReadyProps> = ({
   const [audit, setAudit] = useState<ReadyAudit | null>(null);
   const [auditProblem, setAuditProblem] = useState('');
 
+  const begin = useAccountReads(isAuthenticated);
   const refresh = useCallback(async () => {
     if (!isAuthenticated) {
       return;
     }
+    const current = begin();
     try {
-      setSites(await window.desktopAPI.ready.sites());
-      setListProblem('');
+      const read = await window.desktopAPI.ready.sites();
+      // Signed out meanwhile: the websites are of the account before.
+      if (current()) {
+        setSites(read);
+        setListProblem('');
+      }
     } catch (error) {
-      setListProblem(message(error));
+      if (current()) {
+        setListProblem(message(error));
+      }
     }
-  }, [isAuthenticated]);
+  }, [isAuthenticated, begin]);
 
   useEffect(() => {
     void window.desktopAPI.shell.landing().then(setLanding, () => undefined);
@@ -290,7 +299,10 @@ const AgentReady: React.FC<AgentReadyProps> = ({
   useEffect(() => {
     if (!isAuthenticated) {
       setSites(null);
+      setListProblem('');
       setPast(null);
+      setAuditUid(null);
+      setAudit(null);
       setPicked(current => (current?.place === 'datalayer' ? null : current));
       return;
     }
@@ -353,6 +365,11 @@ const AgentReady: React.FC<AgentReadyProps> = ({
   }, [picked?.place, auditUid]);
 
   const pickSite = (siteUid: string) => {
+    // The website already in front keeps what was read of it: its audits
+    // are read again only when its newest one changes.
+    if (picked?.place === 'datalayer' && picked.siteUid === siteUid) {
+      return;
+    }
     setPicked({ place: 'datalayer', siteUid });
     setPast(null);
     setAuditUid(null);
@@ -362,16 +379,21 @@ const AgentReady: React.FC<AgentReadyProps> = ({
   const auditOnDatalayer = async () => {
     setSaid('');
     setBusy('datalayer');
+    const current = begin();
     try {
       const asked = auditAsked(sites ?? [], typed);
       const site =
         asked.site ?? (await window.desktopAPI.ready.addSite(asked.address));
       await window.desktopAPI.ready.startAudit(site.uid);
       await refresh();
-      pickSite(site.uid);
-      setTyped('');
+      if (current()) {
+        pickSite(site.uid);
+        setTyped('');
+      }
     } catch (error) {
-      setSaid(message(error));
+      if (current()) {
+        setSaid(message(error));
+      }
     } finally {
       setBusy(null);
     }
@@ -419,6 +441,17 @@ const AgentReady: React.FC<AgentReadyProps> = ({
         pickedSite?.latest?.state === 'running' ? (
           <Text as="p" role="status" sx={{ m: 0, color: 'fg.muted' }}>
             {READY_WORDS.measuring}
+          </Text>
+        ) : null}
+        {picked.place === 'datalayer' &&
+        pickedSite?.latest?.state === 'failed' ? (
+          <Text
+            as="p"
+            role="alert"
+            data-testid="ready-latest-failed"
+            sx={{ m: 0, color: 'danger.fg' }}
+          >
+            {auditSaid(pickedSite.latest)}
           </Text>
         ) : null}
         {auditProblem ? (

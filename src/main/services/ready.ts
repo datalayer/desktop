@@ -218,10 +218,13 @@ export const ready = readyCalls({
 /**
  * Registers the `ready:*` handlers.
  *
- * @param observers - Told the websites each time the page reads them (the tray's last score).
+ * @param observers - Told the websites each time the page reads them (the
+ * tray's last score), with the sign-in they were asked under, taken before
+ * the read: an answer that outlives its sign-in is dropped.
  */
 export function registerReadyIpc(observers: {
-  sites: (sites: readonly ReadySite[]) => void;
+  signIn: () => number;
+  sites: (sites: readonly ReadySite[], asked: number) => void;
 }): void {
   const logged = <T>(what: string, work: () => Promise<T>): Promise<T> =>
     work().catch(error => {
@@ -232,8 +235,9 @@ export function registerReadyIpc(observers: {
     });
   ipcMain.handle(IPC.readySites, () =>
     logged('websites', async () => {
+      const asked = observers.signIn();
       const sites = await ready.sites();
-      observers.sites(sites);
+      observers.sites(sites, asked);
       return sites;
     })
   );

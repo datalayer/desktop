@@ -272,8 +272,8 @@ describe('the service', () => {
 
   it('takes what a page just read, without asking again', () => {
     const { state, service } = world();
-    service.holdsRead([hold('h1')]);
-    service.sitesRead([site()]);
+    service.holdsRead([hold('h1')], service.signIn());
+    service.sitesRead([site()], service.signIn());
     expect(state.banners).toHaveLength(1);
     expect(labels(state.trays.at(-1))).toContain(
       'example.com: 61 · C (88 with an Agent Server)'
@@ -308,5 +308,66 @@ describe('the service', () => {
     state.signedIn = true;
     await service.refresh();
     expect(state.banners).toHaveLength(2);
+  });
+
+  it('drops a reading that answers after the person signed out', async () => {
+    let answer: (holds: ShieldHold[]) => void = () => undefined;
+    const { state, service } = world({
+      holds: () =>
+        new Promise<ShieldHold[]>(resolve => {
+          answer = resolve;
+        }),
+    });
+    const reading = service.refresh(true);
+    // Signed out while Agent Server is still answering.
+    state.signedIn = false;
+    await service.authenticationChanged();
+    const drawn = state.trays.length;
+    answer([hold('h1')]);
+    await reading;
+    expect(state.banners).toHaveLength(0);
+    expect(state.cues).toBe(0);
+    expect(state.trays).toHaveLength(drawn);
+    expect(state.sent.every(sent => sent.length === 0)).toBe(true);
+    expect(service.waiting()).toEqual([]);
+  });
+
+  it('drops a reading of the account before when another one signed in meanwhile', async () => {
+    const answers: Array<(holds: ShieldHold[]) => void> = [];
+    const { state, service } = world({
+      holds: () =>
+        new Promise<ShieldHold[]>(resolve => {
+          answers.push(resolve);
+        }),
+    });
+    const before = service.refresh(true);
+    // Signed out and in again: the first reading is still in flight.
+    const after = service.authenticationChanged();
+    answers[1]([hold('theirs')]);
+    await after;
+    answers[0]([hold('mine-before')]);
+    await before;
+    expect(service.waiting().map(one => one.id)).toEqual(['theirs']);
+    expect(state.banners).toHaveLength(1);
+    expect(labels(state.trays.at(-1))).toContain('Desk · Send a mail');
+    expect(state.sent.at(-1)?.map(one => one.id)).toEqual(['theirs']);
+  });
+
+  it('drops what a page read under a sign-in that is over', async () => {
+    const { state, service } = world();
+    const asked = service.signIn();
+    state.signedIn = false;
+    await service.authenticationChanged();
+    service.holdsRead([hold('h1')], asked);
+    service.sitesRead([site()], asked);
+    expect(state.banners).toHaveLength(0);
+    expect(state.trays.every(part => part === null)).toBe(true);
+    // Signed in again, the number of the sign-in before is still refused.
+    state.signedIn = true;
+    service.holdsRead([hold('h1')], asked);
+    expect(state.banners).toHaveLength(0);
+    expect(service.waiting()).toEqual([]);
+    service.holdsRead([hold('h1')], service.signIn());
+    expect(service.waiting().map(one => one.id)).toEqual(['h1']);
   });
 });

@@ -11,7 +11,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { getColorPalette } from '@datalayer/primer-addons';
 import Home, { type HomeProps } from '../Home';
@@ -83,6 +83,28 @@ describe('Home', () => {
     rerender(<Home {...props} active={false} />);
     expect(api.readySites).not.toHaveBeenCalled();
     expect(api.traffic).not.toHaveBeenCalled();
+  });
+
+  it('drops what answers after the person signed out, and shows the next account its own', async () => {
+    let answer: (sites: unknown[]) => void = () => undefined;
+    api.readySites.mockReturnValueOnce(
+      new Promise<unknown[]>(resolve => {
+        answer = resolve;
+      })
+    );
+    const { rerender } = render(<Home {...props} />);
+    // Signed out while the websites are still being read.
+    rerender(<Home {...props} isAuthenticated={false} />);
+    await act(async () => {
+      answer([SITE]);
+    });
+    const score = within(screen.getByTestId('home-score'));
+    expect(score.queryByText('61')).toBeNull();
+    // The next account, with no website: nothing of the one before.
+    api.readySites.mockResolvedValue([]);
+    rerender(<Home {...props} />);
+    expect(await score.findByText('Not measured yet')).toBeInTheDocument();
+    expect(score.queryByText('61')).toBeNull();
   });
 
   it('shows the score today beside the score with Agent Server', async () => {

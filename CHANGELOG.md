@@ -13,6 +13,11 @@
 - Wording: an agent is called an agent everywhere (the Sessions filter, *Work in a folder…*, the pickers), and always-on is said as such.
 - Agent Ready and Agent Server are read through their own clients, `@datalayer/agent-ready` and `@datalayer/agent-server`, the ones the web uses.
 - The sessions list keeps what just changed (a session imported, say) when an earlier read of Datalayer answers late: only the last read is drawn.
+- Signing out takes the account's data with it for good: a read of Home, Agent Ready or Agent Server still under way when you sign out is dropped when it answers, so nothing of the account before is shown at the next sign-in; the tray and the notifications drop such a late answer too, and never show or announce the approvals or the score of the account that signed out.
+- A session's notification or tray entry clicked from Home or another product brings Sessions forward with that conversation, not only the window.
+- *Work in a folder…*, *New session on Datalayer…*, *Import a session…* and *Resume the last session* from the menu bar show Sessions first, as they do from the command palette.
+- The command palette keeps the keyboard: <kbd>Tab</kbd> stays in its field, what is behind it cannot be focused or clicked while it is open, and <kbd>Esc</kbd> always closes it.
+- Agent Ready: picking the website already picked keeps its report and its past audits; an audit that failed says why under the website's name, also when the website has no earlier audit.
 
 ## 0.1.5
 

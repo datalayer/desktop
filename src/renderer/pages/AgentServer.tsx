@@ -55,6 +55,7 @@ import type {
 } from '@datalayer/agent-server/client';
 import { serverWebUrl } from '../../shared/server';
 import OpenOnWeb from '../components/apps/OpenOnWeb';
+import { useAccountReads } from '../hooks/useAccountReads';
 import {
   actionRowsOf,
   DECISION_NAMES,
@@ -229,25 +230,48 @@ const AgentServer: React.FC<AgentServerProps> = ({
     void window.desktopAPI.shell.landing().then(setLanding, () => undefined);
   }, []);
 
-  const read = useCallback(async (of: ServerSection) => {
-    const api = window.desktopAPI.server;
-    setProblem('');
-    try {
-      if (of === 'traffic') {
-        setTraffic(await api.traffic());
-      } else if (of === 'websites') {
-        setSites(await api.sites());
-      } else if (of === 'actions') {
-        setActions(await api.actions());
-      } else if (of === 'permissions') {
-        setPermissions(await api.permissions());
-      } else {
-        setHolds(await api.approvals());
+  const begin = useAccountReads(isAuthenticated);
+  const read = useCallback(
+    async (of: ServerSection) => {
+      const api = window.desktopAPI.server;
+      // Signed out meanwhile: the answer is of the account before, dropped.
+      const current = begin();
+      setProblem('');
+      try {
+        if (of === 'traffic') {
+          const answered = await api.traffic();
+          if (current()) {
+            setTraffic(answered);
+          }
+        } else if (of === 'websites') {
+          const answered = await api.sites();
+          if (current()) {
+            setSites(answered);
+          }
+        } else if (of === 'actions') {
+          const answered = await api.actions();
+          if (current()) {
+            setActions(answered);
+          }
+        } else if (of === 'permissions') {
+          const answered = await api.permissions();
+          if (current()) {
+            setPermissions(answered);
+          }
+        } else {
+          const answered = await api.approvals();
+          if (current()) {
+            setHolds(answered);
+          }
+        }
+      } catch (error) {
+        if (current()) {
+          setProblem(message(error));
+        }
       }
-    } catch (error) {
-      setProblem(message(error));
-    }
-  }, []);
+    },
+    [begin]
+  );
 
   useEffect(() => {
     setSaid('');
@@ -257,6 +281,7 @@ const AgentServer: React.FC<AgentServerProps> = ({
       setActions(null);
       setPermissions(null);
       setHolds(null);
+      setProblem('');
       return;
     }
     void read(section);
@@ -267,11 +292,17 @@ const AgentServer: React.FC<AgentServerProps> = ({
     setBusy(true);
     setSaid('');
     setProblem('');
+    const current = begin();
     try {
-      setSaid(await work());
-      await read(section);
+      const done = await work();
+      if (current()) {
+        setSaid(done);
+        await read(section);
+      }
     } catch (error) {
-      setProblem(message(error));
+      if (current()) {
+        setProblem(message(error));
+      }
     } finally {
       setBusy(false);
     }

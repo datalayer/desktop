@@ -117,4 +117,47 @@ describe('CommandPalette', () => {
     rerender(<Host open={false} />);
     expect(screen.getByRole('button', { name: 'Before' })).toHaveFocus();
   });
+
+  it('keeps the focus in its field on Tab, so Escape still closes it', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+    render(
+      <div>
+        <button>Header</button>
+        <CommandPalette open onClose={onClose} onRun={vi.fn()} mac={false} />
+        <button>After</button>
+      </div>
+    );
+    const field = screen.getByRole('combobox');
+    expect(field).toHaveFocus();
+    await user.tab();
+    expect(field).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(field).toHaveFocus();
+    await user.keyboard('{Escape}');
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('makes what is beside it inert while open, and gives it back closed', () => {
+    const Host = ({ open }: { open: boolean }) => (
+      <div>
+        <div data-testid="beside">
+          <button>Header</button>
+        </div>
+        <div data-testid="already" inert>
+          <button>Hidden</button>
+        </div>
+        <CommandPalette open={open} onClose={vi.fn()} onRun={vi.fn()} mac />
+      </div>
+    );
+    const { rerender } = render(<Host open={false} />);
+    expect(screen.getByTestId('beside')).not.toHaveAttribute('inert');
+    rerender(<Host open />);
+    expect(screen.getByTestId('beside')).toHaveAttribute('inert');
+    expect(screen.getByTestId('command-palette')).not.toHaveAttribute('inert');
+    rerender(<Host open={false} />);
+    expect(screen.getByTestId('beside')).not.toHaveAttribute('inert');
+    // What was inert before the palette opened stays so.
+    expect(screen.getByTestId('already')).toHaveAttribute('inert');
+  });
 });

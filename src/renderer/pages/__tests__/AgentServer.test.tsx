@@ -13,7 +13,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import AgentServer from '../AgentServer';
 import type { ShieldHold } from '@datalayer/agent-server/client';
@@ -105,6 +105,30 @@ describe('AgentServer', () => {
       await screen.findByRole('heading', { name: 'Nothing waits for you' })
     ).toBeInTheDocument();
     expect(server.approvals).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops what answers after the person signed out', async () => {
+    let answer: (holds: ShieldHold[]) => void = () => undefined;
+    server.approvals.mockReturnValueOnce(
+      new Promise<ShieldHold[]>(resolve => {
+        answer = resolve;
+      })
+    );
+    const { rerender } = render(
+      <AgentServer isAuthenticated section="approvals" />
+    );
+    // Signed out while the approvals are still being read.
+    rerender(<AgentServer isAuthenticated={false} section="approvals" />);
+    await act(async () => {
+      answer([HOLD]);
+    });
+    // The next account, whose own approvals are not read yet.
+    server.approvals.mockReturnValue(
+      new Promise<ShieldHold[]>(() => undefined)
+    );
+    rerender(<AgentServer isAuthenticated section="approvals" />);
+    await waitFor(() => expect(server.approvals).toHaveBeenCalledTimes(2));
+    expect(screen.queryByText('Send a mail')).toBeNull();
   });
 
   it('allows a waiting call, says it, and reads the list again', async () => {
