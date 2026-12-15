@@ -66,7 +66,7 @@ test('Try says why the application cannot be talked to here', async () => {
   await page.getByRole('button', { name: 'Try' }).click();
   const tried = page.getByTestId('apps-try');
   await expect(tried).toContainText(
-    'None of this application’s deployments can be talked to here.',
+    'None of this agent’s deployments can be talked to here.',
     { timeout: 30_000 }
   );
   await expect(tried).toContainText('is not always on');

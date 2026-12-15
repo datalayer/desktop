@@ -192,11 +192,21 @@ const Sessions: React.FC<SessionsProps> = ({
   const entries = useContributions(AgentSessionAction);
 
   // The list, read on open, on a change either side says, and by the button.
+  // Only the answer to the last read is drawn: an earlier read that answers
+  // late (Datalayer slow to answer) would put back a list without what
+  // changed since, a session just imported say.
+  const lastRead = useRef(0);
   const refresh = useCallback(async () => {
+    const read = ++lastRead.current;
     try {
-      setListed(await window.desktopAPI.sessions.list(filter));
+      const answered = await window.desktopAPI.sessions.list(filter);
+      if (read === lastRead.current) {
+        setListed(answered);
+      }
     } catch (error) {
-      setSaid(message(error));
+      if (read === lastRead.current) {
+        setSaid(message(error));
+      }
     }
   }, [filter]);
 

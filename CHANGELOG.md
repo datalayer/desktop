@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6
 
 - **The same navigation as the web**: a product switch in the header (*Home*, *Agent Ready*, *Agent Studio*, *Agent Server*) and a sidebar for each product. Sessions, your agents, the active agents, Spaces and Environments are sections of Agent Studio; the flat tabs are gone. Coming back to a product takes you to the section you left it on. What a product keeps on the web is listed under its sections.
 - **Home**: your website's score today beside the score with Agent Server, the steps to get set up with the next one's button, the traffic of your published agents, what waits for your approval, and the three products. The app opens on Home after sign-in.
@@ -12,6 +12,7 @@
 - **Menu bar**: *Agent Ready*, *Agent Studio* and *Agent Server* menus with their actions, replacing the flat *View* list and the *Sessions* menu (its entries are in *Agent Studio*). Shortcuts: Home ⌘1, Agent Ready ⌘2, Agent Studio ⌘3, Agent Server ⌘4, command palette ⌘K.
 - Wording: an agent is called an agent everywhere (the Sessions filter, *Work in a folder…*, the pickers), and always-on is said as such.
 - Agent Ready and Agent Server are read through their own clients, `@datalayer/agent-ready` and `@datalayer/agent-server`, the ones the web uses.
+- The sessions list keeps what just changed (a session imported, say) when an earlier read of Datalayer answers late: only the last read is drawn.
 
 ## 0.1.5
 
