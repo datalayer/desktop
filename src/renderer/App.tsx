@@ -44,6 +44,10 @@ import {
   HOME_PLACE,
   notebookPlace,
   type PlaceId,
+  PROFILE_PLACE,
+  RUNTIMES_PLACE,
+  SESSIONS_PLACE,
+  SETTINGS_PLACE,
   type PlaceMemory,
   placeOfProduct,
   type ProductKey,
@@ -76,6 +80,8 @@ const Sessions = lazy(() => import('./pages/Sessions'));
 const Apps = lazy(() => import('./pages/Apps'));
 const AgentReady = lazy(() => import('./pages/AgentReady'));
 const AgentServer = lazy(() => import('./pages/AgentServer'));
+const Profile = lazy(() => import('./pages/Profile'));
+const Settings = lazy(() => import('./pages/Settings'));
 
 /**
  * Main application component.
@@ -266,7 +272,7 @@ const App: React.FC = () => {
   // session of an agent's Activity, the Sessions page.
   useEffect(() => {
     const toApps = () => go('studio/agents');
-    const toSessions = () => go('studio/sessions');
+    const toSessions = () => go(SESSIONS_PLACE);
     window.addEventListener(OPEN_APPS_EVENT, toApps);
     window.addEventListener(OPEN_SESSION_EVENT, toSessions);
     return () => {
@@ -351,7 +357,7 @@ const App: React.FC = () => {
         break;
       case 'sessions':
         // The Sessions page answers these, shown first.
-        go('studio/sessions');
+        go(SESSIONS_PLACE);
         window.dispatchEvent(
           new CustomEvent(MENU_ACTION_EVENT, { detail: run.action })
         );
@@ -563,6 +569,65 @@ const App: React.FC = () => {
           </ViewErrorBoundary>
         </Box>
 
+        {/* Profile: who is signed in */}
+        <Box
+          sx={{
+            display: place === PROFILE_PLACE ? 'block' : 'none',
+            height: '100%',
+            overflow: 'hidden',
+          }}
+        >
+          <ViewErrorBoundary view="Profile">
+            <Suspense
+              fallback={
+                <LoadingSpinner variant="inline" message="Loading Profile..." />
+              }
+            >
+              <Profile
+                isAuthenticated={isAuthenticated}
+                active={place === PROFILE_PLACE}
+                onRenamed={person =>
+                  setUser(current =>
+                    current
+                      ? {
+                          ...current,
+                          firstName: person.firstName,
+                          lastName: person.lastName,
+                          displayName: person.displayName,
+                        }
+                      : current
+                  )
+                }
+              />
+            </Suspense>
+          </ViewErrorBoundary>
+        </Box>
+
+        {/* Settings: what the app keeps on this machine */}
+        <Box
+          sx={{
+            display: place === SETTINGS_PLACE ? 'block' : 'none',
+            height: '100%',
+            overflow: 'hidden',
+          }}
+        >
+          <ViewErrorBoundary view="Settings">
+            <Suspense
+              fallback={
+                <LoadingSpinner
+                  variant="inline"
+                  message="Loading Settings..."
+                />
+              }
+            >
+              <Settings
+                isAuthenticated={isAuthenticated}
+                active={place === SETTINGS_PLACE}
+              />
+            </Suspense>
+          </ViewErrorBoundary>
+        </Box>
+
         {/* Agent Ready: a website audited on Datalayer or on this
             machine, its score, its fixes, its past audits */}
         <Box
@@ -668,12 +733,12 @@ const App: React.FC = () => {
         {/* Runtimes view */}
         <Box
           sx={{
-            display: place === 'studio/runtimes' ? 'block' : 'none',
+            display: place === RUNTIMES_PLACE ? 'block' : 'none',
             height: '100%',
             overflow: 'visible',
           }}
         >
-          <ViewErrorBoundary view="Active agents">
+          <ViewErrorBoundary view="Running agents">
             <Suspense
               fallback={
                 <LoadingSpinner
@@ -691,7 +756,7 @@ const App: React.FC = () => {
             machine, the chat beside them */}
         <Box
           sx={{
-            display: place === 'studio/sessions' ? 'block' : 'none',
+            display: place === SESSIONS_PLACE ? 'block' : 'none',
             height: '100%',
             overflow: 'hidden',
           }}
@@ -784,6 +849,8 @@ const App: React.FC = () => {
             mac={mac}
             isAuthenticated={isAuthenticated}
             user={user}
+            onProfile={() => go(PROFILE_PLACE)}
+            onSettings={() => go(SETTINGS_PLACE)}
             onLogout={handleLogout}
           />
 

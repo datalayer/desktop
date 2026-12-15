@@ -16,6 +16,8 @@ const props = {
   mac: false,
   isAuthenticated: false,
   user: null,
+  onProfile: vi.fn(),
+  onSettings: vi.fn(),
   onLogout: vi.fn(),
 };
 

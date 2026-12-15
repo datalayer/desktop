@@ -29,6 +29,8 @@ describe('the commands', () => {
   it('are every product, action, section and web page, then sign out', () => {
     expect(allCommands().map(command => command.title)).toEqual([
       'Go to Home',
+      'Profile',
+      'Settings',
       'Open Agent Ready',
       'Audit a website…',
       'Agent Ready: Audit',
@@ -40,19 +42,19 @@ describe('the commands', () => {
       'Agent Ready: Monitoring on datalayer.ai',
       'Open Agent Studio',
       'New agent on datalayer.ai',
+      'Agent Studio: Your agents',
+      'Agent Studio: Spaces',
+      'Agent Studio: Environments',
+      'Open Agent Server',
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
       'Resume the last session',
-      'Agent Studio: Your agents',
-      'Agent Studio: Sessions',
-      'Agent Studio: Active agents',
-      'Agent Studio: Spaces',
-      'Agent Studio: Environments',
-      'Open Agent Server',
       'Add a website…',
       'Open approvals',
       'Agent Server: Traffic',
+      'Agent Server: Running agents',
+      'Agent Server: Sessions',
       'Agent Server: Websites',
       'Agent Server: Actions',
       'Agent Server: Permissions',
@@ -65,6 +67,20 @@ describe('the commands', () => {
       'Agent Server: Connect on datalayer.ai',
       'Sign out',
     ]);
+  });
+
+  it('reach the person’s account by name: Profile, and Settings with its shortcut', () => {
+    expect(commandOf('go-home-profile')?.run).toEqual({
+      kind: 'go',
+      place: 'home/profile',
+    });
+    const settings = commandOf('go-home-settings');
+    expect(settings?.run).toEqual({ kind: 'go', place: 'home/settings' });
+    expect(settings?.accelerator).toBe('CmdOrCtrl+,');
+    expect(shortcutSaid('CmdOrCtrl+,', true)).toBe('⌘,');
+    expect(titles('settings')[0]).toBe('Settings');
+    expect(titles('profile')[0]).toBe('Profile');
+    expect(titles('preferences')).toContain('Settings');
   });
 
   it('have one id each, and no shortcut given twice', () => {
@@ -110,6 +126,36 @@ describe('the commands', () => {
     expect(commandOf('show-sessions')).toBeUndefined();
   });
 
+  it('keep every session and running-agent command, under Agent Server and no longer Agent Studio', () => {
+    for (const id of [
+      'work-in-folder',
+      'new-datalayer-session',
+      'import-session',
+      'resume-last-session',
+      'go-server-sessions',
+      'go-server-runtimes',
+    ]) {
+      expect(commandOf(id)?.product).toBe('server');
+    }
+    expect(commandOf('go-server-sessions')?.run).toEqual({
+      kind: 'go',
+      place: 'server/sessions',
+    });
+    expect(commandOf('go-server-runtimes')?.run).toEqual({
+      kind: 'go',
+      place: 'server/runtimes',
+    });
+    // The shortcuts stay the ones they were.
+    expect(commandOf('work-in-folder')?.accelerator).toBe('CmdOrCtrl+O');
+    expect(commandOf('new-datalayer-session')?.accelerator).toBe('CmdOrCtrl+N');
+    expect(commandOf('resume-last-session')?.accelerator).toBe(
+      'CmdOrCtrl+Shift+L'
+    );
+    // No way in from the old place.
+    expect(commandOf('go-studio-sessions')).toBeUndefined();
+    expect(commandOf('go-studio-runtimes')).toBeUndefined();
+  });
+
   it('are what the menu bar sends, by id', () => {
     expect(commandAction('open-approvals')).toBe('command:open-approvals');
     expect(commandOfAction('command:open-approvals')?.title).toBe(
@@ -118,7 +164,7 @@ describe('the commands', () => {
     expect(commandOfAction('command:nothing')).toBeUndefined();
   });
 
-  it('are what the File and Agent Studio menus send bare, so the Sessions page is brought forward', () => {
+  it('are what the File and Agent Server menus send bare, so the Sessions page is brought forward', () => {
     for (const action of [
       'work-in-folder',
       'new-datalayer-session',

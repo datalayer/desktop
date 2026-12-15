@@ -32,6 +32,9 @@ import {
   readProductUid,
   readSiteOrigin,
   readSwitch,
+  readAgentPath,
+  readProfileNames,
+  readSettingSwitch,
 } from '../types/ipc.types';
 
 describe('the folders', () => {
@@ -318,5 +321,40 @@ describe('the dialogs, the shell, Apps, the front', () => {
       'settings:x takes on as true or false.'
     );
     expect(() => readSwitch(undefined, 'settings:x')).toThrow();
+  });
+});
+
+describe('the account and the settings', () => {
+  it('reads a switch by its name, and refuses another name or no value', () => {
+    expect(readSettingSwitch({ name: 'attentionSound', on: true })).toEqual({
+      name: 'attentionSound',
+      on: true,
+    });
+    expect(
+      readSettingSwitch({ name: 'approvalNotifications', on: false })
+    ).toEqual({ name: 'approvalNotifications', on: false });
+    expect(() => readSettingSwitch({ name: 'agentPath', on: true })).toThrow(
+      'settings:set-switch takes name as one of approvalNotifications, attentionSound.'
+    );
+    expect(() => readSettingSwitch({ name: 'attentionSound' })).toThrow(
+      /takes on as true or false/
+    );
+  });
+
+  it('reads the path of agent, trimmed, empty to let the app find it', () => {
+    expect(readAgentPath({ path: '  /opt/bin/agent ' })).toBe('/opt/bin/agent');
+    expect(readAgentPath({ path: '' })).toBe('');
+    expect(() => readAgentPath({})).toThrow(
+      'settings:set-agent-path takes path as a string.'
+    );
+  });
+
+  it('reads a first and a last name, and refuses an empty one', () => {
+    expect(
+      readProfileNames({ firstName: 'Ada', lastName: 'Lovelace' })
+    ).toEqual({ firstName: 'Ada', lastName: 'Lovelace' });
+    expect(() => readProfileNames({ firstName: 'Ada' })).toThrow(
+      'account:rename takes lastName as a non-empty string.'
+    );
   });
 });

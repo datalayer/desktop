@@ -30,3 +30,19 @@ if (typeof Document !== 'undefined' && !(document instanceof Document)) {
       Function.prototype[Symbol.hasInstance].call(native, value),
   });
 }
+
+/*
+ * happy-dom has no Popover API. Primer's tooltip opens with `showPopover`
+ * a moment after its button is hovered, from a timer: without the method
+ * the timer throws outside any test, and the whole run is failed for it.
+ * The browser has the two methods; the test window gets them, doing
+ * nothing — no test here reads a tooltip's open state.
+ */
+if (typeof HTMLElement !== 'undefined') {
+  const element = HTMLElement.prototype as unknown as {
+    showPopover?: () => void;
+    hidePopover?: () => void;
+  };
+  element.showPopover ??= () => undefined;
+  element.hidePopover ??= () => undefined;
+}

@@ -34,6 +34,10 @@ export interface AppHeaderProps {
   mac: boolean;
   isAuthenticated: boolean;
   user: User | null;
+  /** The avatar's *Profile*. */
+  onProfile: () => void;
+  /** The avatar's *Settings*. */
+  onSettings: () => void;
   onLogout: () => void;
 }
 
@@ -41,7 +45,7 @@ export interface AppHeaderProps {
  * The app's header, the same on every page: the logo, the switch between
  * Home, Agent Ready, Agent Studio and Agent Server, then, at the right,
  * the button of the command palette (its shortcut written on it), the
- * appearance menu and the person's menu.
+ * appearance menu and the person's menu (*Profile*, *Settings*, *Sign out*).
  */
 const AppHeader: React.FC<AppHeaderProps> = ({
   product,
@@ -50,6 +54,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   mac,
   isAuthenticated,
   user,
+  onProfile,
+  onSettings,
   onLogout,
 }) => {
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
@@ -121,6 +127,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           user={user}
           isOpen={isUserMenuOpen}
           onOpenChange={setIsUserMenuOpen}
+          onProfile={onProfile}
+          onSettings={onSettings}
           onLogout={onLogout}
         />
       )}

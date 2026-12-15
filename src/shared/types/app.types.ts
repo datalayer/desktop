@@ -21,6 +21,10 @@ export interface UserMenuProps {
   user: User;
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
+  /** *Profile*: the app goes to who is signed in. */
+  onProfile: () => void;
+  /** *Settings*: the app goes to what it keeps on this machine. */
+  onSettings: () => void;
   onLogout: () => void;
 }
 

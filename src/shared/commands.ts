@@ -18,11 +18,13 @@
  */
 
 import {
+  ACCOUNT_PLACES,
   type PlaceId,
   PRODUCT_KEYS,
   type ProductKey,
   productOf,
   SECTIONS,
+  SETTINGS_PLACE,
   WEB_LINKS,
 } from './navigation';
 
@@ -79,7 +81,7 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'work-in-folder',
     title: 'Work in a folder…',
-    product: 'studio',
+    product: 'server',
     keywords: 'coding agent local session open directory',
     accelerator: 'CmdOrCtrl+O',
     run: { kind: 'sessions', action: 'work-in-folder' },
@@ -87,7 +89,7 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'new-datalayer-session',
     title: 'New session on Datalayer…',
-    product: 'studio',
+    product: 'server',
     keywords: 'talk chat always-on agent start',
     accelerator: 'CmdOrCtrl+N',
     run: { kind: 'sessions', action: 'new-datalayer-session' },
@@ -95,14 +97,14 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'import-session',
     title: 'Import a session…',
-    product: 'studio',
+    product: 'server',
     keywords: 'file jsonl open',
     run: { kind: 'sessions', action: 'import-session' },
   },
   {
     id: 'resume-last-session',
     title: 'Resume the last session',
-    product: 'studio',
+    product: 'server',
     keywords: 'continue chat back',
     accelerator: 'CmdOrCtrl+Shift+L',
     run: { kind: 'sessions', action: 'resume-last-session' },
@@ -125,6 +127,9 @@ const ACTIONS: readonly Command[] = [
 
 const goId = (place: PlaceId): string => `go-${place.replace('/', '-')}`;
 
+/** The shortcut of Settings, the one every desktop app gives it. */
+export const SETTINGS_ACCELERATOR = 'CmdOrCtrl+,';
+
 /**
  * Every command: each product opened, each section gone to, the product
  * actions, what stays on the web, and signing out.
@@ -144,6 +149,23 @@ export function allCommands(): Command[] {
       run: { kind: 'product', product: key },
     });
     commands.push(...ACTIONS.filter(action => action.product === key));
+    if (key === 'home') {
+      // The person's account, by its own name: *Profile*, *Settings*.
+      for (const section of SECTIONS.home) {
+        if (ACCOUNT_PLACES.includes(section.place)) {
+          commands.push({
+            id: goId(section.place),
+            title: section.label,
+            product: key,
+            keywords: `${section.purpose} account preferences`,
+            ...(section.place === SETTINGS_PLACE
+              ? { accelerator: SETTINGS_ACCELERATOR }
+              : {}),
+            run: { kind: 'go', place: section.place },
+          });
+        }
+      }
+    }
     if (key !== 'home') {
       for (const section of SECTIONS[key]) {
         commands.push({

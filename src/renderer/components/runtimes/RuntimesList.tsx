@@ -52,7 +52,7 @@ const RuntimesList: React.FC<RuntimesListProps> = ({
             color: 'fg.muted',
           }}
         >
-          No Active Agents
+          No running agent
         </Text>
         <Text sx={{ fontSize: 1, color: 'fg.subtle' }}>
           Create an agent here or directly within a document.

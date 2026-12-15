@@ -9,10 +9,11 @@
  * the local runtime*; *View → Home*, *Command palette…* and the developer
  * tools; then one menu per product, as the header's switch has them —
  * *Agent Ready* (open it, *Audit a website…*, its sections), *Agent
- * Studio* (open it, its sections, *Resume the last session*, *Export the
- * session…*, *Show the session's agent*, *New agent on datalayer.ai*) and
+ * Studio* (open it, its sections, *New agent on datalayer.ai*) and
  * *Agent Server* (open it, *Open approvals*, *Add a website…*, its
- * sections) — each ending with what it keeps *On datalayer.ai*; *Help →
+ * sections — the running agents and Sessions among them — *Resume the
+ * last session*, *Export the session…*, *Show the session's agent*) —
+ * each ending with what it keeps *On datalayer.ai*; *Help →
  * Datalayer docs*, *Report a problem*; *Sign out*.
  *
  * One shortcut per product (⌘1 Home, ⌘2 Agent Ready, ⌘3 Agent Studio, ⌘4
@@ -211,11 +212,25 @@ function agentReadyMenu(): MenuEntry {
   };
 }
 
-function agentStudioMenu(state: MenuState): MenuEntry {
+function agentStudioMenu(): MenuEntry {
   const entries: MenuEntry[] = [
     commandEntry('open-studio'),
     { type: 'separator' },
     ...sectionEntries('studio'),
+    { type: 'separator' },
+    commandEntry('new-agent'),
+  ];
+  return { label: productOf('studio').label, submenu: entries };
+}
+
+function agentServerMenu(state: MenuState): MenuEntry {
+  const entries: MenuEntry[] = [
+    commandEntry('open-server'),
+    { type: 'separator' },
+    commandEntry('open-approvals'),
+    commandEntry('add-website'),
+    { type: 'separator' },
+    ...sectionEntries('server', ['server/approvals']),
     { type: 'separator' },
     {
       label: 'Resume the last session',
@@ -236,28 +251,15 @@ function agentStudioMenu(state: MenuState): MenuEntry {
       });
     }
   }
-  entries.push({ type: 'separator' }, commandEntry('new-agent'));
-  return { label: productOf('studio').label, submenu: entries };
-}
-
-function agentServerMenu(): MenuEntry {
-  return {
-    label: productOf('server').label,
-    submenu: [
-      commandEntry('open-server'),
-      { type: 'separator' },
-      commandEntry('open-approvals'),
-      commandEntry('add-website'),
-      { type: 'separator' },
-      ...sectionEntries('server', ['server/approvals']),
-      ...webEntry('server'),
-    ],
-  };
+  entries.push(...webEntry('server'));
+  return { label: productOf('server').label, submenu: entries };
 }
 
 function viewMenu(state: MenuState): MenuEntry {
   const entries: MenuEntry[] = [
     commandEntry('open-home', 'Home'),
+    commandEntry('go-home-profile', 'Profile'),
+    commandEntry('go-home-settings', 'Settings…'),
     {
       label: 'Command palette…',
       action: 'command-palette',
@@ -347,8 +349,8 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           editMenu(state),
           viewMenu(state),
           agentReadyMenu(),
-          agentStudioMenu(state),
-          agentServerMenu(),
+          agentStudioMenu(),
+          agentServerMenu(state),
           windowMenu(),
           helpMenu(state),
         ]
@@ -357,8 +359,8 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           editMenu(state),
           viewMenu(state),
           agentReadyMenu(),
-          agentStudioMenu(state),
-          agentServerMenu(),
+          agentStudioMenu(),
+          agentServerMenu(state),
           helpMenu(state),
         ];
   return state.signedIn ? template : signedOutTemplate(template, state);

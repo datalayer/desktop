@@ -15,10 +15,7 @@
  */
 
 import { useEffect } from 'react';
-import { isPlace, type PlaceId } from '../../shared/navigation';
-
-/** Where a session is shown. */
-export const SESSIONS_PLACE: PlaceId = 'studio/sessions';
+import { isPlace, type PlaceId, SESSIONS_PLACE } from '../../shared/navigation';
 
 /**
  * Goes where the main process says.

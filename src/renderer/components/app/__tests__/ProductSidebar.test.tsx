@@ -50,6 +50,8 @@ describe('ProductSidebar', () => {
     ).toBeInTheDocument();
     expect(places()).toEqual([
       'server/traffic',
+      'server/runtimes',
+      'server/sessions',
       'server/websites',
       'server/actions',
       'server/permissions',
@@ -124,8 +126,6 @@ describe('ProductSidebar', () => {
     );
     expect(places()).toEqual([
       'studio/agents',
-      'studio/sessions',
-      'studio/runtimes',
       'studio/spaces',
       'studio/environments',
       'studio/notebook-nb1',
@@ -153,8 +153,11 @@ describe('ProductSidebar', () => {
         waiting={2}
       />
     );
-    expect(places()).toHaveLength(13);
+    expect(places()).toHaveLength(15);
     expect(places()[0]).toBe('home/overview');
+    // The person's account closes the list, under its own heading.
+    expect(places().slice(-2)).toEqual(['home/profile', 'home/settings']);
+    expect(screen.getByText('Your account')).toBeInTheDocument();
     expect(screen.getByLabelText('2 waiting for you')).toBeInTheDocument();
     await user.click(screen.getByRole('link', { name: 'Past audits' }));
     expect(onPlace).toHaveBeenCalledWith('ready/past');

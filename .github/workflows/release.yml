@@ -123,10 +123,7 @@ jobs:
             dist-electron/*.dmg
             dist-electron/*.zip
             dist-electron/*.exe
-            dist-electron/*.msi
             dist-electron/*.AppImage
-            dist-electron/*.deb
-            dist-electron/*.rpm
           if-no-files-found: error
           retention-days: 30
 
@@ -170,7 +167,7 @@ jobs:
           Choose the appropriate installer for your platform:
           - **macOS**: `.dmg` (Intel & Apple Silicon Universal)
           - **Windows**: `.exe` installer
-          - **Linux**: `.AppImage` (portable), `.deb` (Debian/Ubuntu), `.rpm` (Fedora/RHEL)
+          - **Linux**: `.AppImage`
 
           ## Installation
 
@@ -185,20 +182,9 @@ jobs:
           3. Follow the installation wizard
 
           ### Linux
-          **AppImage (Recommended)**
           1. Download the `.AppImage` file
-          2. Make it executable: `chmod +x Datalayer-Desktop-*.AppImage`
-          3. Run it: `./Datalayer-Desktop-*.AppImage`
-
-          **Debian/Ubuntu**
-          ```bash
-          sudo dpkg -i datalayer-desktop_*_amd64.deb
-          ```
-
-          **Fedora/RHEL**
-          ```bash
-          sudo rpm -i datalayer-desktop-*.x86_64.rpm
-          ```
+          2. Make it executable: `chmod +x Datalayer.Desktop-*.AppImage`
+          3. Run it: `./Datalayer.Desktop-*.AppImage`
           EOF
           } > CHANGELOG.txt
           cat CHANGELOG.txt
@@ -221,10 +207,7 @@ jobs:
             artifacts/**/*.dmg
             artifacts/**/*.zip
             artifacts/**/*.exe
-            artifacts/**/*.msi
             artifacts/**/*.AppImage
-            artifacts/**/*.deb
-            artifacts/**/*.rpm
           draft: false
           prerelease: ${{ contains(steps.extract_version.outputs.version, '-') }}
           generate_release_notes: true

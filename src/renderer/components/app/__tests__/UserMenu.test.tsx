@@ -4,479 +4,178 @@
  */
 
 /**
- * Tests for UserMenu component.
- * Tests user display, menu toggle, logout, and keyboard navigation.
+ * The person's menu under the avatar: closed it draws the avatar alone;
+ * opened by a click, the keyboard or the pointer coming over it, it says
+ * who is signed in (the name, the handle, the email) and offers Profile,
+ * Settings and, after a divider, Sign out; each entry does its one thing
+ * and closes the menu; Escape closes it and gives the focus back.
  *
  * @module renderer/components/app/UserMenu.test
  */
 
-import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import React, { useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { ThemeProvider } from '@primer/react';
 import UserMenu from '../UserMenu';
 import type { User } from '../../../../shared/types';
 
+const USER: User = {
+  id: 'user-123',
+  uid: 'uid-123',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  displayName: 'Ada Lovelace',
+  email: 'ada@example.com',
+  avatarUrl: '',
+  handle: 'ada',
+};
+
+const actions = {
+  onProfile: vi.fn(),
+  onSettings: vi.fn(),
+  onLogout: vi.fn(),
+};
+
+/** The menu with its open state kept, as the header keeps it. */
+const Host: React.FC<{ user?: User; open?: boolean }> = ({
+  user = USER,
+  open = false,
+}) => {
+  const [isOpen, setIsOpen] = useState(open);
+  // Primer's overlay reads the theme.
+  return (
+    <ThemeProvider>
+      <UserMenu
+        user={user}
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        {...actions}
+      />
+    </ThemeProvider>
+  );
+};
+
+const avatar = () => screen.getByRole('button', { name: /user menu for/i });
+const entries = () =>
+  screen.getAllByRole('menuitem').map(item => item.textContent);
+
+beforeEach(() => {
+  Object.values(actions).forEach(mock => mock.mockReset());
+});
+
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 describe('UserMenu', () => {
-  const mockUser = {
-    id: 'user-123',
-    uid: 'uid-123',
-    firstName: 'John',
-    lastName: 'Doe',
-    displayName: 'John Doe',
-    email: 'john.doe@example.com',
-    avatarUrl: 'https://example.com/avatar.jpg',
-    handle: 'johndoe',
-  };
-
-  const mockOnOpenChange = vi.fn();
-  const mockOnLogout = vi.fn();
-
-  const defaultProps = {
-    user: mockUser,
-    isOpen: false,
-    onOpenChange: mockOnOpenChange,
-    onLogout: mockOnLogout,
-  };
-
-  beforeEach(() => {
-    vi.clearAllMocks();
+  it('draws the avatar alone when closed, named after the person', () => {
+    render(<Host />);
+    expect(avatar()).toHaveAccessibleName('User menu for Ada Lovelace');
+    expect(avatar()).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  describe('rendering', () => {
-    it('should render user avatar button', () => {
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /user menu for/i });
-      expect(button).toBeInTheDocument();
-    });
-
-    it('should use displayName in aria-label', () => {
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /john doe/i });
-      expect(button).toBeInTheDocument();
-    });
-
-    it('should use handle when displayName not available', () => {
-      const userWithoutDisplayName = {
-        ...mockUser,
-        displayName: '',
-      };
-
-      render(<UserMenu {...defaultProps} user={userWithoutDisplayName} />);
-
-      const button = screen.getByRole('button', { name: /johndoe/i });
-      expect(button).toBeInTheDocument();
-    });
-
-    it('should render avatar button', () => {
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-      expect(button).toBeInTheDocument();
-      // Avatar component is rendered but may not have img role in test env
-    });
-
-    it('should not show dropdown when closed', () => {
-      render(<UserMenu {...defaultProps} />);
-
-      expect(screen.queryByRole('menu')).not.toBeInTheDocument();
-    });
-
-    it('should show dropdown when open', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      expect(screen.getByRole('menu')).toBeInTheDocument();
-    });
+  it('is named after the handle when the person has no name', () => {
+    render(<Host user={{ ...USER, displayName: '' }} />);
+    expect(avatar()).toHaveAccessibleName('User menu for ada');
   });
 
-  describe('dropdown content', () => {
-    it('should display user displayName in dropdown', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      expect(screen.getByText('John Doe')).toBeInTheDocument();
-    });
-
-    it('should display user email in dropdown', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      expect(screen.getByText('john.doe@example.com')).toBeInTheDocument();
-    });
-
-    it('should not display email when not provided', () => {
-      const userWithoutEmail = {
-        ...mockUser,
-        email: '',
-      };
-
-      render(
-        <UserMenu {...defaultProps} user={userWithoutEmail} isOpen={true} />
-      );
-
-      expect(
-        screen.queryByText('john.doe@example.com')
-      ).not.toBeInTheDocument();
-    });
-
-    it('should display user info in dropdown', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      // Check user display name and email are shown
-      expect(screen.getByText('John Doe')).toBeInTheDocument();
-      expect(screen.getByText('john.doe@example.com')).toBeInTheDocument();
-    });
-
-    it('should display "Sign out" button', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      expect(screen.getByText('Sign out')).toBeInTheDocument();
-    });
-
-    it('should display sign out button', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const signOutButton = screen.getByText('Sign out').closest('button');
-      expect(signOutButton).toBeInTheDocument();
-    });
+  it('opens on a click with who is signed in, then Profile, Settings and Sign out', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(avatar());
+    expect(avatar()).toHaveAttribute('aria-expanded', 'true');
+    const identity = within(screen.getByTestId('user-menu-identity'));
+    expect(identity.getByText('Ada Lovelace')).toBeInTheDocument();
+    expect(identity.getByText('@ada')).toBeInTheDocument();
+    expect(identity.getByText('ada@example.com')).toBeInTheDocument();
+    expect(entries()).toEqual(['Profile', 'Settings', 'Sign out']);
+    // The divider sits before Sign out.
+    const menu = screen.getByRole('menu');
+    const order = Array.from(menu.children).map(one =>
+      one.getAttribute('role') === 'menuitem' ? one.textContent : 'divider'
+    );
+    expect(order).toEqual(['Profile', 'Settings', 'divider', 'Sign out']);
   });
 
-  describe('menu toggle', () => {
-    it('should open menu when avatar button clicked', async () => {
-      const user = userEvent.setup();
-
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-      await user.click(button);
-
-      expect(mockOnOpenChange).toHaveBeenCalledWith(true);
-    });
-
-    it('keeps the menu open when the avatar is clicked while open (it closes on leave or Escape)', async () => {
-      const user = userEvent.setup();
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-      await user.click(screen.getByRole('button', { name: /user menu/i }));
-      expect(mockOnOpenChange.mock.calls.every(([open]) => open === true)).toBe(
-        true
-      );
-    });
-
-    it('should have aria-expanded attribute', () => {
-      const { rerender } = render(
-        <UserMenu {...defaultProps} isOpen={false} />
-      );
-
-      let button = screen.getByRole('button', { name: /user menu/i });
-      expect(button).toHaveAttribute('aria-expanded', 'false');
-
-      rerender(<UserMenu {...defaultProps} isOpen={true} />);
-
-      button = screen.getByRole('button', { name: /user menu/i });
-      expect(button).toHaveAttribute('aria-expanded', 'true');
-    });
+  it('leaves the email out when the person has none', () => {
+    render(<Host user={{ ...USER, email: '' }} open />);
+    expect(screen.queryByText('ada@example.com')).toBeNull();
+    expect(screen.getByText('@ada')).toBeInTheDocument();
   });
 
-  describe('logout functionality', () => {
-    it('should call onLogout when sign out clicked', async () => {
-      const user = userEvent.setup();
-
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const signOutButton = screen.getByText('Sign out');
-      await user.click(signOutButton);
-
-      expect(mockOnLogout).toHaveBeenCalledTimes(1);
-    });
-
-    it('should close menu after logout', async () => {
-      const user = userEvent.setup();
-
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const signOutButton = screen.getByText('Sign out');
-      await user.click(signOutButton);
-
-      expect(mockOnOpenChange).toHaveBeenCalledWith(false);
-    });
-
-    it('should call onLogout before onOpenChange', async () => {
-      const callOrder: string[] = [];
-
-      const testOnLogout = vi.fn(() => callOrder.push('logout'));
-      const testOnOpenChange = vi.fn(() => callOrder.push('openChange'));
-
-      const user = userEvent.setup();
-
-      render(
-        <UserMenu
-          {...defaultProps}
-          isOpen={true}
-          onLogout={testOnLogout}
-          onOpenChange={testOnOpenChange}
-        />
-      );
-
-      const signOutButton = screen.getByText('Sign out');
-      await user.click(signOutButton);
-
-      expect(callOrder).toEqual(['logout', 'openChange']);
-    });
+  it('goes to Profile and closes', async () => {
+    const user = userEvent.setup();
+    render(<Host open />);
+    await user.click(screen.getByRole('menuitem', { name: 'Profile' }));
+    expect(actions.onProfile).toHaveBeenCalledTimes(1);
+    expect(actions.onSettings).not.toHaveBeenCalled();
+    expect(actions.onLogout).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  describe('keyboard navigation', () => {
-    it('should close menu on Escape key', async () => {
-      const user = userEvent.setup();
-
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      await user.keyboard('{Escape}');
-
-      expect(mockOnOpenChange).toHaveBeenCalledWith(false);
-    });
-
-    it('should not handle Escape when menu is closed', async () => {
-      const user = userEvent.setup();
-
-      render(<UserMenu {...defaultProps} isOpen={false} />);
-
-      await user.keyboard('{Escape}');
-
-      expect(mockOnOpenChange).not.toHaveBeenCalled();
-    });
-
-    it('should add event listener when menu opens', () => {
-      const addEventListenerSpy = vi.spyOn(document, 'addEventListener');
-
-      const { rerender } = render(
-        <UserMenu {...defaultProps} isOpen={false} />
-      );
-
-      expect(addEventListenerSpy).not.toHaveBeenCalledWith(
-        'keydown',
-        expect.any(Function),
-        true
-      );
-
-      rerender(<UserMenu {...defaultProps} isOpen={true} />);
-
-      expect(addEventListenerSpy).toHaveBeenCalledWith(
-        'keydown',
-        expect.any(Function),
-        true
-      );
-
-      addEventListenerSpy.mockRestore();
-    });
-
-    it('should remove event listener when menu closes', () => {
-      const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
-
-      const { rerender } = render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      rerender(<UserMenu {...defaultProps} isOpen={false} />);
-
-      expect(removeEventListenerSpy).toHaveBeenCalledWith(
-        'keydown',
-        expect.any(Function),
-        true
-      );
-
-      removeEventListenerSpy.mockRestore();
-    });
-
-    it('should remove event listener on unmount', () => {
-      const removeEventListenerSpy = vi.spyOn(document, 'removeEventListener');
-
-      const { unmount } = render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      unmount();
-
-      expect(removeEventListenerSpy).toHaveBeenCalledWith(
-        'keydown',
-        expect.any(Function),
-        true
-      );
-
-      removeEventListenerSpy.mockRestore();
-    });
-
-    it('should prevent default and stop propagation on Escape', async () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const event = new KeyboardEvent('keydown', {
-        key: 'Escape',
-        bubbles: true,
-        cancelable: true,
-      });
-
-      const preventDefaultSpy = vi.spyOn(event, 'preventDefault');
-      const stopPropagationSpy = vi.spyOn(event, 'stopPropagation');
-
-      document.dispatchEvent(event);
-
-      await waitFor(() => {
-        expect(preventDefaultSpy).toHaveBeenCalled();
-        expect(stopPropagationSpy).toHaveBeenCalled();
-      });
-    });
+  it('goes to Settings and closes', async () => {
+    const user = userEvent.setup();
+    render(<Host open />);
+    await user.click(screen.getByRole('menuitem', { name: 'Settings' }));
+    expect(actions.onSettings).toHaveBeenCalledTimes(1);
+    expect(actions.onProfile).not.toHaveBeenCalled();
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  describe('accessibility', () => {
-    it('should have role="menu" on dropdown', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const menu = screen.getByRole('menu');
-      expect(menu).toBeInTheDocument();
-    });
-
-    it('should have aria-labelledby on menu', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const menu = screen.getByRole('menu');
-      expect(menu).toHaveAttribute('aria-labelledby', 'user-menu-description');
-    });
-
-    it('should have proper aria attributes on button', () => {
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-      expect(button).toHaveAttribute('aria-label');
-      expect(button).toHaveAttribute('aria-expanded');
-    });
-
-    it('should have proper button labels', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      // Main button
-      expect(
-        screen.getByRole('button', { name: /user menu/i })
-      ).toBeInTheDocument();
-
-      // Sign out button
-      const signOutButton = screen.getByText('Sign out').closest('button');
-      expect(signOutButton).toBeInTheDocument();
-    });
+  it('signs out and closes', async () => {
+    const user = userEvent.setup();
+    render(<Host open />);
+    await user.click(screen.getByRole('menuitem', { name: 'Sign out' }));
+    expect(actions.onLogout).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  describe('styling and positioning', () => {
-    it('should position dropdown correctly', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const menu = screen.getByRole('menu');
-
-      // Check for fixed positioning (actual computed styles may vary in test env)
-      expect(menu).toBeInTheDocument();
-    });
-
-    it('should have proper z-index for dropdown', () => {
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const menu = screen.getByRole('menu');
-      expect(menu).toBeInTheDocument();
-      // z-index is set via sx prop
-    });
-
-    it('should render user menu button', () => {
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-      expect(button).toBeInTheDocument();
-      expect(button).toHaveAttribute('aria-label');
-    });
+  it('is reached with the keyboard: Tab comes to the avatar, Enter opens the menu, an entry is chosen with Enter', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.tab();
+    expect(avatar()).toHaveFocus();
+    expect(avatar()).toHaveAttribute('aria-haspopup', 'true');
+    await user.keyboard('{Enter}');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    // Each entry takes the focus and answers Enter.
+    const settings = screen.getByRole('menuitem', { name: 'Settings' });
+    settings.focus();
+    expect(settings).toHaveFocus();
+    await user.keyboard('{Enter}');
+    expect(actions.onSettings).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 
-  describe('edge cases', () => {
-    it('should handle undefined email gracefully', () => {
-      const userWithUndefinedEmail = {
-        ...mockUser,
-        email: undefined,
-      };
+  it('closes on Escape, choosing nothing', async () => {
+    const user = userEvent.setup();
+    render(<Host />);
+    await user.click(avatar());
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).toBeNull();
+    expect(actions.onProfile).not.toHaveBeenCalled();
+    expect(actions.onLogout).not.toHaveBeenCalled();
+  });
 
-      render(
-        <UserMenu
-          {...defaultProps}
-          user={userWithUndefinedEmail as unknown as User}
-          isOpen={true}
-        />
-      );
-
-      expect(screen.getByText('John Doe')).toBeInTheDocument();
+  it('opens when the pointer comes over the avatar, and closes a moment after it left', () => {
+    vi.useFakeTimers();
+    render(<Host />);
+    fireEvent.mouseEnter(avatar());
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    // Crossing to the menu keeps it open.
+    fireEvent.mouseLeave(avatar());
+    fireEvent.mouseEnter(screen.getByTestId('user-menu'));
+    act(() => {
+      vi.advanceTimersByTime(500);
     });
-
-    it('should handle missing avatarUrl', () => {
-      const userWithoutAvatar = {
-        ...mockUser,
-        avatarUrl: '',
-      };
-
-      render(<UserMenu {...defaultProps} user={userWithoutAvatar} />);
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-      expect(button).toBeInTheDocument();
-    });
-
-    it("draws the handle's initial when there is no avatar", () => {
-      render(
-        <UserMenu {...defaultProps} user={{ ...mockUser, avatarUrl: '' }} />
-      );
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-      expect(button.querySelector('img')).toBeNull();
-      expect(button).toHaveTextContent('J');
-    });
-
-    it("draws the handle's initial when the picture fails to load", () => {
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-      const img = button.querySelector('img');
-      expect(img).not.toBeNull();
-      fireEvent.error(img as HTMLImageElement);
-      expect(button.querySelector('img')).toBeNull();
-      expect(button).toHaveTextContent('J');
-    });
-
-    it('should handle multiple rapid menu toggles', async () => {
-      const user = userEvent.setup();
-
-      render(<UserMenu {...defaultProps} />);
-
-      const button = screen.getByRole('button', { name: /user menu/i });
-
-      await user.click(button);
-      await user.click(button);
-      await user.click(button);
-
-      // The hover and each click open it; none of them closes it.
-      expect(mockOnOpenChange).toHaveBeenCalled();
-      expect(mockOnOpenChange.mock.calls.every(([open]) => open === true)).toBe(
-        true
-      );
-    });
-
-    it('opens on hover and closes a moment after the pointer leaves', async () => {
-      vi.useFakeTimers();
-      render(<UserMenu {...defaultProps} />);
-      const button = screen.getByRole('button', { name: /user menu/i });
-      fireEvent.mouseEnter(button.parentElement as HTMLElement);
-      expect(mockOnOpenChange).toHaveBeenLastCalledWith(true);
-      fireEvent.mouseLeave(button.parentElement as HTMLElement);
-      expect(mockOnOpenChange).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    fireEvent.mouseLeave(screen.getByTestId('user-menu'));
+    act(() => {
       vi.advanceTimersByTime(250);
-      expect(mockOnOpenChange).toHaveBeenLastCalledWith(false);
-      vi.useRealTimers();
     });
-
-    it('should handle logout during menu close animation', async () => {
-      const user = userEvent.setup();
-
-      render(<UserMenu {...defaultProps} isOpen={true} />);
-
-      const signOutButton = screen.getByText('Sign out');
-      await user.click(signOutButton);
-
-      expect(mockOnLogout).toHaveBeenCalled();
-      expect(mockOnOpenChange).toHaveBeenCalledWith(false);
-    });
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

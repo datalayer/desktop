@@ -19,14 +19,17 @@ import {
   HOME_PLACE,
   isPlace,
   notebookPlace,
+  type PlaceMemory,
   placeOfProduct,
   PRODUCT_KEYS,
   productOfPlace,
   PRODUCTS,
   rememberPlace,
+  RUNTIMES_PLACE,
   sectionAt,
   sectionOfPlace,
   SECTIONS,
+  SESSIONS_PLACE,
   WEB_LINKS,
   webUrlOf,
 } from '../navigation';
@@ -50,17 +53,13 @@ describe('the products', () => {
   it('list their sections in the sidebar’s order', () => {
     const labels = (key: (typeof PRODUCT_KEYS)[number]) =>
       SECTIONS[key].map(section => section.label);
-    expect(labels('home')).toEqual(['Overview']);
+    expect(labels('home')).toEqual(['Overview', 'Profile', 'Settings']);
     expect(labels('ready')).toEqual(['Audit', 'Past audits']);
-    expect(labels('studio')).toEqual([
-      'Your agents',
-      'Sessions',
-      'Active agents',
-      'Spaces',
-      'Environments',
-    ]);
+    expect(labels('studio')).toEqual(['Your agents', 'Spaces', 'Environments']);
     expect(labels('server')).toEqual([
       'Traffic',
+      'Running agents',
+      'Sessions',
       'Websites',
       'Actions',
       'Permissions',
@@ -138,11 +137,46 @@ describe('the switch', () => {
 
   it('takes the person back to the section they left a product on', () => {
     let memory = rememberPlace({}, 'server/approvals');
-    memory = rememberPlace(memory, 'studio/sessions');
+    memory = rememberPlace(memory, 'studio/spaces');
     memory = rememberPlace(memory, 'ready/past');
     expect(placeOfProduct(memory, 'server')).toBe('server/approvals');
-    expect(placeOfProduct(memory, 'studio')).toBe('studio/sessions');
+    expect(placeOfProduct(memory, 'studio')).toBe('studio/spaces');
     expect(placeOfProduct(memory, 'ready')).toBe('ready/past');
+  });
+
+  it('holds Sessions and the running agents under Agent Server, and nowhere under Agent Studio', () => {
+    expect(SESSIONS_PLACE).toBe('server/sessions');
+    expect(RUNTIMES_PLACE).toBe('server/runtimes');
+    expect(isPlace('server/sessions')).toBe(true);
+    expect(isPlace('server/runtimes')).toBe(true);
+    expect(isPlace('studio/sessions')).toBe(false);
+    expect(isPlace('studio/runtimes')).toBe(false);
+    let memory = rememberPlace({}, SESSIONS_PLACE);
+    expect(placeOfProduct(memory, 'server')).toBe('server/sessions');
+    memory = rememberPlace(memory, RUNTIMES_PLACE);
+    expect(placeOfProduct(memory, 'server')).toBe('server/runtimes');
+  });
+
+  it('opens a product on its first section when the place remembered is one the app no longer has', () => {
+    // What a memory written before the sections moved would name.
+    const memory = {
+      studio: 'studio/sessions',
+      server: 'studio/runtimes',
+      ready: 'ready/nowhere',
+    } as PlaceMemory;
+    expect(placeOfProduct(memory, 'studio')).toBe('studio/agents');
+    expect(placeOfProduct(memory, 'server')).toBe('server/traffic');
+    expect(placeOfProduct(memory, 'ready')).toBe('ready/audit');
+  });
+
+  it('keeps Home on its overview after Profile or Settings: they are reached from the avatar', () => {
+    let memory = rememberPlace({}, 'home/profile');
+    memory = rememberPlace(memory, 'home/settings');
+    expect(memory).toEqual({});
+    expect(placeOfProduct(memory, 'home')).toBe('home/overview');
+    expect(isPlace('home/profile')).toBe(true);
+    expect(isPlace('home/settings')).toBe(true);
+    expect(sectionAt('home/settings')?.label).toBe('Settings');
   });
 
   it('forgets a notebook closed since', () => {

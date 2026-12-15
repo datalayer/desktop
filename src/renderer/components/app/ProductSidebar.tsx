@@ -24,6 +24,7 @@ import {
   XIcon,
 } from '@primer/octicons-react';
 import {
+  ACCOUNT_PLACES,
   APPROVALS_PLACE,
   documentPlace,
   notebookPlace,
@@ -194,7 +195,9 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
       </Box>
       <Box sx={{ flex: 1, minHeight: 0, overflowY: 'auto', px: 2, pb: 2 }}>
         <NavList aria-label={`${facts.label} sections`}>
-          {SECTIONS[product].map(item)}
+          {SECTIONS[product]
+            .filter(section => !ACCOUNT_PLACES.includes(section.place))
+            .map(item)}
           {product === 'home'
             ? PRODUCT_KEYS.filter(key => key !== 'home').map(key => (
                 <NavList.Group key={key} title={productOf(key).label}>
@@ -202,6 +205,13 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
                 </NavList.Group>
               ))
             : null}
+          {product === 'home' ? (
+            <NavList.Group title="Your account">
+              {SECTIONS.home
+                .filter(section => ACCOUNT_PLACES.includes(section.place))
+                .map(item)}
+            </NavList.Group>
+          ) : null}
           {product === 'studio' && opened ? (
             <NavList.Group title="Open">
               {openNotebooks.map(one =>

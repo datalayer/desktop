@@ -57,6 +57,7 @@ import { registerAppsIpc } from './services/apps';
 import { registerReadyIpc } from './services/ready';
 import { registerServerIpc } from './services/server';
 import { productAttention } from './services/product-attention';
+import { appAccount, registerAccountIpc } from './services/account';
 import { IPC, readSwitch } from '../shared/types/ipc.types';
 
 // Type definitions
@@ -237,6 +238,16 @@ function registerIPCHandlers(): void {
       productAttention.setNotifications(
         readSwitch(argument, IPC.settingsSetApprovalNotifications)
       )
+  );
+  // Profile and Settings: who is signed in, read at IAM with this
+  // process's token, and what the app keeps on this machine. The tray
+  // shows the approvals' switch: it is told when the page turns it.
+  registerAccountIpc(
+    appAccount((name, on) => {
+      if (name === 'approvalNotifications') {
+        productAttention.setNotifications(on);
+      }
+    })
   );
   // The tray and the notifications of the products, read while signed in.
   productAttention.start();

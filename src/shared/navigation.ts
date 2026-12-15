@@ -58,13 +58,13 @@ export const PRODUCTS: readonly Product[] = [
   {
     key: 'studio',
     label: 'Agent Studio',
-    says: 'Build your agents, talk to them, and follow their sessions.',
+    says: 'Build your agents: their definition, their chat and their deployments.',
     accelerator: 'CmdOrCtrl+3',
   },
   {
     key: 'server',
     label: 'Agent Server',
-    says: 'Your agents in service, behind their Shield: what reaches them and what they may do.',
+    says: 'Your agents in service, behind their Shield: what runs, what is said to them and what they may do.',
     accelerator: 'CmdOrCtrl+4',
   },
 ];
@@ -98,6 +98,17 @@ export const SECTIONS: Record<ProductKey, readonly NavSection[]> = {
       purpose:
         'Your score, the steps to an agent in service, and your traffic.',
     },
+    {
+      place: 'home/profile',
+      label: 'Profile',
+      purpose: 'Who is signed in: your name, your account and your teams.',
+    },
+    {
+      place: 'home/settings',
+      label: 'Settings',
+      purpose:
+        'How the app looks, what it tells you, and what it keeps on this machine.',
+    },
   ],
   ready: [
     {
@@ -119,17 +130,6 @@ export const SECTIONS: Record<ProductKey, readonly NavSection[]> = {
       purpose: 'Each agent’s spec, its chat, its sessions and its deployments.',
     },
     {
-      place: 'studio/sessions',
-      label: 'Sessions',
-      purpose:
-        'Your sessions on Datalayer and on this machine, and their chat.',
-    },
-    {
-      place: 'studio/runtimes',
-      label: 'Active agents',
-      purpose: 'The agents running now: created, watched and terminated.',
-    },
-    {
       place: 'studio/spaces',
       label: 'Spaces',
       purpose:
@@ -146,6 +146,17 @@ export const SECTIONS: Record<ProductKey, readonly NavSection[]> = {
       place: 'server/traffic',
       label: 'Traffic',
       purpose: 'What reached your published agents.',
+    },
+    {
+      place: 'server/runtimes',
+      label: 'Running agents',
+      purpose: 'The agents running now: created, watched and terminated.',
+    },
+    {
+      place: 'server/sessions',
+      label: 'Sessions',
+      purpose:
+        'Your sessions on Datalayer and on this machine, and their chat.',
     },
     {
       place: 'server/websites',
@@ -203,6 +214,24 @@ export const WEB_LINKS: Record<ProductKey, readonly WebLink[]> = {
 
 /** Where the app opens after sign-in. */
 export const HOME_PLACE: PlaceId = 'home/overview';
+
+/** Who is signed in: where the avatar's *Profile* goes. */
+export const PROFILE_PLACE: PlaceId = 'home/profile';
+
+/** What the app keeps on this machine: where the avatar's *Settings* goes. */
+export const SETTINGS_PLACE: PlaceId = 'home/settings';
+
+/** The places of the person's account, listed under Home. */
+export const ACCOUNT_PLACES: readonly PlaceId[] = [
+  PROFILE_PLACE,
+  SETTINGS_PLACE,
+];
+
+/** The Sessions of Agent Server: where a session is shown. */
+export const SESSIONS_PLACE: PlaceId = 'server/sessions';
+
+/** The running agents of Agent Server. */
+export const RUNTIMES_PLACE: PlaceId = 'server/runtimes';
 
 /** The Approvals of Agent Server: where a notification and the tray open. */
 export const APPROVALS_PLACE: PlaceId = 'server/approvals';
@@ -268,6 +297,11 @@ export function rememberPlace(
   memory: PlaceMemory,
   place: PlaceId
 ): PlaceMemory {
+  // Profile and Settings are reached from the avatar, not left open under
+  // Home: the switch's *Home* keeps going to the overview.
+  if (ACCOUNT_PLACES.includes(place)) {
+    return memory;
+  }
   return { ...memory, [productOfPlace(place)]: place };
 }
 
@@ -287,7 +321,15 @@ export function placeOfProduct(
   exists: (place: PlaceId) => boolean = () => true
 ): PlaceId {
   const left = memory[product];
-  return left && exists(left) ? left : firstPlaceOf(product);
+  // A place the app no longer has (a section that moved to another
+  // product, a closed notebook) is not gone to: the product opens on its
+  // first section.
+  return left &&
+    isPlace(left) &&
+    productOfPlace(left) === product &&
+    exists(left)
+    ? left
+    : firstPlaceOf(product);
 }
 
 /** A product's web page, or one of its links', on the landing. */

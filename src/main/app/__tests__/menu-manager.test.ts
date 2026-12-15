@@ -122,6 +122,8 @@ describe('menuTemplate', () => {
     ]);
     expect(labels(menu(template, 'View'))).toEqual([
       'Home',
+      'Profile',
+      'Settings…',
       'Command palette…',
       '—',
       'Reload',
@@ -148,12 +150,8 @@ describe('menuTemplate', () => {
       'Open Agent Studio',
       '—',
       'Your agents',
-      'Sessions',
-      'Active agents',
       'Spaces',
       'Environments',
-      '—',
-      'Resume the last session',
       '—',
       'New agent on datalayer.ai',
     ]);
@@ -164,9 +162,13 @@ describe('menuTemplate', () => {
       'Add a website…',
       '—',
       'Traffic',
+      'Running agents',
+      'Sessions',
       'Websites',
       'Actions',
       'Permissions',
+      '—',
+      'Resume the last session',
       '—',
       'On datalayer.ai',
     ]);
@@ -184,6 +186,8 @@ describe('menuTemplate', () => {
       'work-in-folder',
       'import-session',
       'command:open-home',
+      'command:go-home-profile',
+      'command:go-home-settings',
       'command-palette',
       'command:open-ready',
       'command:audit-website',
@@ -195,19 +199,19 @@ describe('menuTemplate', () => {
       'command:web-ready-monitoring',
       'command:open-studio',
       'command:go-studio-agents',
-      'command:go-studio-sessions',
-      'command:go-studio-runtimes',
       'command:go-studio-spaces',
       'command:go-studio-environments',
-      'resume-last-session',
       'command:new-agent',
       'command:open-server',
       'command:open-approvals',
       'command:add-website',
       'command:go-server-traffic',
+      'command:go-server-runtimes',
+      'command:go-server-sessions',
       'command:go-server-websites',
       'command:go-server-actions',
       'command:go-server-permissions',
+      'resume-last-session',
       'command:web-server-pages',
       'command:web-server-activity',
       'command:web-server-playground',
@@ -242,10 +246,20 @@ describe('menuTemplate', () => {
       'Sign out',
       'Quit',
     ]);
-    expect(labels(menu(template, 'Agent Studio')).slice(8)).toEqual([
+    expect(labels(menu(template, 'Agent Server')).slice(12)).toEqual([
       'Resume the last session',
       'Export the session…',
       'Show the session’s agent',
+      '—',
+      'On datalayer.ai',
+    ]);
+    // Agent Studio builds: nothing of a session is under it.
+    expect(labels(menu(template, 'Agent Studio'))).toEqual([
+      'Open Agent Studio',
+      '—',
+      'Your agents',
+      'Spaces',
+      'Environments',
       '—',
       'New agent on datalayer.ai',
     ]);
@@ -258,7 +272,7 @@ describe('menuTemplate', () => {
 
   it('a session in front while signed out: export, but no agent for it', () => {
     const template = menuTemplate({ ...base, sessionInFront: true });
-    expect(labels(menu(template, 'Agent Studio')).slice(8, 10)).toEqual([
+    expect(labels(menu(template, 'Agent Server')).slice(12, 14)).toEqual([
       'Resume the last session',
       'Export the session…',
     ]);
@@ -390,10 +404,12 @@ describe('menuTemplate', () => {
     expect(shortcut('Agent Studio', 'Open Agent Studio')).toBe('CmdOrCtrl+3');
     expect(shortcut('Agent Server', 'Open Agent Server')).toBe('CmdOrCtrl+4');
     expect(shortcut('View', 'Command palette…')).toBe('CmdOrCtrl+K');
-    expect(shortcut('Agent Studio', 'Resume the last session')).toBe(
+    expect(shortcut('View', 'Settings…')).toBe('CmdOrCtrl+,');
+    expect(shortcut('View', 'Profile')).toBeUndefined();
+    expect(shortcut('Agent Server', 'Resume the last session')).toBe(
       'CmdOrCtrl+Shift+L'
     );
-    expect(shortcut('Agent Studio', 'Export the session…')).toBe(
+    expect(shortcut('Agent Server', 'Export the session…')).toBe(
       'CmdOrCtrl+Shift+E'
     );
     expect(shortcut('Agent Server', 'Traffic')).toBeUndefined();

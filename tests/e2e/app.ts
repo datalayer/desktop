@@ -242,7 +242,7 @@ export function sidebar(window: Page) {
 }
 
 /**
- * Goes to a place of the app (`studio/sessions`, `server/approvals`): its
+ * Goes to a place of the app (`server/sessions`, `server/approvals`): its
  * product picked in the header's switch, then its section in the sidebar.
  *
  * @param window - The app's window.
