@@ -54,7 +54,7 @@ describe('useBroughtForward', () => {
     const go = vi.fn();
     renderHook(() => useBroughtForward(go));
     focus?.('01SESSION');
-    expect(go).toHaveBeenCalledWith('studio/sessions');
+    expect(go).toHaveBeenCalledWith('server/sessions');
   });
 
   it('stops listening once the app is gone', () => {

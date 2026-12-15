@@ -75,21 +75,21 @@ test('the menu, signed out: no session on Datalayer, no sign-out, no stop', asyn
   expect(menu['Agent Studio']).toEqual([
     'Open Agent Studio',
     'Your agents',
-    'Sessions',
-    'Active agents',
     'Spaces',
     'Environments',
-    'Resume the last session',
     'New agent on datalayer.ai',
   ]);
-  expect(menu['Agent Server'].slice(0, 7)).toEqual([
+  expect(menu['Agent Server'].slice(0, 10)).toEqual([
     'Open Agent Server',
     'Open approvals',
     'Add a website…',
     'Traffic',
+    'Running agents',
+    'Sessions',
     'Websites',
     'Actions',
     'Permissions',
+    'Resume the last session',
   ]);
   expect(menu.Help).toEqual([
     'Datalayer docs',

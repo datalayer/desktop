@@ -457,7 +457,7 @@ const Runtimes: React.FC<RuntimesPageProps> = ({ isAuthenticated = false }) => {
       {/* Scrollable content area */}
       <Box sx={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', pr: 1 }}>
         {!userAuthenticated && (
-          <ErrorMessage warning="Please log in to view active agents" />
+          <ErrorMessage warning="Sign in to see your running agents" />
         )}
 
         {error && !loading && <ErrorMessage error={error} />}

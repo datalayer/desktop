@@ -38,30 +38,55 @@ const read = (file: SettingsFile): Record<string, unknown> => {
 };
 
 /**
- * A switch of the settings: on unless the file says `false`.
+ * A switch of the settings: what the file says, else what it is when the
+ * file says nothing — on for one the person turns off
+ * (`approvalNotifications`), off for one the person turns on
+ * (`attentionSound`).
  *
  * @param file - Where the settings are.
  * @param name - The setting.
+ * @param absent - What it is when the file does not say.
  *
  * @returns Whether it is on.
  */
-export function settingOn(file: SettingsFile, name: string): boolean {
-  return read(file)[name] !== false;
+export function settingOn(
+  file: SettingsFile,
+  name: string,
+  absent = true
+): boolean {
+  const value = read(file)[name];
+  return typeof value === 'boolean' ? value : absent;
 }
 
 /**
- * Writes one switch, the other settings kept as they are.
+ * A text of the settings (`agentPath`).
  *
  * @param file - Where the settings are.
  * @param name - The setting.
- * @param on - Its new value.
+ *
+ * @returns Its value; null when the file has none.
+ */
+export function settingText(file: SettingsFile, name: string): string | null {
+  const value = read(file)[name];
+  return typeof value === 'string' ? value : null;
+}
+
+/**
+ * Writes one setting, the others kept as they are.
+ *
+ * @param file - Where the settings are.
+ * @param name - The setting.
+ * @param value - Its new value.
  */
 export function writeSetting(
   file: SettingsFile,
   name: string,
-  on: boolean
+  value: boolean | string
 ): void {
   const path = join(file.userData(), DESKTOP_SETTINGS_FILE);
   mkdirSync(dirname(path), { recursive: true });
-  writeFileSync(path, JSON.stringify({ ...read(file), [name]: on }, null, 2));
+  writeFileSync(
+    path,
+    JSON.stringify({ ...read(file), [name]: value }, null, 2)
+  );
 }

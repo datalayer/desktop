@@ -49,6 +49,14 @@ import type {
   DeploymentStateChange,
 } from './ipc.types';
 
+import type {
+  AgentFound,
+  DesktopSettings,
+  Profile,
+  ProfileNames,
+  SettingSwitch,
+} from '../account';
+
 /** A subscription's removal. */
 export type Unsubscribe = () => void;
 
@@ -150,6 +158,18 @@ export interface DesktopAPI {
     approvalNotifications: () => Promise<boolean>;
     /** `settings:set-approval-notifications {on}`: turns that notification on or off. */
     setApprovalNotifications: (on: boolean) => Promise<void>;
+    /** `settings:read`: what the app keeps on this machine. */
+    read: () => Promise<DesktopSettings>;
+    /** `settings:set-switch {name, on}`: one switch of `settings.json` turned. */
+    setSwitch: (name: SettingSwitch, on: boolean) => Promise<void>;
+    /** `settings:set-agent-path {path}`: where `agent` is (empty: found by the app); `agent` judged again. */
+    setAgentPath: (path: string) => Promise<AgentFound>;
+  };
+  account: {
+    /** `account:profile`: who is signed in, with their organizations and teams. */
+    profile: () => Promise<Profile>;
+    /** `account:rename {firstName, lastName}`: the name changed at IAM, the person read again. */
+    rename: (names: ProfileNames) => Promise<Profile>;
   };
   apps: {
     /** `apps:list`: the person's applications, newest first, and the landing's origin. */

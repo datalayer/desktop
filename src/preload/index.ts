@@ -354,6 +354,15 @@ const desktopAPI: DesktopAPI = {
       ipcRenderer.invoke(IPC.settingsApprovalNotifications),
     setApprovalNotifications: value =>
       ipcRenderer.invoke(IPC.settingsSetApprovalNotifications, { on: value }),
+    read: () => ipcRenderer.invoke(IPC.settingsRead),
+    setSwitch: (name, value) =>
+      ipcRenderer.invoke(IPC.settingsSetSwitch, { name, on: value }),
+    setAgentPath: path =>
+      ipcRenderer.invoke(IPC.settingsSetAgentPath, { path }),
+  },
+  account: {
+    profile: () => ipcRenderer.invoke(IPC.accountProfile),
+    rename: names => ipcRenderer.invoke(IPC.accountRename, names),
   },
   apps: {
     list: () => ipcRenderer.invoke(IPC.appsList),

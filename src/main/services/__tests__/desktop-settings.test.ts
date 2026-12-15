@@ -19,6 +19,7 @@ import { DESKTOP_SETTINGS_FILE } from '../../../shared/appChat';
 import {
   APPROVAL_NOTIFICATIONS_SETTING,
   settingOn,
+  settingText,
   writeSetting,
 } from '../desktop-settings';
 
@@ -56,6 +57,24 @@ describe('a switch of the settings', () => {
     });
     writeSetting(file, APPROVAL_NOTIFICATIONS_SETTING, true);
     expect(settingOn(file, APPROVAL_NOTIFICATIONS_SETTING)).toBe(true);
+  });
+
+  it('is off when the file does not say, for one the person turns on', () => {
+    expect(settingOn(file, 'attentionSound', false)).toBe(false);
+    writeSetting(file, 'attentionSound', true);
+    expect(settingOn(file, 'attentionSound', false)).toBe(true);
+    writeSetting(file, 'attentionSound', false);
+    expect(settingOn(file, 'attentionSound', false)).toBe(false);
+  });
+
+  it('keeps a text beside the switches, and reads none when there is none', () => {
+    expect(settingText(file, 'agentPath')).toBeNull();
+    writeSetting(file, APPROVAL_NOTIFICATIONS_SETTING, false);
+    writeSetting(file, 'agentPath', '/opt/bin/agent');
+    expect(settingText(file, 'agentPath')).toBe('/opt/bin/agent');
+    expect(settingOn(file, APPROVAL_NOTIFICATIONS_SETTING)).toBe(false);
+    // A switch is not a text.
+    expect(settingText(file, APPROVAL_NOTIFICATIONS_SETTING)).toBeNull();
   });
 
   it('is written where no folder was yet', () => {

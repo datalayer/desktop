@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.7
+
+- **The avatar's menu**: the avatar at the top right opens a menu with your name, your handle and your email, then *Profile*, *Settings* and *Sign out*. It opens on hover and on a click, and from the keyboard.
+- **Profile**, a page of the app: who is signed in (picture, name, handle, email), how you sign in, since when, your account ID, your roles, your organizations and your teams. Your first and last name are changed there; the rest is a click away with *Open on the web*. Signing out empties it, and a profile that answers late is never shown to the next person.
+- **Settings**, a page of the app (<kbd>⌘,</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd>): the colour mode and the theme; the notification of a call that waits for approval and the sound of a session that needs you; the path to `agent`, the local runtimes running (each stopped there) and the folders worked in; the app's folder and its settings file; the services the app talks to; the version with a link to the releases; and the account's pages on datalayer.ai (sign-in and security, API keys, secrets, organizations, plan and billing). Every change is kept for the next launch.
+- *Profile* and *Settings* are also in the command palette, in *View* in the menu bar, and under *Your account* in Home's sidebar.
+- **Sessions and the running agents are in Agent Server**, no longer in Agent Studio: *Agent Server → Sessions* and *Agent Server → Running agents* (it was *Active agents*), beside Traffic, Websites, Actions, Permissions and Approvals. Agent Studio keeps what builds: *Your agents*, *Spaces*, *Environments*. *Resume the last session*, *Export the session…* and *Show the session’s agent* are in the *Agent Server* menu, and the palette lists *Work in a folder…*, *New session on Datalayer…*, *Import a session…* and *Resume the last session* under Agent Server; every shortcut is the one it was. A session's notification or tray entry opens *Agent Server → Sessions*.
+- The release guide matches the release workflow: a release carries the macOS disk image and zip, the Windows installer and the Linux AppImage.
+
 ## 0.1.6
 
 - **The same navigation as the web**: a product switch in the header (*Home*, *Agent Ready*, *Agent Studio*, *Agent Server*) and a sidebar for each product. Sessions, your agents, the active agents, Spaces and Environments are sections of Agent Studio; the flat tabs are gone. Coming back to a product takes you to the section you left it on. What a product keeps on the web is listed under its sections.

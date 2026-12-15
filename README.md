@@ -4,7 +4,7 @@
 
 # ☰ 🖥️ Datalayer Desktop
 
-A desktop that supports chat sessions: the sessions you opened on Datalayer and on this machine in one list, each one resumed, swapped to another agent, cloned, exported and imported; a new one started with an always-on agent of yours on Datalayer, or with a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, its approvals answered in the app and said by your OS. Datalayer's three products are a click apart in the header, as on the web: **Agent Ready** measures how AI agents find, read and use a website, **Agent Studio** holds your agents (their spec, their chat, their sessions and their deployments), and **Agent Server** shows what reaches the agents you published and lets you decide what they may do. **Home** sums the three up. Notebooks and documents on cloud runtimes are under Agent Studio.
+A desktop that supports chat sessions: the sessions you opened on Datalayer and on this machine in one list, each one resumed, swapped to another agent, cloned, exported and imported; a new one started with an always-on agent of yours on Datalayer, or with a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, its approvals answered in the app and said by your OS. Datalayer's three products are a click apart in the header, as on the web: **Agent Ready** measures how AI agents find, read and use a website, **Agent Studio** holds your agents (their spec, their chat and their deployments), and **Agent Server** holds what runs (your running agents and your sessions) and shows what reaches the agents you published and lets you decide what they may do. **Home** sums the three up. Notebooks and documents on cloud runtimes are under Agent Studio.
 
 ## ✨ What it does
 
@@ -12,11 +12,12 @@ A desktop that supports chat sessions: the sessions you opened on Datalayer and 
 
 - **A product switch in the header**: *Home*, *Agent Ready*, *Agent Studio*, *Agent Server*. Each product has its own sidebar with its sections; coming back to a product takes you to the section you left it on.
   - **Agent Ready**: *Audit*, *Past audits*.
-  - **Agent Studio**: *Your agents*, *Sessions*, *Active agents*, *Spaces*, *Environments*, and the notebooks and documents you opened from Spaces, each closed from its row.
-  - **Agent Server**: *Traffic*, *Websites*, *Actions*, *Permissions*, *Approvals*, with the number of calls waiting for you beside it.
+  - **Agent Studio**: *Your agents*, *Spaces*, *Environments*, and the notebooks and documents you opened from Spaces, each closed from its row.
+  - **Agent Server**: *Traffic*, *Running agents*, *Sessions*, *Websites*, *Actions*, *Permissions*, *Approvals*, with the number of calls waiting for you beside it.
   - Under a product's sections, *On datalayer.ai* lists what stays on the web for it (journeys, files, the playground…); each opens your browser.
 - **The command palette**: press <kbd>⌘K</kbd> (<kbd>Ctrl</kbd>+<kbd>K</kbd> on Windows and Linux), or click *Search actions* in the header. Type a few letters of what you want: *Audit a website*, *Open approvals*, *Add a website*, *New agent*, *Work in a folder*, or any section by its name. The arrows move, Enter runs, Escape closes.
-- **The menu bar**: *Agent Ready*, *Agent Studio* and *Agent Server* each have their menu with the same actions. One shortcut a product: Home <kbd>⌘1</kbd>, Agent Ready <kbd>⌘2</kbd>, Agent Studio <kbd>⌘3</kbd>, Agent Server <kbd>⌘4</kbd>.
+- **The avatar**, at the top right: your name, your handle and your email, then *Profile*, *Settings* and *Sign out*. It opens on hover, on a click, and from the keyboard (<kbd>Tab</kbd> to it, <kbd>Enter</kbd>, the arrows, <kbd>Esc</kbd>).
+- **The menu bar**: *Agent Ready*, *Agent Studio* and *Agent Server* each have their menu with the same actions. What acts on a session (*Resume the last session*, *Export the session…*, *Show the session’s agent*) is in *Agent Server*; *Profile* and *Settings…* (<kbd>⌘,</kbd>) are in *View*. One shortcut a product: Home <kbd>⌘1</kbd>, Agent Ready <kbd>⌘2</kbd>, Agent Studio <kbd>⌘3</kbd>, Agent Server <kbd>⌘4</kbd>.
 - **The tray** (the menu bar's icon on macOS): the calls waiting for your approval, the last score of your website, and the switch for notifications. An entry opens the app on its section.
 
 ### Home
@@ -31,6 +32,8 @@ Home is where the app opens once you are signed in:
 - **Your products**: Agent Ready, Agent Studio and Agent Server, each with one line of your own (your websites, your agents published, the week's requests).
 
 ### Sessions
+
+*Sessions* is a section of **Agent Server** (*Agent Server → Sessions*), beside *Running agents*, the agents running now, each watched and terminated there.
 
 - **One list, two places.** Your sessions on Datalayer (the ones Agent Studio's Activity lists) and the sessions on this machine, marked, grouped by place and agent, filtered by place, agent, state and title, fifty at a time (*Show more*). Each row says its state and turn, its agent, its turns, where it comes from (cloned, imported) and where it runs — *on this machine · <folder>*.
 - **One chat.** A session of either place opens in the app's own chat, with the thread's `⋯` menu: *Resume*, *Switch agent…*, *Clone from here*, *Export*, *Import…*, and the app's own *Rename…*, *Archive*, *End*, *Reveal in Finder* and *Open in Agent Studio*. The same entries are on each row's `⋯` on the list, so a session is renamed, exported or cloned without opening it. A refusal of the runtime — a turn still running, an agent it lacks — is shown as the runtime said it.
@@ -60,13 +63,15 @@ Journeys, evaluations, the drafted files, the comparison with other websites and
 
 Editing an agent, Validate, Ship, the Preview of a draft and usage are on datalayer.ai: each section has *Open on datalayer.ai*, and *New agent on datalayer.ai* is above the list. *Open in Agent Studio* on a session opens its agent's Activity here.
 
-*Sessions*, *Active agents* (the agents running now), *Spaces* and *Environments* are the other sections of Agent Studio.
+*Spaces* and *Environments* are the other sections of Agent Studio. What runs is in Agent Server: *Running agents* and *Sessions*.
 
 ### Agent Server
 
-**Agent Server** is what happens once an agent is published. Five sections:
+**Agent Server** is what happens once an agent runs and is published. Seven sections:
 
 - **Traffic** — the requests that reached your published agents over 30 days, day by day, with the last 7 days' requests, conversations and refusals, the figures by agent, and the latest conversations.
+- **Running agents** — the agents running now: created, watched and terminated.
+- **Sessions** — your sessions on Datalayer and on this machine, and their chat (see *Sessions* above).
 - **Websites** — the websites an Agent Server serves for you. *Add* one by its `https` address: the app shows the DNS record to publish to prove the domain is yours, and *Check the domain* checks it now. A website says *Connected* once it is proven and its Agent Server reported in the last 7 days.
 - **Actions** — every action an agent reaches, where it comes from, and what the Shield decides of it: it runs, a person says yes first, or it is refused, with the rule that decided. When your role lets you, *Allow*, *Ask* and *Deny* change it on the spot; the app says when every gateway decides with the change.
 - **Permissions** — your own rules, read top to bottom: what is refused, what asks, what runs, then the rules for every action. *Clear* removes a rule you set on one action.
@@ -75,6 +80,22 @@ Editing an agent, Validate, Ship, the Preview of a draft and usage are on datala
 **When a call comes to wait**, your OS shows a notification that names the agent and the action, never its arguments; clicking it opens *Approvals*. While the app is the frontmost window, the dock icon bounces or the taskbar flashes instead. Your system's own notification settings apply. To turn it off, use the switch *Notify me when a call waits for approval* at the top of *Approvals* or in the tray (it writes `{ "approvalNotifications": false }` in `settings.json`).
 
 The pages agents read, the activity, the playground, the sources, the keys, the installation steps of a website and agent enrichment (your agent's tag added to the pages an Agent Server proxies) are on datalayer.ai: they are listed in the sidebar under *On datalayer.ai*.
+
+### Profile and Settings
+
+Click your avatar at the top right, then *Profile* or *Settings*. Both are also in the command palette, in *View* in the menu bar, and under *Your account* in Home's sidebar.
+
+**Profile** says who is signed in: your picture, name, handle and email; how you sign in, since when you are a member, your account ID and your roles; your organizations and your teams. You can change your first and last name there (*Save*); the header shows the new name at once. Your email, your picture and your public profile are changed on datalayer.ai: *Open on the web* takes you there. Signing out empties the page.
+
+**Settings** (<kbd>⌘,</kbd> / <kbd>Ctrl</kbd>+<kbd>,</kbd>) holds what the app keeps on this machine; every change is kept for the next launch:
+
+- **Appearance** — the colour mode (*Light*, *Dark*, *System*) and the theme.
+- **Notifications** — *Notify me when a call waits for approval* (on by default) and *Play a sound when a session needs me* (off by default).
+- **Local runtime** — the path to `agent` (empty: the app finds it itself) with what the app finds there, the local runtimes running now, each with *Stop*, and the folders you worked in.
+- **On this machine** — the app's folder (*Show in folder*) and its settings file.
+- **Services** — the Datalayer services the app talks to. They are set when the app is started (the `DATALAYER_*_URL` variables), not here.
+- **About** — the version, and *See the releases*: the app does not update itself.
+- **Your account on the web** (signed in) — sign-in and security, API keys, secrets, organizations and teams, plan and billing: each opens its page on datalayer.ai.
 
 ### Notebooks, documents, runtimes
 
@@ -120,7 +141,7 @@ For the agent itself (Claude Code, Codex), the app checks what the agent needs �
 1. **Download and Install** the application for your operating system.
 2. **Launch** Datalayer Desktop.
 3. **Sign in** - *Sign in with GitHub* or *Sign in with Google* opens Datalayer's sign-in in a small window of the app, closed once you are signed in. A token typed with its Run URL (*or with a token*, under the buttons) is the second way, for a self-hosted Datalayer or a machine without the browser flow. Your token is held by the app's main process only and kept in your OS keychain; no page of the app ever receives it.
-4. **Home** - the app opens on Home: your website's score, the steps to get set up, your traffic. *Agent Studio → Sessions* lists your sessions: the ones on Datalayer, and *No session on this machine yet — File → Work in a folder…* until you open a folder.
+4. **Home** - the app opens on Home: your website's score, the steps to get set up, your traffic. *Agent Server → Sessions* lists your sessions: the ones on Datalayer, and *No session on this machine yet — File → Work in a folder…* until you open a folder.
 5. **Work in a folder** - *File → Work in a folder…*, pick a folder, Claude Code and the blank harness agent: the session's first line says your folder's instructions file is kept. Ask for an edit: the diff appears in the chat and the file changes in your folder. When a rule asks you first, decide in the chat.
 6. **A session on Datalayer** - *File → New session on Datalayer…* lists your always-on agents (turn on *Always on* in the agent's Ship tab on datalayer.ai); pick one and talk to it in the same chat. A session listed *on Datalayer* opens on the always-on runtime of its agent; one whose agent is not always on says so.
 7. **Come back** - quit and reopen: the local session is listed *paused* with its folder and resumes on it. `agent sessions list` in a terminal and VS Code's Sessions view show the same sessions; a session started in VS Code appears here as *open in VS Code or a terminal* until VS Code pauses it.
@@ -133,7 +154,7 @@ For the agent itself (Claude Code, Codex), the app checks what the agent needs �
 
 ### The menu
 
-*File*: Work in a folder…, New session on Datalayer…, Import a session…, Stop the local runtime. *Sessions*: Resume last, Export…, Open in Agent Studio. *View*: Sessions, Agent Ready, Agent Studio, Agent Server, Spaces, Agents, Environments, the developer tools. *Help*: Datalayer docs, Report a problem. *Sign out* is in the app menu on macOS and under *File* elsewhere. The shortcuts are in the menu.
+*File*: Work in a folder…, New session on Datalayer…, Import a session…, Stop the local runtime. *View*: Home, Profile, Settings…, the command palette, the developer tools. *Agent Ready*, *Agent Studio*, *Agent Server*: each product's sections and actions; *Agent Server* has Running agents, Sessions, Resume the last session, Export the session… and Show the session’s agent. *Help*: Datalayer docs, Report a problem. *Sign out* is in the app menu on macOS and under *File* elsewhere. The shortcuts are in the menu.
 
 ## 🧑‍💻 Running from source
 
@@ -163,7 +184,7 @@ What is checked on a real machine, with Claude Code and a funded key, before the
 
 1. `uv tool install 'agent-runtimes[shield]'` at 1.10.11 or later; an older `agent` is refused in a sentence.
 2. `npm start` on the branch, or the development build from the GitHub pre-release.
-3. *Sign in with GitHub* inside the app; the app lands on **Home**; *Agent Studio → Sessions* shows the sessions Datalayer's Activity lists, and *No session on this machine yet*.
+3. *Sign in with GitHub* inside the app; the app lands on **Home**; *Agent Server → Sessions* shows the sessions Datalayer's Activity lists, and *No session on this machine yet*.
 4. *File → Work in a folder…* on a folder **with** its own `CLAUDE.md`, Claude Code, the blank harness agent: the session's first line says the file is kept.
 5. A turn edits a file: the diff row in the chat, the file changed in the folder.
 6. A `git push` asked: with another window in front, the OS notification names the class and not the arguments, the badge says 1, the chat shows the request whole; *Decline* from the chat, the agent told.

@@ -39,11 +39,9 @@ const Header: React.FC<RuntimesHeaderProps> = ({
       >
         <Box>
           <Heading as="h2" sx={{ mb: 1 }}>
-            Agents
+            Running agents
           </Heading>
-          <Text sx={{ color: 'fg.subtle', mb: 2 }}>
-            Manage your active agents
-          </Text>
+          <Text sx={{ color: 'fg.subtle', mb: 2 }}>The agents running now</Text>
 
           {/* Runtime statistics */}
           <Box sx={{ display: 'flex', gap: 3, mt: 2 }}>

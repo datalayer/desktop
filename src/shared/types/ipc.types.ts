@@ -39,6 +39,11 @@ import type {
   SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 import type { DeploymentStateChange } from '../apps';
+import {
+  type ProfileNames,
+  SETTING_SWITCHES,
+  type SettingSwitch,
+} from '../account';
 import { auditAddressOf } from '../ready';
 import type {
   ShieldLevel,
@@ -165,6 +170,16 @@ export const IPC = {
   settingsApprovalNotifications: 'settings:approval-notifications',
   /** `{on}` → void: turns that notification on or off. */
   settingsSetApprovalNotifications: 'settings:set-approval-notifications',
+  /** → {@link DesktopSettings}: what the app keeps on this machine. */
+  settingsRead: 'settings:read',
+  /** `{name, on}` → void: one switch of `settings.json` turned. */
+  settingsSetSwitch: 'settings:set-switch',
+  /** `{path}` → {@link AgentFound}: where `agent` is (empty: found by the app), then judged again. */
+  settingsSetAgentPath: 'settings:set-agent-path',
+  /** → {@link Profile}: who is signed in, with their organizations and teams. */
+  accountProfile: 'account:profile',
+  /** {@link ProfileNames} → {@link Profile}: the first and last name changed. */
+  accountRename: 'account:rename',
   /** `{uid}` renderer → main (invoke, answers nothing): the session the chat shows now, or null — it is never notified. */
   attentionFront: 'attention:front',
   /** Event main → renderer {@link AttentionFocus}: a notification or the tray was clicked; the renderer opens that session, or the approval's. */
@@ -604,6 +619,39 @@ export function readHoldResolution(value: unknown): HoldResolution {
     id: readProductUid(given, channel, 'id'),
     outcome,
     ...(note ? { note } : {}),
+  };
+}
+
+/** `settings:set-switch {name, on}`: one of the switches the page turns. */
+export function readSettingSwitch(value: unknown): {
+  name: SettingSwitch;
+  on: boolean;
+} {
+  const channel = IPC.settingsSetSwitch;
+  const name = record(value, channel).name;
+  if (!SETTING_SWITCHES.includes(name as SettingSwitch)) {
+    throw new Error(
+      `${channel} takes name as one of ${SETTING_SWITCHES.join(', ')}.`
+    );
+  }
+  return { name: name as SettingSwitch, on: readSwitch(value, channel) };
+}
+
+/** `settings:set-agent-path {path}`: a path, or empty to let the app find `agent`. */
+export function readAgentPath(value: unknown): string {
+  const path = record(value, IPC.settingsSetAgentPath).path;
+  if (typeof path !== 'string') {
+    throw new Error(`${IPC.settingsSetAgentPath} takes path as a string.`);
+  }
+  return path.trim();
+}
+
+/** `account:rename {firstName, lastName}`. */
+export function readProfileNames(value: unknown): ProfileNames {
+  const read = record(value, IPC.accountRename);
+  return {
+    firstName: text(read, 'firstName', IPC.accountRename),
+    lastName: text(read, 'lastName', IPC.accountRename),
   };
 }
 
