@@ -4,7 +4,7 @@
  */
 
 /**
- * The Apps page's pure parts (DESKTOP DK-02): the applications listed
+ * The Apps page's pure parts: the applications listed
  * with what their deployments say, an agent's Build (its spec's facts and
  * its YAML, written by agent-runtimes' `writeAgentspecYaml`), Try
  * (the always-on deployment the chat opens on, or why there is none), Activity

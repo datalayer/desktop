@@ -4,14 +4,14 @@
  */
 
 /**
- * The sessions' side of the main process, wired (DESKTOP §7's day-one
+ * The sessions' side of the main process, wired (the day-one
  * contract): the IPC handlers for `local-runtime:*`, `credentials:*`,
  * `sessions:*`, `approvals:*`, `dialog:*`, `shell:reveal` and
  * `attention:front`, each argument read through `ipc.types.ts`'s readers
  * (a wrong shape is refused in a sentence, never guessed); the events
  * `local-runtime:changed`, `sessions:changed`, `approvals:changed` and
  * `attention:focus` sent to the window; the runtime of the last folder
- * worked in started at launch (O-7); every runtime stopped when the app
+ * worked in started at launch; every runtime stopped when the app
  * quits. The `apps:*` channels are Apps' (`apps.ts`).
  *
  * @module main/services/sessions-ipc
@@ -167,7 +167,7 @@ export function registerSessionsIpc(): void {
 
 /**
  * Starts what runs beside the window: the sockets and the poll of the
- * approvals, the events to the renderer, the last folder's runtime (O-7),
+ * approvals, the events to the renderer, the last folder's runtime,
  * and the stop at quit.
  */
 export async function startSessionsServices(): Promise<void> {

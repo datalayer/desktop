@@ -4,7 +4,7 @@
  */
 
 /**
- * The folder a coding agent works in (DESKTOP DK-07): the last ten
+ * The folder a coding agent works in: the last ten
  * remembered, or another picked with the OS dialog (the main process's
  * `dialog:open-folder`, which remembers it).
  *

@@ -4,7 +4,7 @@
  */
 
 /**
- * Talking to a deployed application's agent from Datalayer Desktop (APPS A-20).
+ * Talking to a deployed application's agent from Datalayer Desktop.
  *
  * The person signed in to Datalayer picks one of their deployments under
  * *Your applications* and talks to it as its hosted page does: over the
@@ -27,8 +27,8 @@
  * never another's.
  *
  * The same logic, and the same sentences with the surface's name, as the
- * VS Code extension's `src/chat/appChat.ts` (A-18) and Jupyter AI Agents'
- * `src/appChat.ts` (A-19): the repositories share no code, so it is copied,
+ * VS Code extension's `src/chat/appChat.ts` and Jupyter AI Agents'
+ * `src/appChat.ts`: the repositories share no code, so it is copied,
  * not imported.
  *
  * Pure: no Electron, no React, no network. Imported by the main process
@@ -118,7 +118,7 @@ export type AppHost = {
   name: string;
   /** The names its agent reads with `host_context`. */
   context: string[];
-  /** `signed` when it takes only a user its host's server signed (D-21). */
+  /** `signed` when it takes only a user its host's server signed. */
   user: 'claimed' | 'signed';
   /** The functions of the host it may call, by name. */
   functions: string[];
@@ -147,7 +147,7 @@ export type AppChatApproval = {
 /** The most of a notebook's selected cell passed to an application, source and outputs together. */
 export const NOTEBOOK_TEXT_LIMIT = 20_000;
 
-/** The tool an application's agent reads what its host passes with (D-10). */
+/** The tool an application's agent reads what its host passes with. */
 export const HOST_CONTEXT_TOOL = 'host_context';
 
 /** The surface, as the sentences and the transcript's lines name it. */
@@ -536,7 +536,7 @@ export function appHostOf(body: unknown): AppHost {
 }
 
 /**
- * Whether the deployed application takes only a signed user (D-21): then
+ * Whether the deployed application takes only a signed user: then
  * Datalayer signs the person signed in for it (`fetchUserToken`), and the
  * token goes with each run as `forwardedProps.agent.user_token`.
  *
@@ -563,7 +563,7 @@ export function userTokenRefusal(name: string, why: string): string {
 
 /**
  * Where ai-agents signs the person signed in for a deployment that takes
- * only a signed user (`POST …/deployments/{uid}/user-token`, D-21).
+ * only a signed user (`POST …/deployments/{uid}/user-token`).
  *
  * @param aiAgentsUrl - The ai-agents service's base URL.
  * @param deploymentUid - The uid of the deployment talked to.
@@ -616,7 +616,7 @@ export function signedUserFresh(
 }
 
 /**
- * Asks ai-agents to sign the person signed in for a deployment (D-21),
+ * Asks ai-agents to sign the person signed in for a deployment,
  * with their own token: the same in the VS Code extension, Jupyter AI
  * Agents and Datalayer Desktop (agent-runtimes' `fetchUserToken`).
  *
@@ -715,7 +715,7 @@ export function isRunOf(
 
 /**
  * A fetch that puts the user token in each run of the deployment's agent
- * (D-21) and leaves every other request as it was: the token asked for
+ * and leaves every other request as it was: the token asked for
  * when the run goes, so that a conversation begun after the last one ended
  * is sent a new one.
  *
@@ -933,7 +933,7 @@ export type AppChatFrontendTool = {
 };
 
 /**
- * The `host_context` tool Desktop answers (D-10): `page` the notebook last
+ * The `host_context` tool Desktop answers: `page` the notebook last
  * in front, `user` the person signed in (a claim, as a page's is), any
  * other name unsaid. Refused, in a sentence, when no rule lets it run or
  * one leaves it to the person.
@@ -986,7 +986,7 @@ export function hostContextTool(
 }
 
 /**
- * The transcript's line of a tool call (A-06): *Desk → Odoo: tool*, the
+ * The transcript's line of a tool call: *Desk → Odoo: tool*, the
  * server of the connection the tool is of, *its runtime* for a tool of
  * none, *Desktop* for `host_context` — as ai-agents' Slack thread, VS Code
  * and JupyterLab say it.
@@ -1106,7 +1106,7 @@ export function signsRequest(
  * The headers a request of the view leaves with: the person's token lent
  * by the main process only when {@link signsRequest} says so, and only
  * where the view sent none, or an empty bearer — as VS Code's network
- * bridge lends it (A-18). The view never holds the token.
+ * bridge lends it. The view never holds the token.
  *
  * @param url - Where the request goes.
  * @param headers - The headers the view sent.

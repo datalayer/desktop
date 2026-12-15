@@ -4,7 +4,7 @@
  */
 
 /**
- * A stub IAM and landing for the suite (DESKTOP DK-15, DK-03): one HTTP
+ * A stub IAM and landing for the suite: one HTTP
  * server on loopback that answers what sign-in asks of IAM and what the
  * Apps tab reads of Runtimes and ai-agents, so no test needs a Datalayer
  * account. The app is pointed at it with `DATALAYER_IAM_URL` and

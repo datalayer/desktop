@@ -4,14 +4,14 @@
  */
 
 /**
- * The sessions (DESKTOP DK-07, DK-09, DK-13, DK-15): signed in, with the
+ * The sessions: signed in, with the
  * stub `agent` on `PATH` and a folder remembered, the app starts that
  * folder's runtime at launch, the Sessions page lists this machine's
  * sessions from the stub's file store with their state and folder, a row
  * opens its conversation in the chat, an approval the stub raises is
- * answered from the chat's banner and reaches the runtime (DK-13), and the
+ * answered from the chat's banner and reaches the runtime, and the
  * session in front is exported to a file, imported back and reopened from
- * the list (DK-10, DK-09).
+ * the list.
  *
  * The later journeys (work in a folder with the fake harness, the app
  * reopened and the session resumed) join this file on the same fixture.

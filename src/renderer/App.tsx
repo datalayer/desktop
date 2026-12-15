@@ -247,7 +247,7 @@ const App: React.FC = () => {
 
     initializeApp();
 
-    // Listen for menu actions (DESKTOP DK-04): the latest handler, so a
+    // Listen for menu actions: the latest handler, so a
     // view or a sign-out of the current render answers
     if (window.electronAPI) {
       window.electronAPI.onMenuAction((action: string) => {

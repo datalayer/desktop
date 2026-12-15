@@ -5,7 +5,7 @@
 
 /**
  * What the preload exposes as `window.desktopAPI`: the sessions contract
- * (`ipc.types.ts`, DESKTOP §7) as the renderer calls it — each channel a
+ * (`ipc.types.ts`) as the renderer calls it — each channel a
  * typed function, each event a subscription that returns its own removal.
  * The channels, their shapes and the readers at the boundary are the
  * contract's; this is the renderer's handle on them.
@@ -70,7 +70,7 @@ export interface DesktopAPI {
     folders: () => Promise<RememberedFolders>;
     /** `local-runtime:harnesses {folder?}`: the catalogue from a running runtime. */
     harnesses: (folder?: string) => Promise<HarnessFacts[]>;
-    /** `local-runtime:check-harness {harness}`: what the machine has for it (DK-06). */
+    /** `local-runtime:check-harness {harness}`: what the machine has for it. */
     checkHarness: (harness: string) => Promise<HarnessCheckResult>;
     /** `local-runtime:changed`: a local runtime started or stopped. */
     onChanged: (callback: () => void) => Unsubscribe;

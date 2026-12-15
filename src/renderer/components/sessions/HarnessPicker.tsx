@@ -4,10 +4,10 @@
  */
 
 /**
- * The coding agent (DESKTOP DK-06, DK-07): the local runtime's catalogue
+ * The coding agent: the local runtime's catalogue
  * with each harness's terms, the machine checked for the one picked —
  * node, the adapter in the Shield's prefix, the credential (the
- * environment first, the app's keychain second, O-2), the terms — each
+ * environment first, the app's keychain second), the terms — each
  * unmet part said in the register's words, the `agent-shield setup` line
  * shown whole for what it installs, the credential typed once into the
  * keychain.

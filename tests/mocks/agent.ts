@@ -4,7 +4,7 @@
  */
 
 /**
- * A stand-in for `agent` in the desktop suite (DESKTOP DK-15): no Python,
+ * A stand-in for `agent` in the desktop suite: no Python,
  * no model, no key. Run as `node tests/mocks/agent.ts` (Node 22 strips the
  * types; `tests/mocks/agent` is the wrapper a `PATH` entry points at).
  *
@@ -29,7 +29,7 @@
  * - `POST /api/v1/agents/agents/{agent}/ag-ui/`: one turn answered by the
  *   fake harness as AG-UI events, a diff display on the second turn;
  * - the approvals websocket `/api/v1/tool-approvals/ws`: `agent.snapshot`
- *   out, `tool_approval_decision` in (VS-07 as built); one approval raised
+ *   out, `tool_approval_decision` in; one approval raised
  *   per session opened, `git push`, pending until decided;
  * - `GET /stub/decisions`, `POST /stub/sessions` and `POST /stub/approvals`
  *   `{uid}` (the suite's own back door: the decisions taken, a session
@@ -573,7 +573,7 @@ function serve(): Promise<void> {
         send({ type: 'TEXT_MESSAGE_CONTENT', messageId, delta: answer });
         send({ type: 'TEXT_MESSAGE_END', messageId });
         if (turn >= 2) {
-          // The second turn edits a file: the diff display the chat draws (SHIELD §4.3).
+          // The second turn edits a file: the diff display the chat draws.
           send({
             type: 'CUSTOM',
             name: 'agent.display',

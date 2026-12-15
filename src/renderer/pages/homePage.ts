@@ -56,6 +56,36 @@ export const HOME_WORDS = {
   unread: 'Could not be read',
 } as const;
 
+/**
+ * What Home says beside the ring: one line a product, in the ring's order,
+ * and the way back from the last to the first.
+ */
+export const HOME_RING = {
+  title: 'Ready, Studio, Serve: one loop around your agent',
+  steps: [
+    {
+      product: 'ready',
+      word: 'Ready',
+      says: 'Measure how ready you are for agents.',
+    },
+    { product: 'studio', word: 'Studio', says: 'Build your own agent.' },
+    {
+      product: 'server',
+      word: 'Serve',
+      says: 'Serve it, and answer every agent, behind the Shield.',
+    },
+  ],
+  back: 'Then back to Ready: what you serve is measured again.',
+} as const satisfies {
+  title: string;
+  steps: readonly {
+    product: Exclude<ProductKey, 'home'>;
+    word: string;
+    says: string;
+  }[];
+  back: string;
+};
+
 /** The score Home shows: the newest finished audit of the person's own website. */
 export interface HomeScore {
   siteUid: string;

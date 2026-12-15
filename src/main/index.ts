@@ -23,8 +23,8 @@ import { refreshMenu } from './app/menu-manager';
 import { exchangePasswordForToken } from './services/password-login';
 
 // The app's name, unpackaged as packaged (the menu's About, the user data
-// folder); the suite runs the app with a user data folder of its own
-// (DK-15) — both set before anything reads them.
+// folder); the suite runs the app with a user data folder of its own:
+// both set before anything reads them.
 app.setName('Datalayer Desktop');
 if (process.env.DATALAYER_DESKTOP_USER_DATA) {
   app.setPath('userData', process.env.DATALAYER_DESKTOP_USER_DATA);
@@ -139,7 +139,7 @@ function registerIPCHandlers(): void {
   }
 
   /**
-   * The sign-in callback the sign-in window caught (DK-03): the token kept
+   * The sign-in callback the sign-in window caught: the token kept
    * through the SDK bridge once the state matches, the person signed in;
    * otherwise the sentence goes to the Login page.
    * @param url - The `datalayer://auth…` URL
@@ -166,7 +166,7 @@ function registerIPCHandlers(): void {
     });
   }
 
-  // Sign in with a provider (DK-03): IAM's page in a small window of its
+  // Sign in with a provider: IAM's page in a small window of its
   // own over the main window, closed once the callback comes back.
   ipcMain.handle('sign-in:start', async (_, { provider }) => {
     const { getOAuth2AuthzUrl } =
@@ -212,7 +212,7 @@ function registerIPCHandlers(): void {
     return { ok: false, sentence: started.sentence };
   });
 
-  // Apps' reads and its one change (DK-02): the main process's token.
+  // Apps' reads and its one change: the main process's token.
   registerAppsIpc();
 
   // Agent Ready and Agent Server: their reads and changes, the main
@@ -236,7 +236,7 @@ function registerIPCHandlers(): void {
   // The tray and the notifications of the products, read while signed in.
   productAttention.start();
 
-  // The menu's entries follow what the renderer shows (DK-04).
+  // The menu's entries follow what the renderer shows.
   ipcMain.handle(
     'menu:state',
     async (_, state: { sessionInFront?: boolean }) => {
@@ -290,9 +290,9 @@ function registerIPCHandlers(): void {
   );
 
   ipcMain.handle('datalayer:logout', async () => {
-    // Nothing of an application's chat is signed once signed out (A-20).
+    // Nothing of an application's chat is signed once signed out.
     forgetAppChats();
-    // A sign-in in progress ends with the token (DK-03).
+    // A sign-in in progress ends with the token.
     signIn.cancel();
     closeSignInWindow();
     try {
@@ -532,13 +532,13 @@ function registerIPCHandlers(): void {
     return user; // Returns User directly, throws on error
   });
 
-  // A deployed application's agent (APPS A-20): the person's deployments,
+  // A deployed application's agent: the person's deployments,
   // listed here with the token the main process holds; their always-on
   // runtimes are the only ones the session lends it to.
   ipcMain.handle('app-chat:list-deployments', async () =>
     listAppChatDeployments()
   );
-  // A deployment that takes only a signed user (D-21): signed here, with
+  // A deployment that takes only a signed user: signed here, with
   // the token this process holds; only the user token goes back.
   ipcMain.handle('app-chat:user-token', async (_event, deploymentUid: string) =>
     appChatUserToken(deploymentUid)
@@ -766,10 +766,10 @@ async function main(): Promise<void> {
     // Register all IPC handlers
     registerIPCHandlers();
     // The sessions' handlers: the local runtime, the two lists, the
-    // approvals, the dialogs (DESKTOP §7's contract).
+    // approvals, the dialogs.
     registerSessionsIpc();
 
-    // Lend the person's token to the chats of their applications only (A-20)
+    // Lend the person's token to the chats of their applications only
     lendTokenToAppChats();
 
     // Set up application event handlers
@@ -778,8 +778,7 @@ async function main(): Promise<void> {
     // Initialize the application
     await Application.initialize();
 
-    // The approvals' sources and the last folder's runtime (DESKTOP DK-05,
-    // DK-13, DK-14); its refusal is logged, never shown at launch.
+    // The approvals' sources and the last folder's runtime; its refusal is logged, never shown at launch.
     void startSessionsServices();
 
     // Check for stored authentication and broadcast if authenticated

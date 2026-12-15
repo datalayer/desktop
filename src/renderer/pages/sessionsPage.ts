@@ -4,14 +4,14 @@
  */
 
 /**
- * The Sessions page's view model (DESKTOP DK-07, DK-09): the merged list
+ * The Sessions page's view model: the merged list
  * the main process answers (`sessions:list`, agent-runtimes'
  * `portable/sessionList`: the places, the groups by application, each row
  * as `agent sessions list` prints it, the elsewhere rule) paged for the
  * page; what opening a row does — the always-on deployment of its application,
  * or the local runtime of its folder, started first when it is not
  * running — and the sentences said when it cannot: a session held in VS
- * Code or a terminal (decision D-12), a folder unknown (DK-26), an
+ * Code or a terminal, a folder unknown, an
  * application not always on.
  *
  * Pure: no React, no `window`, no network. The page fetches and draws.
@@ -181,7 +181,7 @@ export type OpenDecision =
 /**
  * What opening a row does: a session on this machine opens on the runtime
  * holding it, else on the runtime of its folder — running, or started
- * first — unless it is held in VS Code or a terminal (D-12: refused until
+ * first — unless it is held in VS Code or a terminal (refused until
  * paused) or ended; a session on Datalayer opens on the always-on deployment of
  * its application, or says why not.
  */

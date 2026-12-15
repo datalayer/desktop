@@ -4,7 +4,7 @@
  */
 
 /**
- * The IPC contract's readers (DESKTOP §7): each channel's argument read at
+ * The IPC contract's readers: each channel's argument read at
  * the boundary, a wrong shape refused in a sentence naming the channel —
  * never guessed, never defaulted.
  */

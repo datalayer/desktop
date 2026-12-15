@@ -4,7 +4,7 @@
  */
 
 /**
- * The Reactor the chat reads from (DESKTOP DK-01): registered once for the
+ * The Reactor the chat reads from: registered once for the
  * renderer, it carries the Shield's display renderers — a diff in the
  * file's language, a terminal's command and output, drawn in the chat's
  * tool rows (`ShieldDisplaysPlugin`, Agent Runtimes' own) — and the

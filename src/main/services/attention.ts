@@ -4,13 +4,13 @@
  */
 
 /**
- * The OS tells the person (DESKTOP DK-14, Omnigent's rule borrowed whole):
+ * The OS tells the person:
  * a desktop `Notification` when a session asks for a decision, asks a
  * question, finishes a turn, or its runtime goes away — for every session
  * **except the one in front** (the window focused and that session open in
  * the chat); the body names the application, the action and its class for
  * an approval, the first line of the answer for a finished turn — never
- * arguments, a mail body or a file's content (decision D-8); a click
+ * arguments, a mail body or a file's content; a click
  * focuses the window on that session (`attention:focus`). When the app is
  * frontmost the OS shows no banner: the dock icon bounces or the taskbar
  * flashes instead. The dock badge counts the sessions waiting for the
@@ -19,7 +19,7 @@
  * true` in `settings.json`).
  *
  * The transitions that fire, the words per class and the exclusion of the
- * session in front are agent-runtimes' `portable/attention.ts` (DK-25);
+ * session in front are agent-runtimes' `portable/attention.ts`;
  * this module holds the OS.
  *
  * @module main/services/attention

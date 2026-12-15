@@ -4,7 +4,7 @@
  */
 
 /**
- * A row's menu on the list (DESKTOP DK-10): *Open*, then the same entries
+ * A row's menu on the list: *Open*, then the same entries
  * the chat's `⋯` menu draws — the chat's five (*Switch agent…*, *Clone
  * from here*, *Export*, *Import…*, *Resume*) and the app's own — read from
  * the one `agent.session.action` registry, each entry's `when` deciding

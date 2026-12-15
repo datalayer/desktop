@@ -87,10 +87,10 @@ declare global {
       removeAuthStateListener: () => void;
     };
 
-    /** The provider sign-in, in a window of its own (DESKTOP DK-03). */
+    /** The provider sign-in, in a window of its own. */
     signInAPI: import('./shell.types').SignInAPI;
 
-    /** The menu's state from the renderer (DESKTOP DK-04). */
+    /** The menu's state from the renderer. */
     menuAPI: import('./shell.types').MenuAPI;
 
     /**
@@ -273,16 +273,16 @@ declare global {
     };
 
     /**
-     * A deployed application's agent (APPS A-20): the person's
+     * A deployed application's agent: the person's
      * deployments, listed by the main process, which lends the person's
      * token to their runtimes' requests and to nothing else.
      */
-    /** The sessions contract (DESKTOP §7): `shared/types/ipc.types.ts`. */
+    /** The sessions contract: `shared/types/ipc.types.ts`. */
     desktopAPI: import('./desktopApi.types').DesktopAPI;
 
     appChatAPI: {
       listDeployments: () => Promise<import('../appChat').AppChatDeployments>;
-      /** A user token for a deployment that takes only a signed user (D-21). */
+      /** A user token for a deployment that takes only a signed user. */
       userToken: (
         deploymentUid: string
       ) => Promise<import('../appChat').SignedUser>;

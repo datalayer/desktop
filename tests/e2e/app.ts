@@ -4,7 +4,7 @@
  */
 
 /**
- * The e2e suite's app (DESKTOP DK-15): Datalayer Desktop launched by
+ * The e2e suite's app: Datalayer Desktop launched by
  * Playwright from its build (`dist/`, `npm run build` first) with the stub
  * `agent` on `PATH`, the stub IAM and landing on loopback, a user data folder
  * of its own — nothing of it needs a Datalayer account, Python or a model.

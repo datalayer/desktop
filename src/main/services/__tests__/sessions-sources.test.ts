@@ -4,7 +4,7 @@
  */
 
 /**
- * The sessions list's two sources (DESKTOP DK-09): Datalayer read with the
+ * The sessions list's two sources: Datalayer read with the
  * token the main process holds, this machine's runtimes read with none;
  * the places merged, a session held elsewhere marked, a held row's folder
  * read again before 1.5.71, signed out and no runtime said in one note

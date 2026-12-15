@@ -6,7 +6,7 @@
 // @vitest-environment node
 
 /**
- * The provider sign-in's window (DESKTOP DK-03): the navigation policy
+ * The provider sign-in's window: the navigation policy
  * (the callback caught, the web followed, anything else refused); the
  * wiring — a window of its own over the main one in the `sign-in`
  * partition, IAM's page loaded, the callback caught on either navigation

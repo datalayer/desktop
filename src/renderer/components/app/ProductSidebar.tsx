@@ -36,7 +36,8 @@ import {
   WEB_LINKS,
   webUrlOf,
 } from '../../../shared/navigation';
-import { sectionIcon } from '../../navigation/icons';
+import { PRODUCT_ICONS, sectionIcon } from '../../navigation/icons';
+import { useProductInks } from '../../navigation/ring';
 
 /** An artifact opened from Spaces. */
 export interface OpenArtifact {
@@ -75,6 +76,8 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
   onDocumentClose,
 }) => {
   const facts = productOf(product);
+  const inks = useProductInks();
+  const ProductIcon = PRODUCT_ICONS[product];
 
   const item = (section: NavSection) => {
     const SectionIcon = sectionIcon(section.place);
@@ -161,7 +164,25 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
       }}
     >
       <Box sx={{ px: 3, pt: 3, pb: 2 }}>
-        <Heading as="h1" sx={{ fontSize: 2, m: 0 }}>
+        <Heading
+          as="h1"
+          data-product-title={product}
+          sx={{
+            fontSize: 2,
+            m: 0,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+          }}
+        >
+          <Box
+            sx={{
+              display: 'flex',
+              color: product === 'home' ? 'fg.muted' : inks[product],
+            }}
+          >
+            <ProductIcon size={16} />
+          </Box>
           {facts.label}
         </Heading>
         <Text

@@ -470,7 +470,7 @@ describe('the wiring', () => {
     expect(again.submenu!.map(e => e.label)).not.toContain(
       'Stop the local runtime'
     );
-    // A local runtime started (DK-05): the runtimes say so, the menu follows.
+    // A local runtime started: the runtimes say so, the menu follows.
     electron.runtimeRunning = true;
     expect(electron.runtimeListeners).toHaveLength(1);
     electron.runtimeListeners[0]();

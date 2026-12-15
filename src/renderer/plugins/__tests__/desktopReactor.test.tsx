@@ -4,7 +4,7 @@
  */
 
 /**
- * The Reactor the chat reads from (DESKTOP DK-01): the Shield's two display
+ * The Reactor the chat reads from: the Shield's two display
  * renderers, drawn from a recorded session's displays; the session entries
  * — the chat's five, then the app's — in their order.
  */
@@ -32,7 +32,7 @@ const ways: DesktopSessionWays = {
   openApps: async () => undefined,
 };
 
-describe('the desktop Reactor (DK-01)', () => {
+describe('the desktop Reactor', () => {
   it('carries the session entries: the chat’s six, then the app’s', async () => {
     const reactor = buildDesktopReactor(desktopSessionActions(ways));
     reactor.start();

@@ -4,7 +4,7 @@
  */
 
 /**
- * The local runtime (DESKTOP DK-05) and the harness on the machine (DK-06),
+ * The local runtime and the harness on the machine,
  * the main process's side.
  *
  * The app finds `agent` on the person's machine (a path set in the app's
@@ -12,8 +12,8 @@
  * agent-runtimes at {@link AGENT_MIN_VERSION} or later (the portable's floor:
  * before 1.10.11 `agent serve` knows no `local:`, and a bare `agent serve` is
  * a runtime on Datalayer since), and starts `agent serve local: --host
- * 127.0.0.1 --port 0` as a child process **per folder** (decisions D-10,
- * D-12: never VS Code's or a terminal's runtime), its port read from the
+ * 127.0.0.1 --port 0` as a child process **per folder**
+ * (never VS Code's or a terminal's runtime), its port read from the
  * first line that names one, its output in the app's log. The environment
  * handed is `portable/localRuntime.ts`'s, the same as VS Code's: the
  * trimmed set, the credentials the harness specs declare by name (the
@@ -21,16 +21,16 @@
  * undeclared), the folder as the workspace, `AGENT_RUNTIMES_SESSION_STORE=
  * file`, and the person's token and IAM when signed in. Missing `agent`, a
  * release too old or Python absent is refused in a sentence naming
- * `uv tool install 'agent-runtimes[shield]'` — never bundled (D-4).
+ * `uv tool install 'agent-runtimes[shield]'` — never bundled.
  *
- * The runtime of the last folder worked in starts at launch (D-11, O-7), so
+ * The runtime of the last folder worked in starts at launch, so
  * the list of this machine's sessions is read; the last ten folders are
  * remembered in a JSON file under the app's user data folder (not
  * `electron-store`: its release 10 is ESM-only and the main bundle is CJS).
  *
  * The pure parts — the candidate paths, the version floor, the port line,
  * the environment, the harness check — are agent-runtimes'
- * `portable/localRuntime.ts` (DK-25); this module does the I/O.
+ * `portable/localRuntime.ts`; this module does the I/O.
  *
  * @module main/services/local-runtime
  */
@@ -153,11 +153,11 @@ export interface LocalRuntimes {
   folders(): RememberedFolders;
   /** Remembers a folder as the last worked in. */
   remember(folder: string): void;
-  /** At launch (O-7): the last folder's runtime, when one is remembered; its refusal logged, never thrown. */
+  /** At launch: the last folder's runtime, when one is remembered; its refusal logged, never thrown. */
   startLastFolder(): Promise<LocalRuntime | null>;
   /** The harness catalogue from a running runtime's `GET /api/v1/harnesses`. */
   harnesses(folder?: string): Promise<HarnessFacts[]>;
-  /** What the machine has for a harness, judged (DK-06). */
+  /** What the machine has for a harness, judged. */
   checkHarness(id: string, folder?: string): Promise<HarnessCheckResult>;
   /** Fires when a runtime starts or stops. */
   onChange(listener: () => void): () => void;
@@ -409,7 +409,7 @@ export function createLocalRuntimes(deps: LocalRuntimeDeps): LocalRuntimes {
     // The credentials handed are the ones the catalogue declares: read
     // from the last runtime that answered, else from none (said in the log)
     // — the first runtime of a launch starts without, and the harness
-    // check (DK-06) reads the catalogue from it before a session starts.
+    // check reads the catalogue from it before a session starts.
     const declared = new Set<string>();
     for (const harness of harnessCache ?? []) {
       for (const name of harness.secrets) {
@@ -683,7 +683,7 @@ export const localRuntimes: LocalRuntimes = createLocalRuntimes({
   fetch: (input, init) => fetch(input, init),
 });
 
-/** Whether a local runtime runs — for the menu's *Stop the local runtime* (DK-04). */
+/** Whether a local runtime runs — for the menu's *Stop the local runtime*. */
 export function anyLocalRuntime(): boolean {
   return localRuntimes.list().length > 0;
 }

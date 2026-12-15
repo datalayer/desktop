@@ -4,11 +4,11 @@
  */
 
 /**
- * A deployed agent in Desktop (APPS A-20): the picker's choices from
+ * A deployed agent in Desktop: the picker's choices from
  * ai-agents' deployments, the session API's address, the deployed version's
- * host terms (D-10, D-21), `host_context`, the transcript's lines
- * (A-06), the approvals (R-05) and what the main process lends the person's
- * token to — as the VS Code extension's (A-18) and Jupyter AI Agents' (A-19)
+ * host terms, `host_context`, the transcript's lines,
+ * the approvals and what the main process lends the person's
+ * token to — as the VS Code extension's and Jupyter AI Agents'
  * suites hold them.
  */
 
@@ -207,7 +207,7 @@ describe("the deployed version's host terms", () => {
     expect(() => appHostOf({})).toThrow();
   });
 
-  it('signs a signed user (D-21)', () => {
+  it('signs a signed user', () => {
     const signed = appHostOf(
       item({ deployment: { embedded: { host: { user: 'signed' } } } })
     );
@@ -235,7 +235,7 @@ describe("the deployed version's host terms", () => {
   });
 });
 
-describe('host_context (D-10)', () => {
+describe('host_context', () => {
   const notebook = {
     path: 'work/sales.ipynb',
     cells: 4,
@@ -387,7 +387,7 @@ describe('host_context (D-10)', () => {
   });
 });
 
-describe("the transcript's lines (A-06)", () => {
+describe("the transcript's lines", () => {
   const host = {
     connections: [
       { server: 'odoo-accounting', tools: [] },
@@ -415,7 +415,7 @@ describe("the transcript's lines (A-06)", () => {
   });
 });
 
-describe('approvals (R-05)', () => {
+describe('approvals', () => {
   it("lists the agent's pending approvals, oldest first", () => {
     const body = {
       approvals: [

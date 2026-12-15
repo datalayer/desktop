@@ -4,7 +4,7 @@
  */
 
 /**
- * Apps, native (DESKTOP DK-02): what the main process reads for the
+ * Apps, native: what the main process reads for the
  * *Apps* tab and hands the renderer — the person's agents (each an `Agent`
  * object of the Operator, in no space), one agent's spec (`agent/v1`, its
  * draft definition), the person's deployments at ai-agents — and the one

@@ -64,6 +64,16 @@ describe('ProductSidebar', () => {
     ).not.toHaveAttribute('aria-current');
   });
 
+  it('titles a product with its mark', () => {
+    render(
+      <ProductSidebar {...props} product="server" place="server/traffic" />
+    );
+    const title = screen.getByRole('heading', { level: 1 });
+    expect(title).toHaveTextContent('Agent Server');
+    expect(title).toHaveAttribute('data-product-title', 'server');
+    expect(title.querySelector('svg')).not.toBeNull();
+  });
+
   it('goes to the section clicked', async () => {
     const onPlace = vi.fn();
     const user = userEvent.setup();

@@ -4,7 +4,7 @@
  */
 
 /**
- * *Open on datalayer.ai* (DESKTOP DK-02): what the native Apps does not
+ * *Open on datalayer.ai*: what the native Apps does not
  * offer, opened in the OS browser on the landing's Apps.
  *
  * @module renderer/components/apps/OpenOnWeb

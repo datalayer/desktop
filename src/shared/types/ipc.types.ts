@@ -9,10 +9,10 @@
  * refuse a wrong shape at the boundary in a sentence (fail fast — a handler
  * never guesses what the other side meant).
  *
- * Sessions (DESKTOP §7, the day-one contract): `local-runtime:*`,
+ * Sessions (the day-one contract): `local-runtime:*`,
  * `sessions:*`, `approvals:*`, `dialog:*`, `shell:reveal`, `apps:*`,
  * `attention:*`. The pure logic of the rows and the merge is not here but
- * in agent-runtimes `portable/` (decision D-13); these are the shapes that
+ * in agent-runtimes `portable/`; these are the shapes that
  * travel.
  *
  * @module types/ipc
@@ -76,7 +76,7 @@ export interface AuthState {
 export type SerializedData = unknown;
 
 // ---------------------------------------------------------------------------
-// The channels (DESKTOP §7)
+// The channels
 // ---------------------------------------------------------------------------
 
 /** Every channel of the sessions contract, by name: `ipcMain.handle` ones and the events the main process sends. */
@@ -89,7 +89,7 @@ export const IPC = {
   localRuntimeList: 'local-runtime:list',
   /** `{folder?}` → {@link HarnessFacts}[]: the catalogue from a running runtime's `GET /api/v1/harnesses`. */
   localRuntimeHarnesses: 'local-runtime:harnesses',
-  /** `{harness}` → {@link HarnessCheckResult}: what the machine has for it (DK-06). */
+  /** `{harness}` → {@link HarnessCheckResult}: what the machine has for it. */
   localRuntimeCheckHarness: 'local-runtime:check-harness',
   /** → {@link RememberedFolders}: the last ten folders worked in, the last one first. */
   localRuntimeFolders: 'local-runtime:folders',
@@ -117,7 +117,7 @@ export const IPC = {
   dialogOpenFile: 'dialog:open-file',
   /** `{path}` → void: the file or folder shown in Finder, Explorer or the file manager. */
   shellReveal: 'shell:reveal',
-  /** → {@link AppsListed}: the person's agents and the landing's origin (DK-02). */
+  /** → {@link AppsListed}: the person's agents and the landing's origin. */
   appsList: 'apps:list',
   /** `{uid}` → {@link AppDocument}: one agent's spec. */
   appsApp: 'apps:app',
@@ -165,7 +165,7 @@ export const IPC = {
   settingsApprovalNotifications: 'settings:approval-notifications',
   /** `{on}` → void: turns that notification on or off. */
   settingsSetApprovalNotifications: 'settings:set-approval-notifications',
-  /** `{uid}` renderer → main (invoke, answers nothing): the session the chat shows now, or null — it is never notified (DK-14). */
+  /** `{uid}` renderer → main (invoke, answers nothing): the session the chat shows now, or null — it is never notified. */
   attentionFront: 'attention:front',
   /** Event main → renderer {@link AttentionFocus}: a notification or the tray was clicked; the renderer opens that session, or the approval's. */
   attentionFocus: 'attention:focus',
@@ -187,7 +187,7 @@ export interface LocalRuntimeInfo {
   port: number;
   /** agent-runtimes' version, as `agent --version` said it. */
   version: string;
-  /** Where each declared credential came from (O-2). */
+  /** Where each declared credential came from. */
   credentials: Record<string, CredentialSource>;
 }
 
@@ -195,7 +195,7 @@ export interface LocalRuntimeInfo {
 export interface RememberedFolders {
   /** The last ten, the most recent first. */
   folders: string[];
-  /** The last folder worked in, whose runtime starts at launch (O-7); null when none. */
+  /** The last folder worked in, whose runtime starts at launch; null when none. */
   last: string | null;
 }
 
@@ -203,7 +203,7 @@ export interface RememberedFolders {
 export interface HarnessCheckResult {
   harness: HarnessFacts;
   check: HarnessCheck;
-  /** Which credential source was used, said (O-2), or empty when none was found. */
+  /** Which credential source was used, said, or empty when none was found. */
   credentialSaid: string;
 }
 

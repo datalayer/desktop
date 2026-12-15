@@ -4,7 +4,7 @@
  */
 
 /**
- * The application the agent runs as (DESKTOP DK-07): the blank harness
+ * The application the agent runs as: the blank harness
  * application by default, then the folder's own Appspecs when the main
  * process lists them.
  *

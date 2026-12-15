@@ -4,7 +4,7 @@
  */
 
 /**
- * The app menu (DESKTOP DK-04): it says what the app can do. *File → Work
+ * The app menu: it says what the app can do. *File → Work
  * in a folder…*, *New session on Datalayer…*, *Import a session…*, *Stop
  * the local runtime*; *View → Home*, *Command palette…* and the developer
  * tools; then one menu per product, as the header's switch has them —
@@ -61,9 +61,9 @@ export interface MenuState {
   appName: string;
   /** The person is signed in to Datalayer. */
   signedIn: boolean;
-  /** A local runtime (`agent serve local:`) of the app is running (DK-05). */
+  /** A local runtime (`agent serve local:`) of the app is running. */
   localRuntimeRunning: boolean;
-  /** A session is open in the chat (DK-07). */
+  /** A session is open in the chat. */
   sessionInFront: boolean;
   /** The developer tools are allowed. */
   devTools: boolean;
@@ -439,8 +439,8 @@ let followingRuntimes = false;
 
 /**
  * The state now: what was last said of sign-in and the session in front,
- * and whether a local runtime runs, asked each time (DK-05's
- * `anyLocalRuntime`).
+ * and whether a local runtime runs, asked each time
+ * (`anyLocalRuntime`).
  */
 function currentState(): MenuState {
   if (!state) {
@@ -519,7 +519,7 @@ function electronEntry(entry: MenuEntry): Electron.MenuItemConstructorOptions {
  */
 export function createMenu(): void {
   if (!followingRuntimes) {
-    // A runtime started or stopped (DK-05) shows or hides its stop.
+    // A runtime started or stopped shows or hides its stop.
     followingRuntimes = true;
     localRuntimes.onChange(() => createMenu());
   }
@@ -531,7 +531,7 @@ export function createMenu(): void {
 
 /**
  * Rebuilds the menu with part of the state changed: sign-in and sign-out,
- * a session in front (DK-07); a local runtime started or stopped (DK-05)
+ * a session in front; a local runtime started or stopped
  * is read from the runtimes themselves.
  *
  * @param changed - The part that changed.

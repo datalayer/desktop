@@ -23,7 +23,8 @@ A desktop that supports chat sessions: the sessions you opened on Datalayer and 
 
 Home is where the app opens once you are signed in:
 
-- **What waits for you**, first, when a call waits for your approval.
+- **The ring**, first: Ready, Studio, Serve, and back, around your agent. Ready measures how ready you are for agents, Studio builds your own agent, Serve answers every agent behind the Shield, and what you serve is measured again. Each step opens its product, and each product keeps its step's colour across the app.
+- **What waits for you**, when a call waits for your approval.
 - **Your website, for AI agents**: its score today beside the score it would have with Agent Server, from its newest audit; *Audit a website* when none is measured yet.
 - **Get set up**: the steps to an agent in service — measure your website, publish an agent, connect your website — each marked done or to do, the next one with its button.
 - **Traffic**: the requests that reached your published agents, day by day.

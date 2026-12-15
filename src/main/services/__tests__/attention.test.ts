@@ -4,7 +4,7 @@
  */
 
 /**
- * The OS tells the person (DESKTOP DK-14): a banner for a finished turn, a
+ * The OS tells the person: a banner for a finished turn, a
  * question asked, a runtime gone and an approval raised — for every session
  * but the one in front; a dock bounce or a taskbar flash instead of a
  * banner while the app is frontmost; the body names the class and never

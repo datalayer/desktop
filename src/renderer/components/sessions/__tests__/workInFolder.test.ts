@@ -4,7 +4,7 @@
  */
 
 /**
- * Work in a folder (DESKTOP DK-07), the pure parts: the harness choices
+ * Work in a folder, the pure parts: the harness choices
  * with their terms, the applications offered, the configure body, the
  * agent made, the session the start stream names, a refusal as the
  * runtime said it, the chat's protocol on a local runtime.

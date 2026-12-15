@@ -4,7 +4,7 @@
  */
 
 /**
- * An application's Activity, native (DESKTOP DK-02): its sessions from the
+ * An application's Activity, native: its sessions from the
  * Sessions page's own list (`sessions:list`, both places), newest first,
  * each with its state, agent, version, place and lineage; a row opens the
  * session in the Sessions tab's chat.

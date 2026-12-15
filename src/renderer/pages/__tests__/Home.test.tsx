@@ -13,7 +13,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { getColorPalette } from '@datalayer/primer-addons';
 import Home, { type HomeProps } from '../Home';
+import { productInksOf, RING_STEP_OF } from '../../navigation/ring';
+import { useThemeStore } from '../../theme/themeStore';
 
 const api = {
   readySites: vi.fn(),
@@ -124,6 +127,73 @@ describe('Home', () => {
     expect(await score.findByText('Not measured yet')).toBeInTheDocument();
     await user.click(score.getByRole('button', { name: 'Audit a website' }));
     expect(onPlace).toHaveBeenCalledWith('ready/audit', 'audit-website');
+  });
+
+  it('draws the ring first, each step opening its product in the app', async () => {
+    const onProduct = vi.fn();
+    const user = userEvent.setup();
+    render(<Home {...props} onProduct={onProduct} />);
+    const ring = screen.getByTestId('home-ring');
+    expect(ring).toHaveAccessibleName(
+      'Ready, Studio, Serve: one loop around your agent'
+    );
+    // Above everything else on the page.
+    expect(
+      ring.compareDocumentPosition(screen.getByTestId('home-score')) &
+        Node.DOCUMENT_POSITION_FOLLOWING
+    ).toBeTruthy();
+
+    const drawing = ring.querySelector('[data-agents-ring]');
+    expect(drawing).toHaveAttribute('data-agents-ring', 'all');
+    expect(drawing?.querySelector('[data-agents-ring-marker]')).not.toBeNull();
+    const steps = Array.from(drawing?.querySelectorAll('a[data-step]') ?? []);
+    expect(steps.map(step => step.getAttribute('data-step'))).toEqual([
+      'ready',
+      'studio',
+      'serve',
+    ]);
+    for (const step of steps) {
+      // A link the app answers itself: never followed.
+      const followed = !step.dispatchEvent(
+        new MouseEvent('click', { bubbles: true, cancelable: true })
+      );
+      expect(followed).toBe(true);
+    }
+    expect(onProduct.mock.calls.map(([product]) => product)).toEqual([
+      'ready',
+      'studio',
+      'server',
+    ]);
+
+    onProduct.mockClear();
+    const said = within(ring);
+    expect(
+      Array.from(ring.querySelectorAll('[data-ring-step]')).map(step =>
+        step.getAttribute('data-ring-step')
+      )
+    ).toEqual(['ready', 'studio', 'server']);
+    await user.click(
+      said.getByRole('button', { name: 'Serve · Agent Server' })
+    );
+    expect(onProduct).toHaveBeenCalledWith('server');
+    expect(
+      said.getByText('Then back to Ready: what you serve is measured again.')
+    ).toBeInTheDocument();
+  });
+
+  it('says each product in the colour of its step on the ring', () => {
+    useThemeStore.setState({ colorMode: 'dark', theme: 'agent' });
+    render(<Home {...props} />);
+    const inks = productInksOf(getColorPalette('agent', 'dark'));
+    expect(new Set(Object.values(inks)).size).toBe(3);
+    for (const product of ['ready', 'studio', 'server'] as const) {
+      const stroke = document
+        .querySelector(
+          `a[data-step="${RING_STEP_OF[product]}"] circle[fill="none"]`
+        )
+        ?.getAttribute('stroke');
+      expect(stroke).toBe(inks[product]);
+    }
   });
 
   it('shows the traffic and each product’s own line', async () => {

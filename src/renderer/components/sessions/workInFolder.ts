@@ -4,7 +4,7 @@
  */
 
 /**
- * Work in a folder (DESKTOP DK-07), the pure parts: the harnesses as the
+ * Work in a folder, the pure parts: the harnesses as the
  * picker lists them with their terms; the agents offered — the blank
  * harness agent (extending the harness's coding agent, reading and editing
  * in the folder done, deleting and running a command asked first, every

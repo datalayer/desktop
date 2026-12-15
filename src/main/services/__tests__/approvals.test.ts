@@ -4,7 +4,7 @@
  */
 
 /**
- * Waiting for you, the two sources in the main process (DESKTOP DK-13): a
+ * Waiting for you, the two sources in the main process: a
  * local runtime's approvals read from its websocket's snapshots and decided
  * over it, the next snapshot confirming; Datalayer's polled at ai-agents,
  * read again before deciding, a 409 said as answered elsewhere, a 404

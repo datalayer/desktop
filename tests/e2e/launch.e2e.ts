@@ -4,7 +4,7 @@
  */
 
 /**
- * The app launches (DESKTOP DK-15): the window opens on the Login page
+ * The app launches: the window opens on the Login page
  * with the two ways to sign in, no web page is embedded (Apps is the
  * app's own page), the menu says what the app can do while signed out, and
  * no renderer can ask for the token.

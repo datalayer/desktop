@@ -4,7 +4,7 @@
  */
 
 /**
- * Apps' shapes (DESKTOP DK-02): the agents as the Operator lists them,
+ * Apps' shapes: the agents as the Operator lists them,
  * one agent's spec from its draft definition, the deployments as
  * ai-agents answers them, the one change offered, the landing's origin and
  * the web Apps' pages.

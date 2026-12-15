@@ -4,7 +4,7 @@
  */
 
 /**
- * An application's Build, native (DESKTOP DK-02): its Appspec read from
+ * An application's Build, native: its Appspec read from
  * its Spacer item — the facts, the problems agent-runtimes' reader found,
  * the YAML its writer gives — read-only; editing, validating and shipping
  * are the web Apps', opened on datalayer.ai.

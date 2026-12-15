@@ -4,7 +4,8 @@
  */
 
 /**
- * Home, as on the web: what waits for the person first, then the score of
+ * Home, as on the web: the ring of the three products around the agent,
+ * each step opening its product, what waits for the person, the score of
  * their website today beside the score with Agent Server, the steps to an
  * agent in service (the next one with its button), the traffic of their
  * published agents, and the three products, each with one line of the
@@ -18,7 +19,7 @@
  */
 
 import React, { useCallback, useEffect, useState } from 'react';
-import { Button, Heading, IconButton, Text } from '@primer/react';
+import { Button, Heading, IconButton, Link, Text } from '@primer/react';
 import { Box, Card } from '@datalayer/primer-addons';
 import {
   ArrowRightIcon,
@@ -32,17 +33,21 @@ import type { Intent } from '../../shared/commands';
 import {
   APPROVALS_PLACE,
   type PlaceId,
+  productOf,
   PRODUCTS,
   type ProductKey,
   sectionAt,
   HOME_PLACE,
 } from '../../shared/navigation';
 import type { ServerTraffic } from '@datalayer/agent-server/client';
+import AgentsRing from '../components/products/AgentsRing';
 import PageHeader from '../components/products/PageHeader';
 import TrafficBars from '../components/products/TrafficBars';
 import { PRODUCT_ICONS } from '../navigation/icons';
+import { type RingProduct, useProductInks } from '../navigation/ring';
 import { quiet, trafficFactsOf } from './agentServerPage';
 import {
+  HOME_RING,
   HOME_WORDS,
   type HomeRead,
   homeMeasuring,
@@ -76,6 +81,9 @@ const STATE_ICONS: Record<
   todo: { icon: CircleIcon, color: 'fg.muted', said: 'To do' },
   unknown: { icon: DashIcon, color: 'fg.subtle', said: 'Not checked' },
 };
+
+/** The ring's width on Home: wide enough for the verbs under its steps. */
+const RING_WIDTH = 320;
 
 const cardTitle = { fontSize: 1, m: 0, color: 'fg.muted', fontWeight: 600 };
 
@@ -112,6 +120,7 @@ const Home: React.FC<HomeProps> = ({
   onPlace,
   onProduct,
 }) => {
+  const inks = useProductInks();
   const [read, setRead] = useState<HomeRead>({});
   const [traffic, setTraffic] = useState<ServerTraffic | undefined>();
   const [reading, setReading] = useState(false);
@@ -180,10 +189,73 @@ const Home: React.FC<HomeProps> = ({
       </PageHeader>
       <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
         <Box sx={{ p: 4, maxWidth: 1080, display: 'grid', gap: 4 }}>
-          {/* The top of Home is the place of the shared drawing of the three
-              products around the agent (Ready → Studio → Serve), from
-              @datalayer/design once it ships: it goes here, above what
-              waits and the score. None is drawn by the app itself. */}
+          <Card
+            as="section"
+            border
+            shadow="none"
+            flexDirection="row"
+            aria-label={HOME_RING.title}
+            data-testid="home-ring"
+            sx={{
+              p: 4,
+              gap: 5,
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexWrap: 'wrap',
+            }}
+          >
+            <Box sx={{ width: RING_WIDTH, maxWidth: '100%', flexShrink: 0 }}>
+              <AgentsRing
+                width={RING_WIDTH}
+                animated
+                title={HOME_RING.title}
+                onProduct={onProduct}
+              />
+            </Box>
+            <Box
+              as="ol"
+              sx={{
+                listStyle: 'none',
+                m: 0,
+                p: 0,
+                display: 'grid',
+                gap: 3,
+                flex: '1 1 260px',
+                maxWidth: 420,
+              }}
+            >
+              {HOME_RING.steps.map(step => (
+                <Box
+                  as="li"
+                  key={step.product}
+                  data-ring-step={step.product}
+                  sx={{
+                    pl: 3,
+                    borderLeft: '3px solid',
+                    borderColor: inks[step.product],
+                  }}
+                >
+                  <Link
+                    as="button"
+                    type="button"
+                    onClick={() => onProduct(step.product)}
+                    sx={{ fontWeight: 'semibold', color: 'fg.default' }}
+                  >
+                    {`${step.word} · ${productOf(step.product).label}`}
+                  </Link>
+                  <Text
+                    sx={{ display: 'block', fontSize: 1, color: 'fg.muted' }}
+                  >
+                    {step.says}
+                  </Text>
+                </Box>
+              ))}
+              <Text as="li" sx={{ pl: 3, fontSize: 1, color: 'fg.muted' }}>
+                {HOME_RING.back}
+              </Text>
+            </Box>
+          </Card>
+
           {waiting ? (
             <Card
               border
@@ -453,8 +525,8 @@ const Home: React.FC<HomeProps> = ({
               {PRODUCTS.filter(product => product.key !== 'home').map(
                 product => {
                   const ProductIcon = PRODUCT_ICONS[product.key];
-                  const line =
-                    lines[product.key as Exclude<ProductKey, 'home'>];
+                  const key = product.key as RingProduct;
+                  const line = lines[key];
                   return (
                     <Card
                       key={product.key}
@@ -472,12 +544,14 @@ const Home: React.FC<HomeProps> = ({
                         textAlign: 'left',
                         font: 'inherit',
                         color: 'fg.default',
+                        borderTop: '3px solid',
+                        borderTopColor: inks[key],
                       }}
                     >
                       <Box
                         sx={{ display: 'flex', alignItems: 'center', gap: 2 }}
                       >
-                        <Box sx={{ color: 'accent.fg', display: 'flex' }}>
+                        <Box sx={{ color: inks[key], display: 'flex' }}>
                           <ProductIcon size={16} />
                         </Box>
                         <Text sx={{ flex: 1, fontWeight: 'semibold' }}>

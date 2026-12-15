@@ -4,7 +4,7 @@
  */
 
 /**
- * Waiting for you, in the chat (DESKTOP DK-13, the banner's rules): which
+ * Waiting for you, in the chat (the banner's rules): which
  * of the approvals the main process holds — read from either place, one
  * websocket per local runtime, ai-agents polled — belong in the banner of
  * the chat in front (its place's and its agent's), as `<Chat

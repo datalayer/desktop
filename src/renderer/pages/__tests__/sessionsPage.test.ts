@@ -4,10 +4,10 @@
  */
 
 /**
- * The Sessions page's view model (DESKTOP DK-07, DK-09): the merged list
+ * The Sessions page's view model: the merged list
  * paged, the entries by uid, and what opening a row does — a session held
- * in VS Code or a terminal refused until paused (D-12), an ended one, a
- * folder unknown (DK-26), an application not always on, the folder's
+ * in VS Code or a terminal refused until paused, an ended one, a
+ * folder unknown, an application not always on, the folder's
  * runtime started first.
  */
 
@@ -244,7 +244,7 @@ describe('opening a row', () => {
     );
   });
 
-  it('refuses a session open in VS Code or a terminal until it is paused (D-12), and an ended one', () => {
+  it('refuses a session open in VS Code or a terminal until it is paused, and an ended one', () => {
     const elsewhere = openDecision(
       entry({ held: false }, LOCAL, '/home/me/elsewhere'),
       RUNNING,
@@ -288,7 +288,7 @@ describe('opening a row', () => {
     });
   });
 
-  it('says a paused local session’s folder is unknown (DK-26 not yet answered)', () => {
+  it('says a paused local session’s folder is unknown', () => {
     const decision = openDecision(
       entry({ state: 'paused', turn: '', held: false }, LOCAL),
       RUNNING,

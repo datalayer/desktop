@@ -120,7 +120,7 @@ const Login: React.FC<LoginProps> = ({ onUserDataFetched }) => {
     }
   }, [formData, way, authService, onUserDataFetched]);
 
-  // A sign-in with a provider ended in a sentence (DK-03).
+  // A sign-in with a provider ended in a sentence.
   const handleSignInFailed = useCallback((sentence: string) => {
     setState(prev => ({ ...prev, loading: false, error: sentence }));
   }, []);

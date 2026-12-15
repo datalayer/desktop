@@ -4,7 +4,7 @@
  */
 
 /**
- * Apps, native — the main process's side (DESKTOP DK-02). The
+ * Apps, native — the main process's side. The
  * *Apps* tab is the app's own React page; what it reads of Datalayer is
  * read here, with the token this process holds, and handed over IPC as the
  * Sessions page's lists are: the person's agents (the Operator's, through

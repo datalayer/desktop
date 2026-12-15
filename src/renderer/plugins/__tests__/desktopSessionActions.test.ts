@@ -4,7 +4,7 @@
  */
 
 /**
- * The app's entries on a session's menu (DESKTOP DK-10): which apply per
+ * The app's entries on a session's menu: which apply per
  * place and state, what each does through the session API and the ways
  * the page lends, what each says, and a refusal passed on as the runtime
  * said it.

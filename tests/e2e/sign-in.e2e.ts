@@ -4,7 +4,7 @@
  */
 
 /**
- * Sign-in with a stub IAM (DESKTOP DK-03, DK-15): with a provider in a
+ * Sign-in with a stub IAM: with a provider in a
  * sign-in window of its own — IAM asked for the page with the
  * `datalayer://auth` callback, its page sent on to the callback, the token
  * kept, the app signed in, the window closed, the menu with its signed-in
