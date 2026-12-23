@@ -9,7 +9,9 @@
  * their website today beside the score with Agent Server, the steps to an
  * agent in service (the next one with its button), the traffic of their
  * published agents, and the three products, each with one line of the
- * person's own.
+ * person's own. Above them, the person's agents and sessions, each row
+ * paused, resumed, opened or removed there, and the decks
+ * (`components/home/AgentsAndSessions`).
  *
  * Every figure is read through the main process (`ready:*`, `server:*`,
  * `apps:*`), each on its own: one that is refused leaves its part saying
@@ -40,6 +42,7 @@ import {
   HOME_PLACE,
 } from '../../shared/navigation';
 import type { ServerTraffic } from '@datalayer/agent-server/client';
+import AgentsAndSessions from '../components/home/AgentsAndSessions';
 import AgentsRing from '../components/products/AgentsRing';
 import PageHeader from '../components/products/PageHeader';
 import TrafficBars from '../components/products/TrafficBars';
@@ -285,6 +288,12 @@ const Home: React.FC<HomeProps> = ({
               </Button>
             </Card>
           ) : null}
+
+          <AgentsAndSessions
+            isAuthenticated={isAuthenticated}
+            active={active}
+            onPlace={onPlace}
+          />
 
           <Box
             sx={{

@@ -11,7 +11,8 @@
  *
  * Sessions (the day-one contract): `local-runtime:*`,
  * `sessions:*`, `approvals:*`, `dialog:*`, `shell:reveal`, `apps:*`,
- * `attention:*`. The pure logic of the rows and the merge is not here but
+ * `attention:*`; Home's agents and sessions (`home:*`) and the decks
+ * servers (`decks:*`). The pure logic of the rows and the merge is not here but
  * in agent-runtimes `portable/`; these are the shapes that
  * travel.
  *
@@ -38,6 +39,11 @@ import type {
   SessionFilter,
   SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
+import type {
+  HomeAgent,
+  HomeSession,
+} from '@datalayer/agent-runtimes/lib/portable/agentsHome';
+import type { DecksMcpServer } from '@datalayer/agent-runtimes/lib/portable/decksServer';
 import type { DeploymentStateChange } from '../apps';
 import {
   type ProfileNames,
@@ -184,6 +190,20 @@ export const IPC = {
   attentionFront: 'attention:front',
   /** Event main → renderer {@link AttentionFocus}: a notification or the tray was clicked; the renderer opens that session, or the approval's. */
   attentionFocus: 'attention:focus',
+  /** → {@link AgentsHomeRead}: the person's agents and sessions, as Home lists them. */
+  homeAgents: 'home:agents',
+  /** {@link AgentsHomeAct} → {@link AgentsHomeRead}: a row's pause, resume or removal done (confirmed by the renderer first), then read again. */
+  homeAgentsAct: 'home:agents-act',
+  /** `{folder, deckId?}` → {@link DecksServerInfo}: the folder's decks server, started when it is not running, and its window opened on the decks or on one deck. */
+  decksOpen: 'decks:open',
+  /** `{folder, title}` → {@link DecksServerInfo}: the starter deck created under an id made from the title, and opened. */
+  decksNew: 'decks:new',
+  /** `{folder?}` → void: that folder's decks server, or every one, stopped; its window closed. */
+  decksStop: 'decks:stop',
+  /** → {@link DecksServerInfo}[]: the decks servers running now. */
+  decksList: 'decks:list',
+  /** Event: a decks server started or stopped. */
+  decksChanged: 'decks:changed',
 } as const;
 
 /** One of the channels. */
@@ -228,6 +248,44 @@ export interface SessionsListed {
   places: PlaceGroup[];
   signedIn: boolean;
   folders: RememberedFolders;
+}
+
+/** What Home lists of the person's agents and sessions (`home:agents`). */
+export interface AgentsHomeRead {
+  signedIn: boolean;
+  /** Running first, then changing, then paused (`homeAgentsOf`). */
+  agents: HomeAgent[];
+  /** Open and paused, most recently active first (`homeSessionsOf`); the page cuts them. */
+  sessions: HomeSession[];
+  /** A list that could not be read, a sentence each. */
+  problems: string[];
+  /** What the action did, or why it was refused; `''` for nothing. */
+  said: string;
+}
+
+/** The verbs the main process does for a row: opening and a new session are the renderer's. */
+export const AGENTS_HOME_VERBS = ['pause', 'resume', 'remove'] as const;
+
+/** A row's verb: an agent by its runtime's uid, a session by its key. */
+export type AgentsHomeAct =
+  | { target: 'agent'; uid: string; action: (typeof AGENTS_HOME_VERBS)[number] }
+  | {
+      target: 'session';
+      key: string;
+      action: (typeof AGENTS_HOME_VERBS)[number];
+    };
+
+/** A decks server running for one folder, as the renderer sees it (no pid, no path). */
+export interface DecksServerInfo {
+  folder: string;
+  folderName: string;
+  /** `http://127.0.0.1:<port>`: the page's origin, the one its MCP server answers. */
+  origin: string;
+  /** datalayer_decks' version. */
+  version: string;
+  mcpServer: DecksMcpServer;
+  /** The deck opened, when one was. */
+  deckId?: string;
 }
 
 /** A pending approval of either place, as the banner and the OS say it. */
@@ -662,4 +720,54 @@ export function readSwitch(value: unknown, channel: string): boolean {
     throw new Error(`${channel} takes on as true or false.`);
   }
   return on;
+}
+
+/** `home:agents-act {target, uid | key, action}`: a pause, a resume or a removal of one row. */
+export function readAgentsHomeAct(value: unknown): AgentsHomeAct {
+  const channel = IPC.homeAgentsAct;
+  const read = record(value, channel);
+  const action = read.action;
+  if (!(AGENTS_HOME_VERBS as readonly unknown[]).includes(action)) {
+    throw new Error(
+      `${channel} takes action as one of ${AGENTS_HOME_VERBS.join(', ')}, not ${JSON.stringify(action)}.`
+    );
+  }
+  const verb = action as AgentsHomeAct['action'];
+  if (read.target === 'agent') {
+    return { target: 'agent', uid: text(read, 'uid', channel), action: verb };
+  }
+  if (read.target === 'session') {
+    return { target: 'session', key: text(read, 'key', channel), action: verb };
+  }
+  throw new Error(
+    `${channel} takes target as agent or session, not ${JSON.stringify(read.target)}.`
+  );
+}
+
+/** `decks:open {folder, deckId?}`. */
+export function readDecksOpen(value: unknown): {
+  folder: string;
+  deckId?: string;
+} {
+  const read = record(value, IPC.decksOpen);
+  const deckId = optionalText(read, 'deckId', IPC.decksOpen);
+  return {
+    folder: text(read, 'folder', IPC.decksOpen),
+    ...(deckId ? { deckId } : {}),
+  };
+}
+
+/** `decks:new {folder, title}`: the title needs a letter or a digit to name the deck. */
+export function readDecksNew(value: unknown): {
+  folder: string;
+  title: string;
+} {
+  const read = record(value, IPC.decksNew);
+  const title = text(read, 'title', IPC.decksNew).trim();
+  if (!/[a-z0-9]/i.test(title)) {
+    throw new Error(
+      `${IPC.decksNew} takes a title with a letter or a digit to name the deck.`
+    );
+  }
+  return { folder: text(read, 'folder', IPC.decksNew), title };
 }

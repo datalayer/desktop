@@ -604,7 +604,12 @@ export function createLocalRuntimes(deps: LocalRuntimeDeps): LocalRuntimes {
   };
 }
 
-async function terminate(child: ChildProcess): Promise<void> {
+/**
+ * Stops a child: SIGTERM, then SIGKILL after five seconds.
+ *
+ * @param child - The process.
+ */
+export async function terminate(child: ChildProcess): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) {
     return;
   }

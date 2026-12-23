@@ -33,7 +33,10 @@ import type {
   SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 import type {
+  AgentsHomeAct,
+  AgentsHomeRead,
   ApprovalDecided,
+  DecksServerInfo,
   ApprovalDecision,
   FileOpened,
   FileSaved,
@@ -182,6 +185,24 @@ export interface DesktopAPI {
     setDeploymentState: (
       change: DeploymentStateChange
     ) => Promise<AppDeployment>;
+  };
+  home: {
+    /** `home:agents`: the person's agents and sessions, as Home lists them. */
+    agents: () => Promise<AgentsHomeRead>;
+    /** `home:agents-act`: a row's pause, resume or removal (confirmed first), then the lists read again. */
+    act: (act: AgentsHomeAct) => Promise<AgentsHomeRead>;
+  };
+  decks: {
+    /** `decks:open {folder, deckId?}`: the folder's decks server, started when it is not running; its window on the decks or one deck. */
+    open: (folder: string, deckId?: string) => Promise<DecksServerInfo>;
+    /** `decks:new {folder, title}`: a starter deck made from the title, opened. */
+    create: (folder: string, title: string) => Promise<DecksServerInfo>;
+    /** `decks:stop {folder?}`: that folder's decks server, or every one. */
+    stop: (folder?: string) => Promise<void>;
+    /** `decks:list`: the decks servers running now. */
+    list: () => Promise<DecksServerInfo[]>;
+    /** `decks:changed`: a decks server started or stopped. */
+    onChanged: (callback: () => void) => Unsubscribe;
   };
   attention: {
     /** `attention:front {uid}`: the session the chat shows now, or null — never notified. */

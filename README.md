@@ -26,6 +26,11 @@ Home is where the app opens once you are signed in:
 
 - **The ring**, first: Ready, Studio, Serve, and back, around your agent. Ready measures how ready you are for agents, Studio builds your own agent, Serve answers every agent behind the Shield, and what you serve is measured again. Each step opens its product, and each product keeps its step's colour across the app.
 - **What waits for you**, when a call waits for your approval.
+- **Your agents and sessions**: your agents on Datalayer — running, starting or pausing, paused — each always-on one marked, with its phase and how many sessions it holds; and your open and paused sessions, on Datalayer and on this machine, most recently active first. Past six sessions, the first three and the last three are shown, with *show all* between. Each row does what it offers now:
+  - an agent: *New session* (the Sessions page's picker), *Pause* (every session on it is paused, its address kept), *Resume*, *Remove* (asked first: its sessions end, each conversation kept as ended history, and its runtime is deleted — a pause keeps it);
+  - a session: *Open* (its chat on the Sessions page), *Pause* (its agent runs on with its other sessions), *Resume* (a session paused with its agent comes back by resuming the agent), *Remove* (asked first: it is deleted for good, with its conversation).
+  A refusal is said as the service said it. While an agent is starting, pausing or resuming, the list is read again every five seconds.
+- **Decks**: *New deck* asks a title and opens the new deck; *Open decks* opens your decks. Both run [Datalayer Decks](https://github.com/datalayer/decks)' server in the last folder you worked in (or one you pick), on this machine only, and open it in its own window, where you write and edit decks with its agent and its tools. See *Decks* below.
 - **Your website, for AI agents**: its score today beside the score it would have with Agent Server, from its newest audit; *Audit a website* when none is measured yet.
 - **Get set up**: the steps to an agent in service — measure your website, publish an agent, connect your website — each marked done or to do, the next one with its button.
 - **Traffic**: the requests that reached your published agents, day by day.
@@ -40,6 +45,12 @@ Home is where the app opens once you are signed in:
 - **A coding agent in your folder.** *File → Work in a folder…* picks a folder, a coding agent and the agent it works as; it runs in that folder, behind the Shield, with your folder's own `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.goosehints` kept.
 - **Waiting for you.** When a rule says *ask me first*, the request appears whole in the chat — a write's diff, a command — and is approved or declined there. With another window in front, your OS shows a notification naming the agent and the action's class (never its arguments), the dock badge counts the sessions waiting, the tray lists them.
 - **Nothing syncs silently.** A session moves between the places by *Export* (a `<uid>.session.jsonl` file where you choose) and *Import…* (the place asked each time).
+
+### Decks
+
+Datalayer Decks' server runs **in a folder**, as a process the app manages: one per folder, on a free port of `127.0.0.1` (never reachable from another machine), its output in the app's log, stopped when you quit the app. Its agent's Jupyter and its MCP server work on that folder's files; its page is opened from the server's own address in a window of its own, and any other address opens in your browser. The deck agent signs in to Datalayer inside that window the first time (its model is Datalayer's AI inference); the app never hands it your token.
+
+It needs `decks` from `datalayer_decks` 1.0.30 or later, installed once: `uv tool install datalayer_decks`. The app finds it on `PATH`, in `uv tool`'s and `pipx`'s bins, or where `decksPath` in the app's `settings.json` says; when it is missing or older, the app says so and names the line to run. Decks are kept in `~/.datalayer/decks` unless `DATALAYER_DECKS_DIR` says otherwise.
 
 ### Agent Ready
 
@@ -141,7 +152,7 @@ For the agent itself (Claude Code, Codex), the app checks what the agent needs �
 1. **Download and Install** the application for your operating system.
 2. **Launch** Datalayer Desktop.
 3. **Sign in** - *Sign in with GitHub* or *Sign in with Google* opens Datalayer's sign-in in a small window of the app, closed once you are signed in. A token typed with its Run URL (*or with a token*, under the buttons) is the second way, for a self-hosted Datalayer or a machine without the browser flow. Your token is held by the app's main process only and kept in your OS keychain; no page of the app ever receives it.
-4. **Home** - the app opens on Home: your website's score, the steps to get set up, your traffic. *Agent Server → Sessions* lists your sessions: the ones on Datalayer, and *No session on this machine yet — File → Work in a folder…* until you open a folder.
+4. **Home** - the app opens on Home: your agents and sessions, your website's score, the steps to get set up, your traffic. *Agent Server → Sessions* lists your sessions: the ones on Datalayer, and *No session on this machine yet — File → Work in a folder…* until you open a folder.
 5. **Work in a folder** - *File → Work in a folder…*, pick a folder, Claude Code and the blank harness agent: the session's first line says your folder's instructions file is kept. Ask for an edit: the diff appears in the chat and the file changes in your folder. When a rule asks you first, decide in the chat.
 6. **A session on Datalayer** - *File → New session on Datalayer…* lists your always-on agents (turn on *Always on* in the agent's Ship tab on datalayer.ai); pick one and talk to it in the same chat. A session listed *on Datalayer* opens on the always-on runtime of its agent; one whose agent is not always on says so.
 7. **Come back** - quit and reopen: the local session is listed *paused* with its folder and resumes on it. `agent sessions list` in a terminal and VS Code's Sessions view show the same sessions; a session started in VS Code appears here as *open in VS Code or a terminal* until VS Code pauses it.

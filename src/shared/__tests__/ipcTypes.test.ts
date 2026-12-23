@@ -35,6 +35,9 @@ import {
   readAgentPath,
   readProfileNames,
   readSettingSwitch,
+  readAgentsHomeAct,
+  readDecksNew,
+  readDecksOpen,
 } from '../types/ipc.types';
 
 describe('the folders', () => {
@@ -355,6 +358,54 @@ describe('the account and the settings', () => {
     ).toEqual({ firstName: 'Ada', lastName: 'Lovelace' });
     expect(() => readProfileNames({ firstName: 'Ada' })).toThrow(
       'account:rename takes lastName as a non-empty string.'
+    );
+  });
+});
+
+describe("Home's agents and sessions", () => {
+  it('reads an agent verb by uid and a session verb by key', () => {
+    expect(
+      readAgentsHomeAct({ target: 'agent', uid: 'r1', action: 'pause' })
+    ).toEqual({ target: 'agent', uid: 'r1', action: 'pause' });
+    expect(
+      readAgentsHomeAct({
+        target: 'session',
+        key: 'datalayer:01J',
+        action: 'remove',
+      })
+    ).toEqual({ target: 'session', key: 'datalayer:01J', action: 'remove' });
+  });
+
+  it('refuses what the main process does not do: open and new session are the page’s', () => {
+    expect(() =>
+      readAgentsHomeAct({ target: 'session', key: 'k', action: 'open' })
+    ).toThrow('home:agents-act takes action as one of pause, resume, remove');
+    expect(() =>
+      readAgentsHomeAct({ target: 'runtime', uid: 'r1', action: 'pause' })
+    ).toThrow('home:agents-act takes target as agent or session');
+    expect(() =>
+      readAgentsHomeAct({ target: 'agent', action: 'pause' })
+    ).toThrow('uid');
+  });
+});
+
+describe('the decks', () => {
+  it('reads a folder with or without a deck', () => {
+    expect(readDecksOpen({ folder: '/p' })).toEqual({ folder: '/p' });
+    expect(readDecksOpen({ folder: '/p', deckId: 'q1' })).toEqual({
+      folder: '/p',
+      deckId: 'q1',
+    });
+    expect(() => readDecksOpen({})).toThrow('folder');
+  });
+
+  it('takes a title that names a deck', () => {
+    expect(readDecksNew({ folder: '/p', title: '  Q1 review ' })).toEqual({
+      folder: '/p',
+      title: 'Q1 review',
+    });
+    expect(() => readDecksNew({ folder: '/p', title: '—' })).toThrow(
+      'decks:new takes a title with a letter or a digit'
     );
   });
 });

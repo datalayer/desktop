@@ -371,6 +371,22 @@ const desktopAPI: DesktopAPI = {
     setDeploymentState: change =>
       ipcRenderer.invoke(IPC.appsDeploymentState, change),
   },
+  home: {
+    agents: () => ipcRenderer.invoke(IPC.homeAgents),
+    act: act => ipcRenderer.invoke(IPC.homeAgentsAct, act),
+  },
+  decks: {
+    open: (folder, deckId) =>
+      ipcRenderer.invoke(
+        IPC.decksOpen,
+        deckId ? { folder, deckId } : { folder }
+      ),
+    create: (folder, title) =>
+      ipcRenderer.invoke(IPC.decksNew, { folder, title }),
+    stop: folder => ipcRenderer.invoke(IPC.decksStop, folder ? { folder } : {}),
+    list: () => ipcRenderer.invoke(IPC.decksList),
+    onChanged: callback => on(IPC.decksChanged, () => callback()),
+  },
   attention: {
     front: uid => ipcRenderer.invoke(IPC.attentionFront, { uid }),
     onFocus: callback =>
