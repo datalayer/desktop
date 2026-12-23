@@ -70,6 +70,10 @@ export const SESSIONS_WORDS = {
     `${count} request${count === 1 ? '' : 's'} waiting for you`,
   deploymentsRefused: (why: string): string =>
     `Your agents on Datalayer could not be listed: ${why}`,
+  newSessionOn: (name: string): string =>
+    `A new session on ${name}: its first message opens it.`,
+  notTalkedToHere: (name: string): string =>
+    `${name} is not one of your always-on agents, the ones this chat talks to: pick one of them here, or talk to ${name} with \`agent\` or on datalayer.ai.`,
 } as const;
 
 /** How many rows a page shows before *Show more*. */
@@ -244,6 +248,47 @@ export function openDecision(
       state: row.state,
     },
     said,
+  };
+}
+
+const sameAddress = (one: string, other: string): boolean =>
+  one.replace(/\/+$/, '') === other.replace(/\/+$/, '');
+
+/**
+ * A new session on a running agent of Home: the chat opened on the
+ * always-on deployment whose runtime is that agent's (its address the same),
+ * as the picker's choice opens it — or no target and the sentence when the
+ * chat here talks to no deployment on that runtime.
+ *
+ * @param agent - The agent's name and its runtime's agent-runtimes address.
+ * @param agent.name - Its name, as Home lists it.
+ * @param agent.url - Its runtime's address; `''` when none was given.
+ * @param deployments - The picker's choices.
+ *
+ * @returns The target and what is said.
+ */
+export function newSessionOn(
+  agent: { name: string; url: string },
+  deployments: readonly AppChatChoice[]
+): { target: ChatTarget | null; said: string } {
+  const choice = agent.url
+    ? deployments.find(
+        one => one.kind === 'talk' && sameAddress(one.handle.url, agent.url)
+      )
+    : undefined;
+  if (!choice || choice.kind !== 'talk') {
+    return { target: null, said: SESSIONS_WORDS.notTalkedToHere(agent.name) };
+  }
+  return {
+    target: {
+      kind: 'datalayer',
+      uid: '',
+      handle: choice.handle,
+      place: { kind: 'datalayer' },
+      title: choice.handle.name,
+      state: 'open',
+    },
+    said: SESSIONS_WORDS.newSessionOn(choice.handle.name),
   };
 }
 

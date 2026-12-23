@@ -209,7 +209,7 @@ export async function startSessionsServices(): Promise<void> {
   decksServers.onChange(() => send(IPC.decksChanged));
   approvals.start();
   app.on('will-quit', event => {
-    if (localRuntimes.list().length === 0 && decksServers.list().length === 0) {
+    if (localRuntimes.list().length === 0 && !decksServers.busy()) {
       return;
     }
     event.preventDefault();

@@ -237,6 +237,97 @@ describe('the verbs', () => {
     expect(new Headers(init.headers).get('Authorization')).toBeNull();
   });
 
+  it('pauses an open session a resumed runtime only keeps: held again, then stopped', async () => {
+    const asked: string[] = [];
+    const fetcher = vi.fn(async (input: unknown, init?: RequestInit) => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      asked.push(`${method} ${url.replace(/^.*\/sessions\//, '')}`);
+      if (url.endsWith('/stop') && asked.length === 1) {
+        return new Response(JSON.stringify({ detail: 'Not held here.' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        });
+      }
+      if (url.endsWith('/resume')) {
+        // The resume's run, wrapped as the runtime wraps it.
+        return new Response('data: {"type":"RUN_FINISHED"}\n\n', {
+          status: 200,
+          headers: { 'Content-Type': 'text/event-stream' },
+        });
+      }
+      return new Response(
+        JSON.stringify({ uid: 'REMOTE', agent_uid: AGENT, state: 'open' }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    });
+    const home = createHomeAgents(
+      deps({ fetch: fetcher as unknown as typeof fetch })
+    );
+    const read = await home.read();
+    const remote = read.sessions.find(session => session.uid === 'REMOTE');
+    const said = await home.act({
+      target: 'session',
+      key: remote?.key ?? '',
+      action: 'pause',
+    });
+    expect(said).toBe(
+      'A talk is paused: its agent runs on, with its other sessions.'
+    );
+    expect(asked).toEqual([
+      'POST REMOTE/stop',
+      'GET REMOTE',
+      'POST REMOTE/resume',
+      'POST REMOTE/stop',
+    ]);
+    const [url, init] = fetcher.mock.calls[0] as [string, RequestInit];
+    // Its runtime's agents' address, from the runtime's ingress; the token with it.
+    expect(
+      url.startsWith('https://run1.datalayer.run/agent-runtimes/runtime-x/')
+    ).toBe(true);
+    expect(new Headers(init.headers).get('Authorization')).toBe(
+      'Bearer the-token'
+    );
+  });
+
+  it('resumes a session paused with its agent by resuming its agent, and offers no removal meanwhile', async () => {
+    const given = deps({
+      sessions: async () =>
+        listed([
+          entry(
+            {
+              uid: 'KEPT',
+              state: 'paused',
+              runs_on: { kind: 'runtime', uid: PAUSED },
+            },
+            { kind: 'datalayer' }
+          ),
+        ]),
+    });
+    const home = createHomeAgents(given);
+    const read = await home.read();
+    expect(read.sessions[0].actions).toEqual(['open', 'resume']);
+    const said = await home.act({
+      target: 'session',
+      key: read.sessions[0].key,
+      action: 'resume',
+    });
+    expect(said).toContain('was paused with analyst, which is resuming');
+    expect(said).toContain('Paused on its own before, it stays paused');
+    const calls = (given.fetch as unknown as ReturnType<typeof vi.fn>).mock
+      .calls as [string, RequestInit][];
+    expect(calls.map(([url]) => url)).toEqual([
+      `https://run1.datalayer.run/api/runtimes/v1/runtimes/${PAUSED}/resume`,
+    ]);
+    expect(
+      await home.act({
+        target: 'session',
+        key: read.sessions[0].key,
+        action: 'remove',
+      })
+    ).toBe('A talk does not offer remove now: refresh, then try again.');
+  });
+
   it('refuses a verb the row does not offer, asking nothing', async () => {
     const given = deps();
     const home = createHomeAgents(given);

@@ -12,8 +12,10 @@
  * and removal go to the runtimes service (`agentsLifecycleClient`: `POST
  * /api/runtimes/v1/runtimes/{uid}/pause|resume`, `DELETE …/{uid}`); a
  * session's to its agent's session API on the runtime that holds it
- * (`agentSessionsClient`: `stop`, `resume`, `remove`), a session paused with
- * its agent resumed by resuming its agent. Opening a session and a new
+ * (`agentSessionsClient`: `resume`, `remove`, and `pauseSession`, which
+ * pauses as `agent sessions pause` does), a session paused with its agent
+ * resumed by resuming its agent — one paused on its own before stays paused
+ * then, and is resumed itself once its agent runs. Opening a session and a new
  * session are the renderer's (the Sessions page's chat); a removal is
  * confirmed by the renderer before it is asked.
  *
@@ -27,6 +29,7 @@ import {
   homeAgentsOf,
   type HomeSession,
   homeSessionsOf,
+  pauseSession,
   sessionBaseOf,
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
 import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
@@ -141,7 +144,10 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
       // Paused with its agent: it comes back with its agent.
       const agent = agents.find(one => one.uid === session.resumeAgent);
       await lifecycle().resume(session.resumeAgent);
-      return HOME_WORDS.resumed(agent?.name ?? session.resumeAgent);
+      return HOME_WORDS.sessionResumedWithAgent(
+        title,
+        agent?.name ?? session.resumeAgent
+      );
     }
     const base = sessionBaseOf(session, agents);
     if (typeof base === 'string') {
@@ -156,7 +162,7 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
     });
     switch (action) {
       case 'pause':
-        await client.stop(session.uid);
+        await pauseSession(client, session.uid);
         return HOME_WORDS.sessionPaused(title);
       case 'resume':
         await client.resume(session.uid, { onEvent: () => undefined });

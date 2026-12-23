@@ -10,16 +10,20 @@
  * found in `decksPath` of the app's `settings.json` first, then `PATH`, then
  * `uv tool`'s and `pipx`'s bins; on a free loopback port; ready when
  * `/config` names its MCP server; its output in the app's log; stopped
- * when the person stops it or the app quits (closing its window leaves it
- * running). The server runs in the folder: its agent's Jupyter
- * sandbox and its MCP server's files are the folder's.
+ * when its window closes, when the person stops it or when the app quits —
+ * one still starting too. The server runs in the folder: its agent's
+ * Jupyter sandbox and its MCP server's files are the folder's. `decks` is
+ * always run without a shell (`decksInvocation`), with the trimmed
+ * environment: a deck's title is an argument, never a command line.
  *
  * Each server's page opens in its own window, on the server's own origin
  * (`http://127.0.0.1:<port>`): the MCP server refuses a browser request
  * whose `Origin` is not the `Host` it was asked at, so the page is never
  * framed from elsewhere. The window has no preload and no Node, a
  * partition of its own (`persist:decks`, the page agent's sign-in kept
- * there), and opens any other address in the person's browser.
+ * there), where a page is granted the clipboard and nothing else (no
+ * camera, microphone, location, notifications…), and opens any other
+ * address in the person's browser.
  *
  * The pure parts — candidate paths, the version floor, the arguments, the
  * environment (no token: the page agent signs in itself), the deck id,
@@ -29,12 +33,12 @@
  * @module main/services/decks-server
  */
 
-import { type ChildProcess, spawn } from 'child_process';
+import { type ChildProcess, execFile, spawn } from 'child_process';
 import { createServer } from 'net';
 import { homedir } from 'os';
 import { basename } from 'path';
 import * as readline from 'readline';
-import { app, BrowserWindow, shell } from 'electron';
+import { app, BrowserWindow, session, shell } from 'electron';
 import log from 'electron-log/main';
 import {
   candidateDecksPaths,
@@ -46,6 +50,7 @@ import {
   decksConfigOf,
   decksDetection,
   decksEnvironment,
+  decksInvocation,
   decksNewArguments,
   decksOriginOf,
   decksServerArguments,
@@ -57,13 +62,22 @@ import {
 } from '@datalayer/agent-runtimes/lib/portable/decksServer';
 import type { DecksServerInfo } from '../../shared/types/ipc.types';
 import { settingText } from './desktop-settings';
-import { pathExists, runCommand, terminate } from './local-runtime';
+import { pathExists, terminate } from './local-runtime';
 
 /** The setting of `settings.json` that says where `decks` is. */
 export const DECKS_PATH_SETTING = 'decksPath';
 
 /** The partition of the decks windows: the page agent's sign-in kept apart from the app's. */
 export const DECKS_PARTITION = 'persist:decks';
+
+/** What a decks page is granted: the clipboard (copying a slide's text), and nothing else. */
+export const DECKS_PERMISSIONS: readonly string[] = [
+  'clipboard-read',
+  'clipboard-sanitized-write',
+];
+
+/** How long `decks about` and `decks new` have to answer. */
+const DECKS_COMMAND_TIMEOUT_MS = 30_000;
 
 /** A decks server running for one folder. */
 interface Running {
@@ -103,6 +117,8 @@ export interface DecksServers {
   /** That folder's server, or every one, stopped. */
   stop(folder?: string): Promise<void>;
   list(): DecksServerInfo[];
+  /** Whether a decks process is alive, running or still starting: what a quit waits for. */
+  busy(): boolean;
   onChange(listener: () => void): () => void;
 }
 
@@ -147,6 +163,10 @@ function message(error: unknown): string {
 export function createDecksServers(deps: DecksServersDeps): DecksServers {
   const running = new Map<string, Running>();
   const starting = new Map<string, Promise<DecksServerInfo>>();
+  // Every process spawned and not exited, by folder: one still starting is stopped as one running is.
+  const children = new Map<string, ChildProcess>();
+  // The stops under way: a quit waits for them too (a window closing stops its server).
+  const ending = new Set<Promise<void>>();
   const listeners = new Set<() => void>();
 
   const fire = (): void => {
@@ -252,12 +272,23 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
     deps.log(
       `\`decks ${args.join(' ')}\` (${detection.path}, datalayer_decks ${detection.version}).`
     );
-    const child = deps.spawn(detection.path, args, {
+    const invocation = decksInvocation(deps.platform, detection.path, args);
+    const child = deps.spawn(invocation.command, invocation.args, {
       cwd: folder,
       env: decksEnvironment(deps.env()),
       stdio: ['ignore', 'pipe', 'pipe'],
-      shell: deps.platform === 'win32' && /\.cmd$/i.test(detection.path),
+      shell: invocation.shell,
+      windowsHide: true,
     });
+    // Tracked from its spawn: stopped with the app while it starts.
+    children.set(folder, child);
+    const forget = (): void => {
+      if (children.get(folder) === child) {
+        children.delete(folder);
+      }
+    };
+    child.once('exit', forget);
+    child.once('error', forget);
     const lastLines: string[] = [];
     for (const stream of [child.stdout, child.stderr]) {
       if (stream) {
@@ -274,8 +305,17 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
     try {
       config = await awaitConfig(origin, child, folderName, lastLines);
     } catch (error) {
-      await terminate(child);
+      forget();
+      // One that never spawned has no exit to wait for.
+      if (child.pid !== undefined) {
+        await terminate(child);
+      }
       throw error;
+    }
+    if (children.get(folder) !== child) {
+      // Stopped as it answered.
+      await terminate(child);
+      throw new DecksServerRefused(DECKS_WORDS.stopped(folderName));
     }
     const info: DecksServerInfo = {
       folder,
@@ -355,25 +395,35 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       return open(folder, id);
     },
     async stop(folder) {
-      const keys = folder ? [folder] : [...running.keys()];
-      let stopped = false;
+      const keys = folder ? [folder] : [...children.keys()];
+      const stopping: Promise<void>[] = [];
+      let listed = false;
       for (const key of keys) {
-        const entry = running.get(key);
-        if (!entry) {
+        const child = children.get(key);
+        if (!child) {
           continue;
         }
-        running.delete(key);
-        stopped = true;
+        children.delete(key);
+        const name =
+          running.get(key)?.info.folderName ?? (basename(key) || key);
+        listed = running.delete(key) || listed;
         deps.close(key);
-        deps.log(`Stopping the decks server of ${entry.info.folderName}.`);
-        await terminate(entry.child);
-        deps.log(DECKS_WORDS.stopped(entry.info.folderName));
+        deps.log(`Stopping the decks server of ${name}.`);
+        // Signalled now, each of them, before any is waited for.
+        const ended = terminate(child).then(() =>
+          deps.log(DECKS_WORDS.stopped(name))
+        );
+        ending.add(ended);
+        void ended.finally(() => ending.delete(ended));
+        stopping.push(ended);
       }
-      if (stopped) {
+      await Promise.all(folder ? stopping : [...ending]);
+      if (listed) {
         fire();
       }
     },
     list: () => [...running.values()].map(entry => entry.info),
+    busy: () => children.size > 0 || ending.size > 0,
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -381,8 +431,71 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
   };
 }
 
+/**
+ * Runs `decks` to completion, stdout and stderr together: no shell
+ * (`decksInvocation`), the trimmed environment.
+ *
+ * @param path - Where `decks` is.
+ * @param args - Its arguments.
+ *
+ * @returns Whether it exited 0, and what it wrote.
+ */
+export function runDecks(
+  path: string,
+  args: string[]
+): Promise<{ ok: boolean; output: string }> {
+  return new Promise(resolve => {
+    let invocation: ReturnType<typeof decksInvocation>;
+    try {
+      invocation = decksInvocation(process.platform, path, args);
+    } catch (error) {
+      resolve({ ok: false, output: message(error) });
+      return;
+    }
+    execFile(
+      invocation.command,
+      invocation.args,
+      {
+        encoding: 'utf8',
+        timeout: DECKS_COMMAND_TIMEOUT_MS,
+        env: decksEnvironment(process.env),
+        shell: invocation.shell,
+        maxBuffer: 4 * 1024 * 1024,
+        windowsHide: true,
+      },
+      (error, stdout, stderr) => {
+        const output = `${stdout}${stderr ? `\n${stderr}` : ''}`;
+        resolve({
+          ok: !error,
+          output: error && !output.trim() ? error.message : output,
+        });
+      }
+    );
+  });
+}
+
 /** Each folder's decks window. */
 const windows = new Map<string, BrowserWindow>();
+
+let permissionsHeld = false;
+
+/**
+ * Holds the decks partition's permissions to {@link DECKS_PERMISSIONS}:
+ * Electron grants a page every permission it asks unless a handler says no.
+ */
+function holdDecksPermissions(): void {
+  if (permissionsHeld) {
+    return;
+  }
+  permissionsHeld = true;
+  const partition = session.fromPartition(DECKS_PARTITION);
+  partition.setPermissionRequestHandler((_contents, permission, callback) =>
+    callback(DECKS_PERMISSIONS.includes(permission))
+  );
+  partition.setPermissionCheckHandler((_contents, permission) =>
+    DECKS_PERMISSIONS.includes(permission)
+  );
+}
 
 /**
  * Opens a server's page in its window, or brings the window forward on it.
@@ -392,12 +505,15 @@ const windows = new Map<string, BrowserWindow>();
  */
 function showDecksWindow(info: DecksServerInfo, url: string): void {
   const open = windows.get(info.folder);
+  const failed = (error: unknown): void =>
+    log.warn(`[Decks] ${url} did not load: ${message(error)}`);
   if (open && !open.isDestroyed()) {
-    void open.loadURL(url);
+    open.loadURL(url).catch(failed);
     open.show();
     open.focus();
     return;
   }
+  holdDecksPermissions();
   const opened = new BrowserWindow({
     width: 1280,
     height: 860,
@@ -434,11 +550,19 @@ function showDecksWindow(info: DecksServerInfo, url: string): void {
     return { action: 'deny' };
   });
   opened.on('closed', () => {
-    if (windows.get(info.folder) === opened) {
-      windows.delete(info.folder);
+    if (windows.get(info.folder) !== opened) {
+      // Closed by the server's stop, or replaced: nothing left to stop.
+      return;
     }
+    windows.delete(info.folder);
+    // The window was the server's only page: no decks process is left behind it.
+    decksServers
+      .stop(info.folder)
+      .catch(error =>
+        log.warn(`[Decks] ${info.folderName} did not stop: ${message(error)}`)
+      );
   });
-  void opened.loadURL(url);
+  opened.loadURL(url).catch(failed);
 }
 
 /** The app's service: the machine, `settings.json`'s `decksPath`, a window per folder. */
@@ -452,7 +576,7 @@ export const decksServers: DecksServers = createDecksServers({
       DECKS_PATH_SETTING
     ) ?? '',
   spawn,
-  run: runCommand,
+  run: runDecks,
   exists: pathExists,
   freePort: freeLoopbackPort,
   fetch: (input, init) => fetch(input, init),

@@ -9,7 +9,8 @@
  * sessions, on Datalayer and on this machine — the sessions cut to the
  * first three and the last three past six, with *show all*. Each row does
  * what it offers: open a session (the Sessions page's chat), a new session
- * on a running agent (the Sessions page's picker), pause, resume, remove —
+ * on a running agent (the Sessions page's chat on the always-on deployment
+ * that agent's runtime holds, else its picker), pause, resume, remove —
  * a removal confirmed first. And the decks: a new deck, or the decks,
  * opened from the managed decks server of the last folder worked in.
  *
@@ -50,11 +51,14 @@ import {
   STATE_MARKS,
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
 import { DECKS_WORDS } from '@datalayer/agent-runtimes/lib/portable/decksServer';
+import { agentRuntimesUrlOf } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import type { AgentsHomeRead } from '../../../shared/types/ipc.types';
 import { SESSIONS_PLACE, type PlaceId } from '../../../shared/navigation';
 import type { Intent } from '../../../shared/commands';
-import { requestSessionOpen } from '../../pages/appsEvents';
-import { MENU_ACTION_EVENT } from '../../pages/Sessions';
+import {
+  requestNewSessionOn,
+  requestSessionOpen,
+} from '../../pages/appsEvents';
 import AskTextDialog from '../sessions/AskTextDialog';
 
 /** Props for {@link AgentsAndSessions}. */
@@ -120,10 +124,13 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
     }
   }, [active, isAuthenticated, refresh]);
 
-  useEffect(
-    () => window.desktopAPI.sessions.onChanged(() => void refresh()),
-    [refresh]
-  );
+  // A session changed: read again while Home is in front (it is read when it comes back).
+  useEffect(() => {
+    if (!active) {
+      return undefined;
+    }
+    return window.desktopAPI.sessions.onChanged(() => void refresh());
+  }, [active, refresh]);
 
   // An agent pausing, resuming or starting: read again until it settles.
   const changing =
@@ -159,15 +166,19 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
 
   const onAgent = (agent: HomeAgent, action: HomeAction) => {
     switch (action) {
-      case 'new-session':
-        // The Sessions page's picker: a new session on a deployed agent.
+      case 'new-session': {
+        // The Sessions page's chat on this agent's runtime, when the chat
+        // talks to it (an always-on deployment); else its picker, and why.
+        let url = '';
+        try {
+          url = agentRuntimesUrlOf(agent.ingress);
+        } catch {
+          // No address given: the Sessions page says so, and offers its picker.
+        }
         onPlace(SESSIONS_PLACE);
-        window.dispatchEvent(
-          new CustomEvent(MENU_ACTION_EVENT, {
-            detail: 'new-datalayer-session',
-          })
-        );
+        requestNewSessionOn({ name: agent.name, url });
         return;
+      }
       case 'remove':
         setRemoval({ target: 'agent', agent });
         return;

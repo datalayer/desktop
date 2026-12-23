@@ -96,13 +96,19 @@ import {
 } from '../components/sessions/approvalsBanner';
 import { WORK_IN_FOLDER_WORDS } from '../components/sessions/workInFolder';
 import { setPageSessionWays } from '../plugins/sessionWays';
-import { OPEN_SESSION_EVENT } from './appsEvents';
+import {
+  NEW_SESSION_ON_AGENT_EVENT,
+  type NewSessionOnAgent,
+  OPEN_SESSION_EVENT,
+  takeNewSessionOn,
+} from './appsEvents';
 import {
   acceptedExtensionsOf,
   type ChatTarget,
   drawPlaces,
   entriesByUid,
   localPlaceOf,
+  newSessionOn,
   openDecision,
   PAGE_SIZE,
   recentEntries,
@@ -336,6 +342,37 @@ const Sessions: React.FC<SessionsProps> = ({
     window.addEventListener(OPEN_SESSION_EVENT, listener);
     return () => window.removeEventListener(OPEN_SESSION_EVENT, listener);
   }, [openByUid]);
+
+  // Home's New session on a running agent: the chat on the always-on
+  // deployment that agent's runtime holds, else the picker, and why.
+  // Asked before the page was there, or before the deployments were
+  // listed, it waits for them.
+  const [newSessionAsked, setNewSessionAsked] =
+    useState<NewSessionOnAgent | null>(null);
+  useEffect(() => {
+    const take = () => {
+      const agent = takeNewSessionOn();
+      if (agent) {
+        setNewSessionAsked(agent);
+      }
+    };
+    take();
+    window.addEventListener(NEW_SESSION_ON_AGENT_EVENT, take);
+    return () => window.removeEventListener(NEW_SESSION_ON_AGENT_EVENT, take);
+  }, []);
+  useEffect(() => {
+    if (!newSessionAsked || (deployments === null && isAuthenticated)) {
+      return;
+    }
+    setNewSessionAsked(null);
+    const decision = newSessionOn(newSessionAsked, deployments ?? []);
+    setSaid(decision.said);
+    if (decision.target) {
+      setTarget(decision.target);
+    } else {
+      setPickDeployment(true);
+    }
+  }, [newSessionAsked, deployments, isAuthenticated]);
 
   // The session in front, said to the menu and to the main process.
   useEffect(() => {

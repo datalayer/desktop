@@ -27,6 +27,7 @@ import {
   entriesByUid,
   folderNameOf,
   localPlaceOf,
+  newSessionOn,
   openDecision,
   PAGE_SIZE,
   RECENT_SIZE,
@@ -311,5 +312,59 @@ describe('opening a row', () => {
     const refused = openDecision(entry({}, DATALAYER), RUNNING, [closed]);
     expect(refused.target).toBeNull();
     expect(refused.said).toBe(SESSIONS_WORDS.noDeployment('Fix the tests'));
+  });
+});
+
+describe('a new session on a running agent of Home', () => {
+  const talk = (url: string, name: string): AppChatChoice => ({
+    kind: 'talk',
+    handle: {
+      uid: `d-${name}`,
+      agentspecUid: `app-${name}`,
+      name,
+      version: 1,
+      target: 'hosted',
+      slug: '',
+      url,
+      agentId: name,
+    },
+  });
+  const choices: AppChatChoice[] = [
+    talk('https://run1.datalayer.run/agent-runtimes/runtime-a', 'Writer'),
+    talk('https://run1.datalayer.run/agent-runtimes/runtime-b', 'Analyst'),
+    { kind: 'closed', uid: 'd-3', name: 'Draft', why: 'Draft is paused.' },
+  ];
+
+  it('opens the chat on the always-on deployment that agent’s runtime holds', () => {
+    const decision = newSessionOn(
+      {
+        name: 'analyst',
+        url: 'https://run1.datalayer.run/agent-runtimes/runtime-b/',
+      },
+      choices
+    );
+    expect(decision.target).toMatchObject({
+      kind: 'datalayer',
+      uid: '',
+      state: 'open',
+      title: 'Analyst',
+      handle: { uid: 'd-Analyst' },
+    });
+    expect(decision.said).toBe(SESSIONS_WORDS.newSessionOn('Analyst'));
+  });
+
+  it('says so, with no target, for an agent the chat here does not talk to', () => {
+    for (const url of [
+      'https://run1.datalayer.run/agent-runtimes/runtime-z',
+      '',
+    ]) {
+      const decision = newSessionOn({ name: 'Scratch', url }, choices);
+      expect(decision.target).toBeNull();
+      expect(decision.said).toBe(SESSIONS_WORDS.notTalkedToHere('Scratch'));
+    }
+    // An agent with no address never matches a deployment with none.
+    expect(
+      newSessionOn({ name: 'Scratch', url: '' }, [talk('', 'Empty')]).target
+    ).toBeNull();
   });
 });
