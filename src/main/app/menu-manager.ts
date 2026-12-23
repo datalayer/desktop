@@ -62,7 +62,7 @@ export interface MenuState {
   appName: string;
   /** The person is signed in to Datalayer. */
   signedIn: boolean;
-  /** A local runtime (`agent serve local:`) of the app is running. */
+  /** A local runtime (`agent run local:`) of the app is running. */
   localRuntimeRunning: boolean;
   /** A session is open in the chat. */
   sessionInFront: boolean;

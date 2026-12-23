@@ -10,8 +10,8 @@
  * The app finds `agent` on the person's machine (a path set in the app's
  * settings first, then `PATH`, then `uv tool`'s and `pipx`'s bins) with
  * agent-runtimes at {@link AGENT_MIN_VERSION} or later (the portable's floor:
- * before 1.10.11 `agent serve` knows no `local:`, and a bare `agent serve` is
- * a runtime on Datalayer since), and starts `agent serve local: --host
+ * before 1.13.82 the command is `agent serve`, and a bare `agent run` is
+ * a runtime on Datalayer), and starts `agent run local: --host
  * 127.0.0.1 --port 0` as a child process **per folder**
  * (never VS Code's or a terminal's runtime), its port read from the
  * first line that names one, its output in the app's log. The environment
