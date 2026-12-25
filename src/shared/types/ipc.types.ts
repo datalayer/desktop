@@ -11,8 +11,8 @@
  *
  * Sessions (the day-one contract): `local-runtime:*`,
  * `sessions:*`, `approvals:*`, `dialog:*`, `shell:reveal`, `apps:*`,
- * `attention:*`; Home's agents and sessions (`home:*`) and the decks
- * servers (`decks:*`). The pure logic of the rows and the merge is not here but
+ * `attention:*`; Home's agents and sessions (`home:*`), the decks
+ * servers (`decks:*`) and the files edited on this machine (`files:*`). The pure logic of the rows and the merge is not here but
  * in agent-runtimes `portable/`; these are the shapes that
  * travel.
  *
@@ -46,6 +46,14 @@ import type {
 import type { DecksMcpServer } from '@datalayer/agent-runtimes/lib/portable/decksServer';
 import type { DeploymentStateChange } from '../apps';
 import {
+  FILE_KINDS,
+  type FileKind,
+  fileKindOf,
+  fileNameOf,
+  fileRefusalOf,
+  type SaveRefusal,
+} from '../files';
+import {
   type ProfileNames,
   SETTING_SWITCHES,
   type SettingSwitch,
@@ -69,6 +77,8 @@ export type {
   AppDeployment,
   DeploymentStateChange,
 } from '../apps';
+
+export type { FileKind, RecentFile, SaveRefusal } from '../files';
 
 /**
  * Authentication state shared between main and renderer processes.
@@ -204,6 +214,38 @@ export const IPC = {
   decksList: 'decks:list',
   /** Event: a decks server started or stopped. */
   decksChanged: 'decks:changed',
+  /** `{path}` → {@link DecksServerInfo}: the decks server of a `.deck` file's folder, that folder as its store, its window on that deck. */
+  decksOpenFile: 'decks:open-file',
+  /** `{path}` → {@link LocalFile}: a `.deck`, `.cells` or `.docs` file read as text, remembered as recent and watched. */
+  filesOpen: 'files:open',
+  /** `{kind?}` → {@link LocalFile} | null: the OS open dialog on the three kinds (or one), the file opened. */
+  filesPick: 'files:pick',
+  /** `{kind, name, text}` → {@link LocalFile} | null: the OS save dialog, the new file written and opened. */
+  filesCreate: 'files:create',
+  /** {@link FileSave} → {@link FileSaveResult}: the text written, unless the file changed on disk since it was read. */
+  filesSave: 'files:save',
+  /** `{path}` → `{path}` | null: the OS save dialog for another place of the same kind; nothing written. */
+  filesPickSaveAs: 'files:pick-save-as',
+  /** `{path}` → void: the file is not shown any more; it is not watched. */
+  filesClose: 'files:close',
+  /** → {@link RecentFile}[]: the files opened or saved lately, the newest first. */
+  filesRecent: 'files:recent',
+  /** `{path}` → {@link RecentFile}[]: one file dropped from the recent ones. */
+  filesForgetRecent: 'files:forget-recent',
+  /** `{names}` → void: the files with unsaved changes now, asked about before the window closes. */
+  filesUnsaved: 'files:unsaved',
+  /** → string[]: the paths the OS asked the app to open before the page listened; given once. */
+  filesAsked: 'files:asked',
+  /** `{ok}` → void: the page saved every file it was asked to (or could not); the window closes when it did. */
+  filesSavedAll: 'files:saved-all',
+  /** Event {@link FileChanged}: a file shown changed on disk, or is gone. */
+  filesChanged: 'files:changed',
+  /** Event `{path}`: the OS (a double-click, *Open recent*) asked the app to open a file. */
+  filesOpenAsked: 'files:open-asked',
+  /** Event: the window is closing and the person chose to save: the page saves every unsaved file, then answers `files:saved-all`. */
+  filesSaveAll: 'files:save-all',
+  /** Event: the recent files changed. */
+  filesRecentChanged: 'files:recent-changed',
 } as const;
 
 /** One of the channels. */
@@ -286,6 +328,40 @@ export interface DecksServerInfo {
   mcpServer: DecksMcpServer;
   /** The deck opened, when one was. */
   deckId?: string;
+  /** Where its decks are kept, when it is not the person's own store: the folder of a `.deck` file opened with it. */
+  store?: string;
+}
+
+/** A file of one of the three kinds, read as text. */
+export interface LocalFile {
+  path: string;
+  name: string;
+  kind: FileKind;
+  text: string;
+  /** When the file was last written, as the file system says it: what a save is checked against. */
+  mtimeMs: number;
+}
+
+/** A save asked by the page. */
+export interface FileSave {
+  path: string;
+  text: string;
+  /**
+   * The file's `mtimeMs` when the page last read or wrote it: the save is
+   * refused when the disk says otherwise. Null writes whatever is there (a
+   * new place, or the person chose to keep their changes).
+   */
+  mtimeMs: number | null;
+}
+
+/** What a save came to. */
+export type FileSaveResult =
+  { saved: true; mtimeMs: number } | { saved: false; why: SaveRefusal };
+
+/** A file shown changed on disk (`mtimeMs`), or is gone (null). */
+export interface FileChanged {
+  path: string;
+  mtimeMs: number | null;
 }
 
 /** A pending approval of either place, as the banner and the OS say it. */
@@ -770,4 +846,113 @@ export function readDecksNew(value: unknown): {
     );
   }
   return { folder: text(read, 'folder', IPC.decksNew), title };
+}
+
+/** An absolute path, as the OS writes one. */
+const absolute = (path: string): boolean =>
+  path.startsWith('/') ||
+  /^[A-Za-z]:[\\/]/.test(path) ||
+  path.startsWith('\\\\');
+
+/**
+ * A file's path, read at the boundary: absolute, and of one of the three
+ * kinds (`.deck`, `.cells`, `.docs`). A retired extension (`.dlex`,
+ * `.lexical`) or another one is refused in the sentence the person reads.
+ */
+export function readFilePath(value: unknown, channel: string): string {
+  const path = text(record(value, channel), 'path', channel);
+  if (!absolute(path)) {
+    throw new Error(
+      `${channel} takes an absolute path, not ${JSON.stringify(path)}.`
+    );
+  }
+  if (!fileKindOf(path)) {
+    throw new Error(fileRefusalOf(path));
+  }
+  return path;
+}
+
+const readKind = (value: unknown, channel: string): FileKind => {
+  if (!FILE_KINDS.includes(value as FileKind)) {
+    throw new Error(
+      `${channel} takes kind as one of ${FILE_KINDS.join(', ')}, not ${JSON.stringify(value)}.`
+    );
+  }
+  return value as FileKind;
+};
+
+/** `files:pick {kind?}`: one kind, or the three. */
+export function readFilesPick(value: unknown): { kind?: FileKind } {
+  if (value === undefined || value === null) {
+    return {};
+  }
+  const given = record(value, IPC.filesPick);
+  return given.kind === undefined || given.kind === null
+    ? {}
+    : { kind: readKind(given.kind, IPC.filesPick) };
+}
+
+/** `files:create {kind, name, text}`: the name a file name of that kind, never a path. */
+export function readFilesCreate(value: unknown): {
+  kind: FileKind;
+  name: string;
+  text: string;
+} {
+  const given = record(value, IPC.filesCreate);
+  const kind = readKind(given.kind, IPC.filesCreate);
+  const name = text(given, 'name', IPC.filesCreate);
+  if (fileNameOf(name) !== name) {
+    throw new Error(
+      `${IPC.filesCreate} takes a file name, not a path: ${JSON.stringify(name)}.`
+    );
+  }
+  if (fileKindOf(name) !== kind) {
+    throw new Error(
+      `${IPC.filesCreate} takes a name of the kind asked (${kind}), not ${JSON.stringify(name)}.`
+    );
+  }
+  if (typeof given.text !== 'string') {
+    throw new Error(`${IPC.filesCreate} takes text as a string.`);
+  }
+  return { kind, name, text: given.text };
+}
+
+/** `files:save {path, text, mtimeMs}`: the time the page read the file at, or null to write whatever is there. */
+export function readFileSave(value: unknown): FileSave {
+  const given = record(value, IPC.filesSave);
+  const path = readFilePath(given, IPC.filesSave);
+  if (typeof given.text !== 'string') {
+    throw new Error(`${IPC.filesSave} takes text as a string.`);
+  }
+  const mtimeMs = given.mtimeMs;
+  if (
+    mtimeMs !== null &&
+    !(typeof mtimeMs === 'number' && Number.isFinite(mtimeMs))
+  ) {
+    throw new Error(
+      `${IPC.filesSave} takes mtimeMs as the time the file was read at, or null.`
+    );
+  }
+  return { path, text: given.text, mtimeMs };
+}
+
+/** `files:unsaved {names}`: the names of the files with unsaved changes. */
+export function readFilesUnsaved(value: unknown): string[] {
+  const names = record(value, IPC.filesUnsaved).names;
+  if (
+    !Array.isArray(names) ||
+    !names.every(name => typeof name === 'string' && name.length > 0)
+  ) {
+    throw new Error(`${IPC.filesUnsaved} takes names as a list of file names.`);
+  }
+  return names as string[];
+}
+
+/** `files:saved-all {ok}`. */
+export function readFilesSavedAll(value: unknown): boolean {
+  const ok = record(value, IPC.filesSavedAll).ok;
+  if (typeof ok !== 'boolean') {
+    throw new Error(`${IPC.filesSavedAll} takes ok as true or false.`);
+  }
+  return ok;
 }

@@ -9,7 +9,10 @@
  * environment; one still starting stopped as one running is; every server
  * signalled before any is waited for; a process that never spawned refused
  * without waiting for its exit; a deck's title given to `decks new` as one
- * argument, whatever it holds.
+ * argument, whatever it holds; a `decks` that does not keep a deck in a
+ * `.deck` file refused; a `.deck` file opened with the server of its
+ * folder, that folder as the store, and refused while the folder's server
+ * runs on the other store.
  *
  * Needs agent-runtimes with `portable/decksServer` (after 1.13.83).
  */
@@ -118,7 +121,7 @@ const given = (over: Partial<DecksServersDeps> = {}): Given => {
       ran.push({ command, args });
       return {
         ok: true,
-        output: args[0] === 'about' ? 'Datalayer Decks 1.0.30' : 'Created.',
+        output: args[0] === 'about' ? 'Datalayer Decks 1.0.40' : 'Created.',
       };
     },
     exists: async () => true,
@@ -259,5 +262,76 @@ describe('a new deck', () => {
     const servers = createDecksServers(stage.deps);
     const info = await servers.create('/home/ada/talks', 'Q4 review');
     expect(info.deckId).toBe('q4-review-2');
+  });
+});
+
+describe('the .deck files', () => {
+  it('refuses a decks that does not keep a deck in a .deck file, naming the upgrade and the repair', async () => {
+    const stage = given({
+      run: async () => ({ ok: true, output: 'Datalayer Decks 1.0.39' }),
+    });
+    const servers = createDecksServers(stage.deps);
+    const detection = await servers.detect();
+    expect(detection.ok).toBe(false);
+    await expect(servers.open('/home/ada/talks')).rejects.toThrow(
+      'is datalayer_decks 1.0.39, and Datalayer Desktop needs 1.0.40 or later (the first that keeps a deck in a .deck file)'
+    );
+    await expect(servers.open('/home/ada/talks')).rejects.toThrow(
+      '`decks repair`'
+    );
+    expect(stage.spawned).toHaveLength(0);
+  });
+
+  it('opens a .deck file with the server of its folder, that folder as its store', async () => {
+    const stage = given();
+    const servers = createDecksServers(stage.deps);
+    const info = await servers.openFile('/home/ada/talks/q4-review.deck');
+    expect(stage.spawned).toHaveLength(1);
+    const { options } = stage.spawned[0];
+    expect(options.cwd).toBe('/home/ada/talks');
+    expect(options.env.DATALAYER_DECKS_DIR).toBe('/home/ada/talks');
+    expect(options.env.DATALAYER_TOKEN).toBeUndefined();
+    expect(info).toMatchObject({
+      folder: '/home/ada/talks',
+      store: '/home/ada/talks',
+      deckId: 'q4-review',
+    });
+    expect(stage.shown).toEqual(['http://127.0.0.1:41231/decks/q4-review']);
+    // A second file of the folder: the same server, its window on that deck.
+    await servers.openFile('/home/ada/talks/intro.deck');
+    expect(stage.spawned).toHaveLength(1);
+    expect(stage.shown[1]).toBe('http://127.0.0.1:41231/decks/intro');
+  });
+
+  it('refuses a file that is no deck, and a name the server cannot say', async () => {
+    const stage = given();
+    const servers = createDecksServers(stage.deps);
+    await expect(servers.openFile('/home/ada/talks/q4.yaml')).rejects.toThrow(
+      'is not a file the app edits'
+    );
+    await expect(
+      servers.openFile('/home/ada/talks/Q4 Review.deck')
+    ).rejects.toThrow('Q4 Review.deck would need a name of lower-case letters');
+    expect(stage.spawned).toHaveLength(0);
+  });
+
+  it('keeps a folder on one store: the other one is refused until its window is closed', async () => {
+    const stage = given();
+    const servers = createDecksServers(stage.deps);
+    await servers.open('/home/ada/talks');
+    expect(stage.spawned[0].options.env.DATALAYER_DECKS_DIR).toBeUndefined();
+    await expect(
+      servers.openFile('/home/ada/talks/q4-review.deck')
+    ).rejects.toThrow(
+      'The decks server of talks already runs on your decks, not on the .deck files of that folder: close its window first.'
+    );
+    await servers.stop('/home/ada/talks');
+    await expect(
+      servers.openFile('/home/ada/talks/q4-review.deck')
+    ).resolves.toMatchObject({ store: '/home/ada/talks' });
+    await expect(servers.open('/home/ada/talks')).rejects.toThrow(
+      'already runs on the .deck files of that folder, not on your decks'
+    );
+    await servers.stop();
   });
 });

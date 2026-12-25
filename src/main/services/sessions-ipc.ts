@@ -30,6 +30,7 @@ import {
   readDecision,
   readDecksNew,
   readDecksOpen,
+  readFilePath,
   readFilter,
   readFolder,
   readFront,
@@ -131,6 +132,9 @@ export function registerSessionsIpc(): void {
     await decksServers.stop(readOptionalFolder(argument, IPC.decksStop));
   });
   ipcMain.handle(IPC.decksList, async () => decksServers.list());
+  ipcMain.handle(IPC.decksOpenFile, async (_event, argument: unknown) =>
+    decksServers.openFile(readFilePath(argument, IPC.decksOpenFile))
+  );
 
   ipcMain.handle(IPC.approvalsPending, async () => approvals.pending());
   ipcMain.handle(IPC.approvalsDecide, async (_event, argument: unknown) =>

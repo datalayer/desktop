@@ -67,6 +67,8 @@ const props: HomeProps = {
   waiting: 0,
   onPlace: vi.fn(),
   onProduct: vi.fn(),
+  // The files' card has its own test.
+  files: null,
 };
 
 beforeEach(() => {

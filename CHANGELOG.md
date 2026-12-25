@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.8
+
+- **Decks, spreadsheets and documents as files**: the app opens, creates and saves `.deck`, `.cells` and `.docs` files of this machine, each in the editor of its package ([Datalayer Decks](https://github.com/datalayer/decks), [Datalayer Cells](https://github.com/datalayer/cells), [Datalayer Docs](https://github.com/datalayer/docs)), with no account needed.
+- **Your files**, on Home: *New deck file…*, *New spreadsheet…*, *New document…*, *Open a file…* and the twelve files opened last. The same in *File* in the menu bar (with *Open recent*, *Save* <kbd>⌘S</kbd> and *Save as…* <kbd>⌘⇧S</kbd>), in the command palette, and <kbd>⌘⇧O</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> opens a file. Open files are listed under *Open* in Agent Studio's sidebar.
+- **The three extensions are the app's**: a double-click on a `.deck`, `.cells` or `.docs` file opens it in the app, in the window already running. The app now runs once: a second launch hands its files to the first and quits.
+- **Nothing lost unasked**: closing a file, closing the window or quitting with unsaved changes asks first. A file changed on disk by another program is read again when nothing is unsaved, and asked about otherwise; a save never writes over a change it has not seen.
+- **A document file is `.docs`**: `.dlex` and `.lexical` are not opened, and the app says to rename the file.
+- **A `.deck` file with the deck agent**: *Open with the deck agent* runs the decks server in the file's folder and opens that deck in the decks window. It needs `decks` 1.0.40 or later; the app says so, with the line to run, when it is older.
+- Needs `@datalayer/decks` 1.0.40, `@datalayer/cells` 1.0.13 and `@datalayer/docs` 1.0.8.
+
 ## 0.1.7
 
 - **The avatar's menu**: the avatar at the top right opens a menu with your name, your handle and your email, then *Profile*, *Settings* and *Sign out*. It opens on hover and on a click, and from the keyboard.

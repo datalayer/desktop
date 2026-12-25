@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/desktop",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "description": "Datalayer Desktop - Official desktop application",
   "main": "dist/main/index.js",
   "author": "Datalayer",
@@ -53,13 +53,15 @@
     "@datalayer/agent-ready": "^0.0.12",
     "@datalayer/agent-runtimes": "^1.13.86",
     "@datalayer/agent-server": "^0.0.8",
+    "@datalayer/cells": "^1.0.13",
     "@datalayer/core": "^1.2.21",
+    "@datalayer/decks": "^1.0.41",
     "@datalayer/design": "^1.0.18",
-    "@datalayer/docs": "^1.0.0",
+    "@datalayer/docs": "^1.0.8",
     "@datalayer/jupyter-react": "^2.0.20",
     "@datalayer/lexical-loro": "^1.0.6",
-    "@datalayer/primer-addons": "^1.0.62",
-    "@datalayer/reactor": "^1.3.2",
+    "@datalayer/primer-addons": "^1.0.67",
+    "@datalayer/reactor": "^1.5.11",
     "@jupyterlab/services": "^7.0.0",
     "@lexical/code": "0.49.0",
     "@lexical/link": "0.49.0",
@@ -145,6 +147,29 @@
       "!node_modules/.vite"
     ],
     "icon": "resources/icon.png",
+    "fileAssociations": [
+      {
+        "ext": "deck",
+        "name": "Datalayer Deck",
+        "description": "Datalayer deck",
+        "mimeType": "application/x-datalayer-deck",
+        "role": "Editor"
+      },
+      {
+        "ext": "cells",
+        "name": "Datalayer Spreadsheet",
+        "description": "Datalayer spreadsheet",
+        "mimeType": "application/x-datalayer-cells",
+        "role": "Editor"
+      },
+      {
+        "ext": "docs",
+        "name": "Datalayer Document",
+        "description": "Datalayer document",
+        "mimeType": "application/x-datalayer-docs",
+        "role": "Editor"
+      }
+    ],
     "npmRebuild": false,
     "buildDependenciesFromSource": false,
     "nodeGypRebuild": false,

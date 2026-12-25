@@ -41,6 +41,7 @@ import type { PageIntent } from './navigation/intent';
 import { type Command, commandOfAction, type Intent } from '../shared/commands';
 import {
   documentPlace,
+  filePlace,
   HOME_PLACE,
   notebookPlace,
   type PlaceId,
@@ -67,6 +68,9 @@ import { setupConsoleFiltering } from './utils/app';
 import { logger } from './utils/logger';
 import { useThemeStore } from './theme/themeStore';
 import { ViewErrorBoundary } from './components/app/ViewErrorBoundary';
+import LocalFiles from './components/home/LocalFiles';
+import LocalFilesDialogs from './components/files/LocalFilesDialogs';
+import { useLocalFiles } from './hooks/useLocalFiles';
 
 /**
  * Lazy load heavy components that aren't needed on startup.
@@ -82,6 +86,7 @@ const AgentReady = lazy(() => import('./pages/AgentReady'));
 const AgentServer = lazy(() => import('./pages/AgentServer'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
+const FileEditor = lazy(() => import('./pages/FileEditor'));
 
 /**
  * Main application component.
@@ -129,6 +134,28 @@ const App: React.FC = () => {
       setIntent({ name: wanted, asked: asked.current });
     }
   }, []);
+
+  // The files of this machine open in the app: each one a place of Agent
+  // Studio; the last one closed in front leaves for the next, else Home.
+  const placeNow = useRef(place);
+  placeNow.current = place;
+  const localFiles = useLocalFiles({
+    onFront: id => go(filePlace(id)),
+    onClosed: (id, remaining) => {
+      if (placeNow.current === filePlace(id)) {
+        go(remaining.length > 0 ? filePlace(remaining[0].id) : HOME_PLACE);
+      }
+    },
+  });
+  const frontFileId =
+    product === 'studio' && section.startsWith('file-')
+      ? section.slice('file-'.length)
+      : null;
+
+  // The menu offers Save and Save as… while a file is in front.
+  useEffect(() => {
+    void window.menuAPI?.setState({ fileInFront: frontFileId !== null });
+  }, [frontFileId]);
 
   // The notebook last in front: what an agent is given as the host's
   // page, when its spec lets it.
@@ -338,6 +365,9 @@ const App: React.FC = () => {
     if (name.startsWith('document-')) {
       return openDocuments.some(doc => at === documentPlace(doc.id));
     }
+    if (name.startsWith('file-')) {
+      return localFiles.files.some(one => at === filePlace(one.file.id));
+    }
     return true;
   };
 
@@ -361,6 +391,9 @@ const App: React.FC = () => {
         window.dispatchEvent(
           new CustomEvent(MENU_ACTION_EVENT, { detail: run.action })
         );
+        break;
+      case 'files':
+        localFiles.run(run.action, frontFileId);
         break;
       case 'web':
         if (landing) {
@@ -550,6 +583,40 @@ const App: React.FC = () => {
           </Box>
         ))}
 
+        {/* The files of this machine: a deck, a spreadsheet or a
+            document, each in the editor of its kind */}
+        {localFiles.files.map(({ file, opened }) => (
+          <Box
+            key={`file-${file.id}`}
+            sx={{
+              flex: 1,
+              display: place === filePlace(file.id) ? 'flex' : 'none',
+              flexDirection: 'column',
+              minHeight: 0,
+              overflow: 'hidden',
+            }}
+          >
+            <ViewErrorBoundary view={file.name}>
+              <Suspense
+                fallback={
+                  <LoadingSpinner
+                    variant="inline"
+                    message={`Loading ${file.name}...`}
+                  />
+                }
+              >
+                <FileEditor
+                  ref={handle => localFiles.handle(file.id, handle)}
+                  file={file}
+                  opened={opened}
+                  onDirty={unsaved => localFiles.setUnsaved(file.id, unsaved)}
+                  onMoved={path => localFiles.moved(file.id, path)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          </Box>
+        ))}
+
         {/* Home: the score, the steps, the traffic, the three products */}
         <Box
           sx={{
@@ -565,6 +632,15 @@ const App: React.FC = () => {
               waiting={holds?.length}
               onPlace={go}
               onProduct={openProduct}
+              files={
+                <LocalFiles
+                  active={place === HOME_PLACE}
+                  said={localFiles.said}
+                  onNew={localFiles.ask}
+                  onPick={() => void localFiles.pick()}
+                  onOpen={path => void localFiles.openPath(path)}
+                />
+              }
             />
           </ViewErrorBoundary>
         </Box>
@@ -863,8 +939,16 @@ const App: React.FC = () => {
               landing={landing}
               openNotebooks={openNotebooks}
               openDocuments={openDocuments}
+              openFiles={localFiles.files.map(({ file }) => ({
+                id: file.id,
+                name: file.name,
+                description: file.path,
+                kind: file.kind,
+                unsaved: localFiles.unsaved.has(file.id),
+              }))}
               onNotebookClose={handleNotebookClose}
               onDocumentClose={handleDocumentClose}
+              onFileClose={localFiles.close}
             />
             <Box
               as="main"
@@ -891,6 +975,7 @@ const App: React.FC = () => {
             }}
             mac={mac}
           />
+          <LocalFilesDialogs files={localFiles} />
         </AppLayout>
       </Box>
     </>

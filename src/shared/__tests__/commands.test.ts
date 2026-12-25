@@ -42,6 +42,12 @@ describe('the commands', () => {
       'Agent Ready: Monitoring on datalayer.ai',
       'Open Agent Studio',
       'New agent on datalayer.ai',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
+      'Save the file',
+      'Save the file as…',
       'Agent Studio: Your agents',
       'Agent Studio: Spaces',
       'Agent Studio: Environments',
@@ -81,6 +87,35 @@ describe('the commands', () => {
     expect(titles('settings')[0]).toBe('Settings');
     expect(titles('profile')[0]).toBe('Profile');
     expect(titles('preferences')).toContain('Settings');
+  });
+
+  it('create, open and save the files of this machine', () => {
+    expect(commandOf('new-deck-file')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'new', file: 'deck' },
+    });
+    expect(commandOf('new-cells-file')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'new', file: 'cells' },
+    });
+    expect(commandOf('new-docs-file')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'new', file: 'docs' },
+    });
+    expect(commandOf('open-file')).toMatchObject({
+      accelerator: 'CmdOrCtrl+Shift+O',
+      run: { kind: 'files', action: { act: 'open' } },
+    });
+    expect(commandOf('save-file')).toMatchObject({
+      accelerator: 'CmdOrCtrl+S',
+      run: { kind: 'files', action: { act: 'save' } },
+    });
+    expect(commandOf('save-file-as')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'save-as' },
+    });
+    expect(titles('spreadsheet')[0]).toBe('New spreadsheet…');
+    expect(titles('deck')).toContain('New deck file…');
   });
 
   it('have one id each, and no shortcut given twice', () => {

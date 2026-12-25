@@ -1,0 +1,358 @@
+/*
+ * Copyright (c) 2023-2025 Datalayer, Inc.
+ * Distributed under the terms of the Modified BSD License.
+ */
+
+/**
+ * A file's page over a stand-in for the main process and for the editor of
+ * its kind: Save writes with the time the file was read at; a save refused
+ * because the disk changed says so and writes only once the person keeps
+ * their changes; a change on disk is read again at once when nothing is
+ * unsaved, asked about otherwise; the app's own save is no change; a file
+ * gone is written again; Save as… goes on at the new place; a deck is
+ * opened with the deck agent once saved.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import React, { createRef } from 'react';
+import type { FileChanged, LocalFile } from '../../../shared/types/ipc.types';
+
+const stubBody = vi.hoisted(() => async (kind: string) => {
+  const { forwardRef, useImperativeHandle } = await import('react');
+  const { createElement } = await import('react');
+  interface Props {
+    text: string;
+    fileKey: string;
+    stem: string;
+    write: (text: string) => Promise<void>;
+    onDirty: (dirty: boolean) => void;
+  }
+  return {
+    default: forwardRef<{ save: () => Promise<boolean> }, Props>(
+      (props, ref) => {
+        useImperativeHandle(ref, () => ({
+          save: async () => {
+            try {
+              await props.write(`${props.text}+`);
+            } catch {
+              return false;
+            }
+            props.onDirty(false);
+            return true;
+          },
+        }));
+        return createElement(
+          'div',
+          {
+            'data-testid': 'body',
+            'data-kind': kind,
+            'data-key': props.fileKey,
+          },
+          createElement('span', { 'data-testid': 'body-text' }, props.text),
+          createElement(
+            'button',
+            { type: 'button', onClick: () => props.onDirty(true) },
+            'type something'
+          )
+        );
+      }
+    ),
+  };
+});
+
+vi.mock('../../components/files/DeckFileBody', () => stubBody('deck'));
+vi.mock('../../components/files/CellsFileBody', () => stubBody('cells'));
+vi.mock('../../components/files/DocsFileBody', () => stubBody('docs'));
+const installDeckPlugins = vi.hoisted(() => vi.fn());
+vi.mock('../../plugins/desktopReactor', () => ({ installDeckPlugins }));
+
+import FileEditor, {
+  type FileEditorHandle,
+  type OpenFile,
+} from '../FileEditor';
+
+const PATH = '/home/ada/talks/q4.deck';
+
+const opened: LocalFile = {
+  path: PATH,
+  name: 'q4.deck',
+  kind: 'deck',
+  text: 'v1',
+  mtimeMs: 100,
+};
+
+const file: OpenFile = { id: 'f1', path: PATH, name: 'q4.deck', kind: 'deck' };
+
+const api = {
+  open: vi.fn(),
+  save: vi.fn(),
+  pickSaveAs: vi.fn(),
+  close: vi.fn(),
+  reveal: vi.fn(),
+  openFile: vi.fn(),
+};
+
+let changed: (change: FileChanged) => void = () => undefined;
+
+const onDirty = vi.fn();
+const onMoved = vi.fn();
+
+const shown = async (
+  over: { file?: OpenFile; opened?: LocalFile } = {}
+): Promise<React.RefObject<FileEditorHandle | null>> => {
+  const ref = createRef<FileEditorHandle>();
+  render(
+    <FileEditor
+      ref={ref}
+      file={over.file ?? file}
+      opened={over.opened ?? opened}
+      onDirty={onDirty}
+      onMoved={onMoved}
+    />
+  );
+  await screen.findByTestId('body');
+  return ref;
+};
+
+beforeEach(() => {
+  Object.values(api).forEach(mock => mock.mockReset());
+  onDirty.mockReset();
+  onMoved.mockReset();
+  installDeckPlugins.mockReset();
+  installDeckPlugins.mockResolvedValue(undefined);
+  api.save.mockResolvedValue({ saved: true, mtimeMs: 200 });
+  api.close.mockResolvedValue(undefined);
+  api.open.mockResolvedValue({ ...opened, text: 'v2', mtimeMs: 300 });
+  (window as unknown as { desktopAPI: unknown }).desktopAPI = {
+    files: {
+      open: api.open,
+      save: api.save,
+      pickSaveAs: api.pickSaveAs,
+      close: api.close,
+      onChanged: (listener: (change: FileChanged) => void) => {
+        changed = listener;
+        return () => undefined;
+      },
+    },
+    shell: { reveal: api.reveal },
+    decks: { openFile: api.openFile },
+  };
+});
+
+describe('FileEditor', () => {
+  it('shows the file in the editor of its kind, the decks’ plugins installed first', async () => {
+    await shown();
+    expect(installDeckPlugins).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('file-name').textContent).toBe('q4.deck');
+    expect(screen.getByTestId('body').getAttribute('data-kind')).toBe('deck');
+    expect(screen.getByTestId('body').getAttribute('data-key')).toBe('f1');
+    expect(screen.getByTestId('body-text').textContent).toBe('v1');
+    expect(screen.queryByTestId('file-unsaved')).toBeNull();
+    // What was read at opening is shown: the file is not read twice.
+    expect(api.open).not.toHaveBeenCalled();
+  });
+
+  it('opens a spreadsheet and a document in their own editors, with no deck agent', async () => {
+    await shown({
+      file: { id: 'c1', path: '/a/b.cells', name: 'b.cells', kind: 'cells' },
+      opened: { ...opened, path: '/a/b.cells', name: 'b.cells', kind: 'cells' },
+    });
+    expect(screen.getByTestId('body').getAttribute('data-kind')).toBe('cells');
+    expect(installDeckPlugins).not.toHaveBeenCalled();
+    expect(
+      screen.queryByRole('button', { name: 'Open with the deck agent' })
+    ).toBeNull();
+  });
+
+  it('saves with the time the file was read at, and says so', async () => {
+    const user = userEvent.setup();
+    await shown();
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    expect(screen.getByTestId('file-unsaved')).toBeInTheDocument();
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.save).toHaveBeenCalledWith({
+      path: PATH,
+      text: 'v1+',
+      mtimeMs: 100,
+    });
+    expect((await screen.findByTestId('file-said')).textContent).toContain(
+      'q4.deck saved.'
+    );
+    expect(screen.queryByTestId('file-unsaved')).toBeNull();
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+    // The next save is checked against the time the first one wrote.
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.save.mock.calls[1][0].mtimeMs).toBe(200);
+  });
+
+  it('writes nothing over a file that changed on disk until the person keeps their changes', async () => {
+    const user = userEvent.setup();
+    api.save.mockResolvedValueOnce({ saved: false, why: 'changed' });
+    await shown();
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect((await screen.findByTestId('file-changed')).textContent).toContain(
+      'q4.deck changed on disk while you have changes that are not saved.'
+    );
+    expect(screen.getByTestId('file-unsaved')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Keep my changes' }));
+    expect(screen.queryByTestId('file-changed')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.save.mock.calls[1][0]).toEqual({
+      path: PATH,
+      text: 'v1+',
+      mtimeMs: null,
+    });
+  });
+
+  it('reads a file again at once when it changed on disk and nothing is unsaved', async () => {
+    await shown();
+    act(() => changed({ path: PATH, mtimeMs: 300 }));
+    await waitFor(() =>
+      expect(screen.getByTestId('body-text').textContent).toBe('v2')
+    );
+    expect(api.open).toHaveBeenCalledWith(PATH);
+    expect(screen.getByTestId('file-said').textContent).toContain(
+      'q4.deck changed on disk: it was read again.'
+    );
+  });
+
+  it('asks before it reads again over unsaved changes; Reload from disk drops them', async () => {
+    const user = userEvent.setup();
+    await shown();
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    act(() => changed({ path: PATH, mtimeMs: 300 }));
+    expect(await screen.findByTestId('file-changed')).toBeInTheDocument();
+    expect(api.open).not.toHaveBeenCalled();
+    expect(screen.getByTestId('body-text').textContent).toBe('v1');
+    await user.click(screen.getByRole('button', { name: 'Reload from disk' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('body-text').textContent).toBe('v2')
+    );
+    expect(screen.queryByTestId('file-changed')).toBeNull();
+    expect(screen.queryByTestId('file-unsaved')).toBeNull();
+  });
+
+  it('takes its own save, and another file’s change, for no change', async () => {
+    const user = userEvent.setup();
+    await shown();
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    act(() => changed({ path: PATH, mtimeMs: 200 }));
+    act(() => changed({ path: '/home/ada/other.deck', mtimeMs: 999 }));
+    expect(api.open).not.toHaveBeenCalled();
+    expect(screen.queryByTestId('file-changed')).toBeNull();
+  });
+
+  it('says a file is gone, and writes it again where it was', async () => {
+    const user = userEvent.setup();
+    await shown();
+    act(() => changed({ path: PATH, mtimeMs: null }));
+    expect((await screen.findByTestId('file-gone')).textContent).toContain(
+      'q4.deck was moved or deleted.'
+    );
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.save).toHaveBeenCalledWith({
+      path: PATH,
+      text: 'v1+',
+      mtimeMs: null,
+    });
+    await waitFor(() => expect(screen.queryByTestId('file-gone')).toBeNull());
+  });
+
+  it('saves as: the place asked, written there, and goes on there', async () => {
+    api.pickSaveAs.mockResolvedValue({ path: '/home/ada/copy.deck' });
+    const ref = await shown();
+    let written = false;
+    await act(async () => {
+      written = (await ref.current?.saveAs()) ?? false;
+    });
+    expect(written).toBe(true);
+    expect(api.pickSaveAs).toHaveBeenCalledWith(PATH);
+    expect(api.save).toHaveBeenCalledWith({
+      path: '/home/ada/copy.deck',
+      text: 'v1+',
+      mtimeMs: null,
+    });
+    expect(onMoved).toHaveBeenCalledWith('/home/ada/copy.deck');
+    expect(api.close).toHaveBeenCalledWith(PATH);
+    // The next save goes there, checked against what was written.
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save.mock.calls[1][0]).toMatchObject({
+      path: '/home/ada/copy.deck',
+      mtimeMs: 200,
+    });
+  });
+
+  it('stays where it was when Save as… is declined or not written', async () => {
+    api.pickSaveAs.mockResolvedValueOnce(null);
+    const ref = await shown();
+    await act(async () => {
+      expect(await ref.current?.saveAs()).toBe(false);
+    });
+    expect(api.save).not.toHaveBeenCalled();
+    api.pickSaveAs.mockResolvedValueOnce({ path: '/ro/copy.deck' });
+    api.save.mockRejectedValueOnce(new Error('EACCES: permission denied'));
+    await act(async () => {
+      expect(await ref.current?.saveAs()).toBe(false);
+    });
+    expect(onMoved).not.toHaveBeenCalled();
+    expect(screen.getByTestId('file-said').textContent).toContain('EACCES');
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save.mock.calls[1][0]).toMatchObject({
+      path: PATH,
+      mtimeMs: 100,
+    });
+  });
+
+  it('opens a saved deck with the deck agent, and says a refusal as it was said', async () => {
+    const user = userEvent.setup();
+    api.openFile.mockResolvedValueOnce({ folderName: 'talks' });
+    await shown();
+    const withAgent = screen.getByRole('button', {
+      name: 'Open with the deck agent',
+    });
+    await user.click(withAgent);
+    expect(api.openFile).toHaveBeenCalledWith(PATH);
+    await waitFor(() =>
+      expect(screen.getByTestId('file-said').textContent).toContain(
+        'on the decks server of talks'
+      )
+    );
+    api.openFile.mockRejectedValueOnce(
+      new Error(
+        "Error invoking remote method 'decks:open-file': Error: `decks` was not found on this machine"
+      )
+    );
+    await user.click(withAgent);
+    await waitFor(() =>
+      expect(screen.getByTestId('file-said').textContent).toBe(
+        '`decks` was not found on this machine'
+      )
+    );
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    expect(withAgent).toBeDisabled();
+  });
+
+  it('is not watched any more once it is closed', async () => {
+    const ref = createRef<FileEditorHandle>();
+    const { unmount } = render(
+      <FileEditor
+        ref={ref}
+        file={file}
+        opened={opened}
+        onDirty={onDirty}
+        onMoved={onMoved}
+      />
+    );
+    await screen.findByTestId('body');
+    unmount();
+    expect(api.close).toHaveBeenCalledWith(PATH);
+  });
+});

@@ -15,6 +15,7 @@ import { describe, expect, it } from 'vitest';
 import {
   APPROVALS_PLACE,
   documentPlace,
+  filePlace,
   firstPlaceOf,
   HOME_PLACE,
   isPlace,
@@ -122,6 +123,9 @@ describe('a place', () => {
     expect(isPlace('ready/past')).toBe(true);
     expect(isPlace(notebookPlace('nb1'))).toBe(true);
     expect(isPlace(documentPlace('d1'))).toBe(true);
+    expect(filePlace('f1')).toBe('studio/file-f1');
+    expect(isPlace(filePlace('f1'))).toBe(true);
+    expect(isPlace('home/file-f1')).toBe(false);
     expect(sectionAt(notebookPlace('nb1'))).toBeUndefined();
     expect(isPlace('server/nowhere')).toBe(false);
     expect(isPlace('ready/notebook-nb1')).toBe(false);

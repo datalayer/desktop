@@ -9,7 +9,9 @@
  * the count of what waits), then what it keeps on datalayer.ai as links
  * that open the browser. Home lists every product's sections under the
  * product's name; Agent Studio also lists the notebooks and documents
- * opened from Spaces, each closed from its row.
+ * opened from Spaces and the files of this machine open in the app (decks,
+ * spreadsheets, documents; one with unsaved changes marked), each closed
+ * from its row.
  *
  * @module renderer/components/app/ProductSidebar
  */
@@ -27,6 +29,7 @@ import {
   ACCOUNT_PLACES,
   APPROVALS_PLACE,
   documentPlace,
+  filePlace,
   notebookPlace,
   type NavSection,
   type PlaceId,
@@ -37,7 +40,8 @@ import {
   WEB_LINKS,
   webUrlOf,
 } from '../../../shared/navigation';
-import { PRODUCT_ICONS, sectionIcon } from '../../navigation/icons';
+import type { FileKind } from '../../../shared/files';
+import { FILE_ICONS, PRODUCT_ICONS, sectionIcon } from '../../navigation/icons';
 import { useProductInks } from '../../navigation/ring';
 
 /** An artifact opened from Spaces. */
@@ -45,6 +49,13 @@ export interface OpenArtifact {
   id: string;
   name: string;
   description?: string;
+}
+
+/** A file of this machine open in the app. */
+export interface OpenFileRow extends OpenArtifact {
+  kind: FileKind;
+  /** It holds changes that are not saved. */
+  unsaved: boolean;
 }
 
 /** Props for {@link ProductSidebar}. */
@@ -58,8 +69,11 @@ export interface ProductSidebarProps {
   landing: string;
   openNotebooks: OpenArtifact[];
   openDocuments: OpenArtifact[];
+  /** The files of this machine open in the app. */
+  openFiles: OpenFileRow[];
   onNotebookClose: (id: string) => void;
   onDocumentClose: (id: string) => void;
+  onFileClose: (id: string) => void;
 }
 
 /** The sidebar's width. */
@@ -73,8 +87,10 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
   landing,
   openNotebooks,
   openDocuments,
+  openFiles,
   onNotebookClose,
   onDocumentClose,
+  onFileClose,
 }) => {
   const facts = productOf(product);
   const inks = useProductInks();
@@ -146,7 +162,8 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
   );
 
   const links = WEB_LINKS[product];
-  const opened = openNotebooks.length + openDocuments.length > 0;
+  const opened =
+    openNotebooks.length + openDocuments.length + openFiles.length > 0;
 
   return (
     <Box
@@ -219,6 +236,14 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
               )}
               {openDocuments.map(one =>
                 artifact(one, documentPlace(one.id), FileIcon, onDocumentClose)
+              )}
+              {openFiles.map(one =>
+                artifact(
+                  one.unsaved ? { ...one, name: `${one.name} •` } : one,
+                  filePlace(one.id),
+                  FILE_ICONS[one.kind],
+                  onFileClose
+                )
               )}
             </NavList.Group>
           ) : null}

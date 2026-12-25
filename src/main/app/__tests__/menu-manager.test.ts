@@ -26,6 +26,9 @@ const electron = vi.hoisted(() => ({
   openExternal: vi.fn(),
   runtimeRunning: false,
   runtimeListeners: [] as Array<() => void>,
+  recent: [] as Array<{ path: string; name: string }>,
+  recentListeners: [] as Array<() => void>,
+  askedFiles: [] as string[],
 }));
 
 vi.mock('electron', () => ({
@@ -48,6 +51,16 @@ vi.mock('../../services/local-runtime', () => ({
   localRuntimes: {
     onChange: (listener: () => void) => {
       electron.runtimeListeners.push(listener);
+      return () => undefined;
+    },
+  },
+}));
+vi.mock('../../services/local-files', () => ({
+  askOpenFile: (path: string) => electron.askedFiles.push(path),
+  localFiles: {
+    recent: () => electron.recent,
+    onRecentChanged: (listener: () => void) => {
+      electron.recentListeners.push(listener);
       return () => undefined;
     },
   },
@@ -76,6 +89,8 @@ const base: MenuState = {
   signedIn: false,
   localRuntimeRunning: false,
   sessionInFront: false,
+  fileInFront: false,
+  recentFiles: [],
   devTools: false,
 };
 
@@ -117,6 +132,11 @@ describe('menuTemplate', () => {
     expect(labels(menu(template, 'File'))).toEqual([
       'Work in a folder…',
       'Import a session…',
+      '—',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
       '—',
       'Quit',
     ]);
@@ -185,6 +205,10 @@ describe('menuTemplate', () => {
     expect(actionsOf(template)).toEqual([
       'work-in-folder',
       'import-session',
+      'command:new-deck-file',
+      'command:new-cells-file',
+      'command:new-docs-file',
+      'command:open-file',
       'command:open-home',
       'command:go-home-profile',
       'command:go-home-settings',
@@ -240,6 +264,11 @@ describe('menuTemplate', () => {
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
+      '—',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
       '—',
       'Stop the local runtime',
       '—',
@@ -322,6 +351,11 @@ describe('menuTemplate', () => {
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
+      '—',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
     ]);
     expect(labels(menu(template, 'Help'))).toEqual([
       'Datalayer docs',
@@ -509,5 +543,71 @@ describe('signing out rebuilds the menu disabled', () => {
     expect(enabledLabels(electron.built as Built[])).toEqual(
       onMac ? ['Datalayer Desktop', 'Edit', 'Help'] : ['Help']
     );
+  });
+});
+
+describe('the files of this machine in the File menu', () => {
+  it('offers Save and Save as… only while a file is in front', () => {
+    const none = labels(
+      menu(menuTemplate({ ...base, signedIn: true }), 'File')
+    );
+    expect(none).not.toContain('Save the file');
+    const front = menu(
+      menuTemplate({ ...base, signedIn: true, fileInFront: true }),
+      'File'
+    );
+    expect(labels(front)).toEqual(
+      expect.arrayContaining(['Save the file', 'Save the file as…'])
+    );
+    const save = front.find(e => !('type' in e) && e.label === 'Save the file');
+    expect(save).toMatchObject({
+      action: 'command:save-file',
+      accelerator: 'CmdOrCtrl+S',
+    });
+    expect(commandOfAction('command:save-file')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'save' },
+    });
+  });
+
+  it('lists the recent files under Open recent, each opened by its path', () => {
+    expect(
+      labels(menu(menuTemplate({ ...base, signedIn: true }), 'File'))
+    ).not.toContain('Open recent');
+    const file = menu(
+      menuTemplate({
+        ...base,
+        signedIn: true,
+        recentFiles: [
+          { path: '/home/ada/talk.deck', name: 'talk.deck' },
+          { path: '/home/ada/notes.docs', name: 'notes.docs' },
+        ],
+      }),
+      'File'
+    );
+    expect(menu(file, 'Open recent')).toEqual([
+      { label: 'talk.deck', openFile: '/home/ada/talk.deck' },
+      { label: 'notes.docs', openFile: '/home/ada/notes.docs' },
+    ]);
+  });
+
+  it('asks the page to open a recent file when its entry is clicked, and follows the list', () => {
+    electron.recent = [{ path: '/home/ada/talk.deck', name: 'talk.deck' }];
+    refreshMenu({ signedIn: true });
+    const built = electron.built as Array<{
+      label?: string;
+      submenu?: Array<{
+        label?: string;
+        submenu?: Array<{ label?: string; click?: () => void }>;
+      }>;
+    }>;
+    const recent = built
+      .find(m => m.label === 'File')
+      ?.submenu?.find(m => m.label === 'Open recent');
+    recent?.submenu?.[0].click?.();
+    expect(electron.askedFiles).toEqual(['/home/ada/talk.deck']);
+    expect(electron.recentListeners.length).toBeGreaterThan(0);
+    electron.recent = [];
+    refreshMenu({ signedIn: false });
   });
 });

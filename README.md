@@ -30,6 +30,7 @@ Home is where the app opens once you are signed in:
   - an agent: *New session* (the Sessions page's chat on that agent when it is one of your always-on agents, the ones the chat talks to; else its picker, saying so), *Pause* (every session on it is paused, its address kept), *Resume*, *Remove* (asked first: its sessions end, each conversation kept as ended history, and its runtime is deleted — a pause keeps it);
   - a session: *Open* (its chat on the Sessions page), *Pause* (its agent runs on with its other sessions), *Resume* (a session paused with its agent comes back by resuming the agent; one you paused on its own before stays paused then, and is resumed itself once its agent runs), *Remove* (asked first: it is deleted for good, with its conversation; not offered while its agent is paused or changing, its runtime answering only while it runs).
   A refusal is said as the service said it. While an agent is starting, pausing or resuming, the list is read again every five seconds.
+- **Your files**: the decks (`.deck`), spreadsheets (`.cells`) and documents (`.docs`) of this machine: *New deck file…*, *New spreadsheet…* and *New document…* ask a title, then where to save the file, and open it; *Open a file…* picks one on disk; the twelve files opened last are listed, each opened with a click, shown in its folder, or removed from the list (the file itself stays). See *Files* below.
 - **Decks**: *New deck* asks a title and opens the new deck; *Open decks* opens your decks. Both run [Datalayer Decks](https://github.com/datalayer/decks)' server in the last folder you worked in (or one you pick), on this machine only, and open it in its own window, where you write and edit decks with its agent and its tools. See *Decks* below.
 - **Your website, for AI agents**: its score today beside the score it would have with Agent Server, from its newest audit; *Audit a website* when none is measured yet.
 - **Get set up**: the steps to an agent in service — measure your website, publish an agent, connect your website — each marked done or to do, the next one with its button.
@@ -50,7 +51,27 @@ Home is where the app opens once you are signed in:
 
 Datalayer Decks' server runs **in a folder**, as a process the app manages: one per folder, on a free port of `127.0.0.1` (never reachable from another machine), its output in the app's log, stopped when you close its window or quit the app. Its agent's Jupyter and its MCP server work on that folder's files; its page is opened from the server's own address in a window of its own, where a page gets the clipboard and no other permission (no camera, microphone or location), and any other address opens in your browser. The deck agent signs in to Datalayer inside that window the first time (its model is Datalayer's AI inference); the app never hands it your token.
 
-It needs `decks` from `datalayer_decks` 1.0.30 or later, installed once: `uv tool install datalayer_decks`. The app finds it on `PATH`, in `uv tool`'s and `pipx`'s bins, or where `decksPath` in the app's `settings.json` says; when it is missing or older, the app says so and names the line to run. Decks are kept in `~/.datalayer/decks` unless `DATALAYER_DECKS_DIR` says otherwise.
+It needs `decks` from `datalayer_decks` 1.0.30 or later, installed once: `uv tool install datalayer_decks`; opening a `.deck` file with the deck agent needs 1.0.40 or later, the first that keeps a deck as `<name>.deck` (`uv tool upgrade datalayer_decks`). The app finds it on `PATH`, in `uv tool`'s and `pipx`'s bins, or where `decksPath` in the app's `settings.json` says; when it is missing or older, the app says so and names the line to run. Decks are kept in `~/.datalayer/decks` unless `DATALAYER_DECKS_DIR` says otherwise.
+
+### Files
+
+The app edits three kinds of files on this machine, each in the editor of its package, with no account and no network needed:
+
+| File | What it is | Editor |
+| --- | --- | --- |
+| `.deck` | a deck: its slides, theme and notes, as YAML | [Datalayer Decks](https://github.com/datalayer/decks)' deck editor |
+| `.cells` | a spreadsheet: its sheets, cells, formulas and charts, as JSON | [Datalayer Cells](https://github.com/datalayer/cells)' spreadsheet editor |
+| `.docs` | a document: rich text, as JSON | [Datalayer Docs](https://github.com/datalayer/docs)' document editor |
+
+- **Open**: Home's *Your files*, *File → Open a file…* (<kbd>⌘⇧O</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>), *File → Open recent*, the command palette, or the file itself: the installed app is registered for the three extensions, so a double-click in your file manager, a file dropped on the app's icon and a file's path given to the app on its command line open it in the window already running (the app runs once). Any other extension is refused with the reason; `.dlex` and `.lexical`, the former names of a document file, are not opened: rename the file to `.docs`.
+- **New**: *New deck file…*, *New spreadsheet…*, *New document…* (Home, *File*, the palette) ask a title, then where to save. A deck's file is named from its title in lower case with dashes (`Q4 review` gives `q4-review.deck`), the name the decks server knows a deck by.
+- **Save** (<kbd>⌘S</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd>) writes the file where it is; **Save as…** (<kbd>⌘⇧S</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) writes it elsewhere and goes on there. A file is written beside itself and then put in place, so a save cut short leaves the file as it was. A file with changes not saved is marked *Not saved* on its page and with a dot in the sidebar.
+- **Open files** are listed under *Open* in Agent Studio's sidebar, each closed there. Closing one with unsaved changes asks first: *Save and close*, *Close without saving*, or cancel. Closing the window or quitting with unsaved changes asks too: *Save*, *Don’t save*, *Cancel*; nothing closes when a save fails.
+- **Changed on disk** by another program: a file with nothing unsaved is read again at once, and its page says so; with unsaved changes the page asks, *Reload from disk* (yours are lost) or *Keep my changes* (your next save replaces what is on disk). A save never writes over a change it has not seen. A file moved or deleted is said so; *Save* writes it again where it was.
+- **A deck with its agent**: *Open with the deck agent*, on a saved deck's page, runs the decks server in the file's folder and opens that deck in the decks window, where its agent and its MCP tools edit the same `.deck` file; the app's page reads the file again as the agent saves it. It needs `decks` 1.0.40 or later (see *Decks*), and a file named in lower-case letters, digits, dots and dashes. The server keeps a `.decks.lock` file and a `.backups` folder in that folder.
+- **Files on Datalayer**: the notebooks and documents of your Spaces open as before, with their own collaborative editor; the app lists no decks or spreadsheets of your account, so those are edited as files.
+
+A code cell in a `.docs` file is shown and edited but not run: a file on this machine has no runtime.
 
 ### Agent Ready
 
@@ -161,11 +182,12 @@ For the agent itself (Claude Code, Codex), the app checks what the agent needs �
 
 - **Sessions on this machine**: `~/.datalayer/sessions/<uid>/entries.jsonl`, one store for every local runtime on the machine (the app's, your terminal's, VS Code's).
 - **The app's settings and keychain entries**: Desktop's user data folder — `~/.config/Datalayer Desktop` on Linux, `~/Library/Application Support/Datalayer Desktop` on macOS, `%APPDATA%\Datalayer Desktop` on Windows.
+- **Your decks, spreadsheets and documents**: the `.deck`, `.cells` and `.docs` files where you saved them; the app keeps only the list of the twelve opened last, in `recent-files.json` of its user data folder.
 - **An exported session**: the `<uid>.session.jsonl` file you chose; credentials never travel with it.
 
 ### The menu
 
-*File*: Work in a folder…, New session on Datalayer…, Import a session…, Stop the local runtime. *View*: Home, Profile, Settings…, the command palette, the developer tools. *Agent Ready*, *Agent Studio*, *Agent Server*: each product's sections and actions; *Agent Server* has Running agents, Sessions, Resume the last session, Export the session… and Show the session’s agent. *Help*: Datalayer docs, Report a problem. *Sign out* is in the app menu on macOS and under *File* elsewhere. The shortcuts are in the menu.
+*File*: Work in a folder…, New session on Datalayer…, Import a session…, Stop the local runtime; New deck file…, New spreadsheet…, New document…, Open a file…, Open recent, and Save and Save as… while a file is in front. *View*: Home, Profile, Settings…, the command palette, the developer tools. *Agent Ready*, *Agent Studio*, *Agent Server*: each product's sections and actions; *Agent Server* has Running agents, Sessions, Resume the last session, Export the session… and Show the session’s agent. *Help*: Datalayer docs, Report a problem. *Sign out* is in the app menu on macOS and under *File* elsewhere. The shortcuts are in the menu.
 
 ## 🧑‍💻 Running from source
 

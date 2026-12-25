@@ -5,7 +5,8 @@
 
 /**
  * The decks servers, the main process's side: `decks server` (Datalayer
- * Decks, `datalayer_decks` 1.0.30 or later) started **per folder** as a
+ * Decks, `datalayer_decks` 1.0.40 or later: the first that keeps a deck in
+ * a `.deck` file) started **per folder** as a
  * child process the app manages, the way it manages the local runtimes —
  * found in `decksPath` of the app's `settings.json` first, then `PATH`, then
  * `uv tool`'s and `pipx`'s bins; on a free loopback port; ready when
@@ -15,6 +16,13 @@
  * Jupyter sandbox and its MCP server's files are the folder's. `decks` is
  * always run without a shell (`decksInvocation`), with the trimmed
  * environment: a deck's title is an argument, never a command line.
+ *
+ * Its decks are the person's own store (`~/.datalayer/decks`, one `.deck`
+ * file a deck) unless a `.deck` file is opened with it (`openFile`): then
+ * the store is that file's folder, so the server edits the file itself, and
+ * keeps its lock and its backups (`.decks.lock`, `.backups/`) beside it. A
+ * folder has one server, on one store: opening the other one is refused
+ * until its window is closed.
  *
  * Each server's page opens in its own window, on the server's own origin
  * (`http://127.0.0.1:<port>`): the MCP server refuses a browser request
@@ -36,7 +44,7 @@
 import { type ChildProcess, execFile, spawn } from 'child_process';
 import { createServer } from 'net';
 import { homedir } from 'os';
-import { basename } from 'path';
+import { basename, dirname } from 'path';
 import * as readline from 'readline';
 import { app, BrowserWindow, session, shell } from 'electron';
 import log from 'electron-log/main';
@@ -44,6 +52,7 @@ import {
   candidateDecksPaths,
   type DecksConfig,
   type DecksDetection,
+  DECKS_INSTALL_LINE,
   DECKS_START_TIMEOUT_MS,
   DECKS_VERSION_ARGUMENTS,
   DECKS_WORDS,
@@ -60,12 +69,28 @@ import {
   DESKTOP_DECKS_HOST,
   onDecksOrigin,
 } from '@datalayer/agent-runtimes/lib/portable/decksServer';
+import { compareVersions } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
+import {
+  FILE_KIND_FACTS,
+  fileKindOf,
+  fileRefusalOf,
+  fileStemOf,
+} from '../../shared/files';
 import type { DecksServerInfo } from '../../shared/types/ipc.types';
 import { settingText } from './desktop-settings';
 import { pathExists, terminate } from './local-runtime';
 
 /** The setting of `settings.json` that says where `decks` is. */
 export const DECKS_PATH_SETTING = 'decksPath';
+
+/** The first `datalayer_decks` whose store keeps a deck in a `.deck` file: an older one is refused. */
+export const DECK_FILES_MIN_VERSION = '1.0.40';
+
+/** The variable that says where a decks server keeps its decks. */
+const DECKS_DIR_VARIABLE = 'DATALAYER_DECKS_DIR';
+
+/** What the decks server names a deck by: its file's name, without `.deck`. */
+const DECK_FILE_STEM = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 
 /** The partition of the decks windows: the page agent's sign-in kept apart from the app's. */
 export const DECKS_PARTITION = 'persist:decks';
@@ -84,6 +109,10 @@ interface Running {
   info: DecksServerInfo;
   child: ChildProcess;
 }
+
+/** Where a folder's server keeps its decks, said: the folder itself, or the person's own store. */
+const storeSaid = (store: string | undefined): string =>
+  store ? 'the .deck files of that folder' : 'your decks';
 
 /** What the service reads from the machine, so the tests give their own. */
 export interface DecksServersDeps {
@@ -114,6 +143,8 @@ export interface DecksServers {
   open(folder: string, deckId?: string): Promise<DecksServerInfo>;
   /** A starter deck made from the title, then opened. */
   create(folder: string, title: string): Promise<DecksServerInfo>;
+  /** A `.deck` file opened with the server of its folder, that folder as the store: the server edits the file itself. */
+  openFile(path: string): Promise<DecksServerInfo>;
   /** That folder's server, or every one, stopped. */
   stop(folder?: string): Promise<void>;
   list(): DecksServerInfo[];
@@ -162,7 +193,10 @@ function message(error: unknown): string {
  */
 export function createDecksServers(deps: DecksServersDeps): DecksServers {
   const running = new Map<string, Running>();
-  const starting = new Map<string, Promise<DecksServerInfo>>();
+  const starting = new Map<
+    string,
+    { store: string | undefined; started: Promise<DecksServerInfo> }
+  >();
   // Every process spawned and not exited, by folder: one still starting is stopped as one running is.
   const children = new Map<string, ChildProcess>();
   // The stops under way: a quit waits for them too (a window closing stops its server).
@@ -197,7 +231,7 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       return decksDetection(null, DESKTOP_DECKS_HOST);
     }
     const answer = await deps.run(found, [...DECKS_VERSION_ARGUMENTS]);
-    return decksDetection(
+    const detection = decksDetection(
       {
         path: found,
         versionOutput: answer.ok ? answer.output : null,
@@ -205,6 +239,20 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       },
       DESKTOP_DECKS_HOST
     );
+    if (
+      detection.ok &&
+      compareVersions(detection.version, DECK_FILES_MIN_VERSION) < 0
+    ) {
+      return {
+        ok: false,
+        reason: 'too-old',
+        sentence:
+          `\`decks\` at ${detection.path} is datalayer_decks ${detection.version}, and ${DESKTOP_DECKS_HOST.name} needs ${DECK_FILES_MIN_VERSION} or later ` +
+          `(the first that keeps a deck in a ${FILE_KIND_FACTS.deck.extension} file): update it with \`${DECKS_INSTALL_LINE} --upgrade\`, ` +
+          `then run \`decks repair\` once: it makes your earlier decks ${FILE_KIND_FACTS.deck.extension} files.`,
+      };
+    }
+    return detection;
   };
 
   const awaitConfig = async (
@@ -254,7 +302,10 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
     );
   };
 
-  const start = async (folder: string): Promise<DecksServerInfo> => {
+  const start = async (
+    folder: string,
+    store: string | undefined
+  ): Promise<DecksServerInfo> => {
     const folderName = basename(folder) || folder;
     if (!(await deps.exists(folder))) {
       throw new DecksServerRefused(
@@ -275,7 +326,10 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
     const invocation = decksInvocation(deps.platform, detection.path, args);
     const child = deps.spawn(invocation.command, invocation.args, {
       cwd: folder,
-      env: decksEnvironment(deps.env()),
+      env: {
+        ...decksEnvironment(deps.env()),
+        ...(store ? { [DECKS_DIR_VARIABLE]: store } : {}),
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: invocation.shell,
       windowsHide: true,
@@ -323,6 +377,7 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       origin,
       version: detection.version,
       mcpServer: config.mcpServer,
+      ...(store ? { store } : {}),
     };
     running.set(folder, { info, child });
     child.on('exit', (code, signal) => {
@@ -341,17 +396,29 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
     return info;
   };
 
-  const ensureRunning = async (folder: string): Promise<DecksServerInfo> => {
+  const ensureRunning = async (
+    folder: string,
+    store?: string
+  ): Promise<DecksServerInfo> => {
+    const sameStore = (other: string | undefined): void => {
+      if (other !== store) {
+        throw new DecksServerRefused(
+          `The decks server of ${basename(folder) || folder} already runs on ${storeSaid(other)}, not on ${storeSaid(store)}: close its window first.`
+        );
+      }
+    };
     const already = running.get(folder);
     if (already) {
+      sameStore(already.info.store);
       return already.info;
     }
     const pending = starting.get(folder);
     if (pending) {
-      return pending;
+      sameStore(pending.store);
+      return pending.started;
     }
-    const started = start(folder).finally(() => starting.delete(folder));
-    starting.set(folder, started);
+    const started = start(folder, store).finally(() => starting.delete(folder));
+    starting.set(folder, { store, started });
     return started;
   };
 
@@ -393,6 +460,21 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       }
       deps.log(DECKS_WORDS.created(id));
       return open(folder, id);
+    },
+    async openFile(path) {
+      if (fileKindOf(path) !== 'deck') {
+        throw new DecksServerRefused(fileRefusalOf(path));
+      }
+      const id = fileStemOf(path);
+      if (!DECK_FILE_STEM.test(id)) {
+        throw new DecksServerRefused(
+          `The decks server names a deck by its file: ${basename(path)} would need a name of lower-case letters, digits, dots, dashes and underscores (talk${FILE_KIND_FACTS.deck.extension}) to be opened with it. Rename the file, or edit it in the app.`
+        );
+      }
+      const folder = dirname(path);
+      const info = await ensureRunning(folder, folder);
+      deps.show(info, deckPageUrl(info.origin, id));
+      return { ...info, deckId: id };
     },
     async stop(folder) {
       const keys = folder ? [folder] : [...children.keys()];
