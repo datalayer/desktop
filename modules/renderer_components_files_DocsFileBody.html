@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>renderer/components/files/DocsFileBody | Datalayer Desktop - v0.1.9</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.9</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="../"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>renderer/components/files/DocsFileBody | Datalayer Desktop - v0.1.10</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="../assets/style.css"/><link rel="stylesheet" href="../assets/highlight.css"/><script defer src="../assets/main.js"></script><script async src="../assets/icons.js" id="tsd-icons-script"></script><script async src="../assets/search.js" id="tsd-search-script"></script><script async src="../assets/navigation.js" id="tsd-nav-script"></script><script async src="../assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="../index.html" class="title">Datalayer Desktop - v0.1.10</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="../assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -22,12 +22,19 @@ the editor's state at every change. The file is unsaved from the first
 key, and a save writes the state held then, not the content last told.
 The content told later only settles whether the document is back to what
 was saved (an undo).</p>
-<p>The code cells do not run here: a file of this machine has no runtime.
-The editor's Jupyter parts still look for a service manager, and with
-none they build one on the configured Jupyter server, Datalayer's, and
-poll it, signed in or not. A manager with no server behind it is
-published before the editor is drawn, when the app has none, so that the
-editor takes that one.</p>
+<p>The code cells run where the bar above the document says
+(<code>RuntimeSelector</code>, <code>hooks/useKernelSource</code>): Pyodide in the app, a kernel
+of this machine started in the file's folder, or a cloud runtime. A file
+opens with no source, and its cells do not run. The editor's Jupyter
+parts still look for a service manager, and with none they build one on
+the configured Jupyter server, Datalayer's, and poll it, signed in or
+not: a manager with no server behind it is published before the editor
+is drawn, when the app has none, so that the editor takes that one and
+nothing is called. Once a source is picked and started, its manager is
+published in its place and the editor is rebuilt on it, from the state it
+held: nothing typed is lost. The manager published is the app's, as the
+editor's Jupyter parts read it: the document picked last says where the
+cells of the documents open run.</p>
 <p>&quot;Unsaved&quot; is measured against the document as the editor wrote it out
 when it took the file in, not against the file's own JSON: the editor
 writes every default a file may leave out, so the two differ for a
@@ -63,7 +70,7 @@ document nobody touched.</p>
 <div><a href="#documentoftext"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>document<wbr/>Of<wbr/>Text</span></a><a href="#heldstateextension"><svg class="tsd-kind-icon" viewBox="0 0 24 24" aria-label="Function"><use href="../assets/icons.svg#icon-64"></use></svg><span>held<wbr/>State<wbr/>Extension</span></a></div></details></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.9</a>
+<nav class="tsd-navigation"><a href="../modules.html">Datalayer Desktop - v0.1.10</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>

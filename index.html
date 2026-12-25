@@ -1,5 +1,5 @@
-<!DOCTYPE html><html class="default" lang="en" data-base="./"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Datalayer Desktop - v0.1.9</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="assets/style.css"/><link rel="stylesheet" href="assets/highlight.css"/><script defer src="assets/main.js"></script><script async src="assets/icons.js" id="tsd-icons-script"></script><script async src="assets/search.js" id="tsd-search-script"></script><script async src="assets/navigation.js" id="tsd-nav-script"></script><script async src="assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
-<div class="tsd-toolbar-contents container"><a href="index.html" class="title">Datalayer Desktop - v0.1.9</a>
+<!DOCTYPE html><html class="default" lang="en" data-base="./"><head><meta charset="utf-8"/><meta http-equiv="x-ua-compatible" content="IE=edge"/><title>Datalayer Desktop - v0.1.10</title><meta name="description" content="Documentation for Datalayer Desktop"/><meta name="viewport" content="width=device-width, initial-scale=1"/><link rel="stylesheet" href="assets/style.css"/><link rel="stylesheet" href="assets/highlight.css"/><script defer src="assets/main.js"></script><script async src="assets/icons.js" id="tsd-icons-script"></script><script async src="assets/search.js" id="tsd-search-script"></script><script async src="assets/navigation.js" id="tsd-nav-script"></script><script async src="assets/hierarchy.js" id="tsd-hierarchy-script"></script></head><body><script>document.documentElement.dataset.theme = localStorage.getItem("tsd-theme") || "os";document.body.style.display="none";setTimeout(() => window.app?app.showPage():document.body.style.removeProperty("display"),500)</script><header class="tsd-page-toolbar">
+<div class="tsd-toolbar-contents container"><a href="index.html" class="title">Datalayer Desktop - v0.1.10</a>
 <div id="tsd-toolbar-links"><a href="https://github.com/datalayer/desktop">GitHub</a><a href="https://datalayer.io">Datalayer</a></div><button id="tsd-search-trigger" class="tsd-widget" aria-label="Search"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><use href="assets/icons.svg#icon-search"></use></svg></button><dialog id="tsd-search" aria-label="Search"><input role="combobox" id="tsd-search-input" aria-controls="tsd-search-results" aria-autocomplete="list" aria-expanded="true" autocapitalize="off" autocomplete="off" placeholder="Search the docs" maxLength="100"/>
 <ul role="listbox" id="tsd-search-results"></ul>
 <div id="tsd-search-status" aria-live="polite" aria-atomic="true">
@@ -7,7 +7,7 @@
 <div class="container container-main">
 <div class="col-content">
 <div class="tsd-page-title">
-<h1>Datalayer Desktop - v0.1.9</h1></div>
+<h1>Datalayer Desktop - v0.1.10</h1></div>
 <div class="tsd-panel tsd-typography"><p><a href="https://datalayer.ai"><img src="https://images.datalayer.io/legacy/datalayer-25.svg" alt="Datalayer"></a></p>
 <p><a href="https://github.com/sponsors/datalayer"><img src="https://img.shields.io/static/v1?label=Become%20a%20Sponsor&amp;message=%E2%9D%A4&amp;logo=GitHub&amp;style=flat&amp;color=1ABC9C" alt="Become a Sponsor"></a></p>
 <h1 id="☰-🖥️-datalayer-desktop" class="tsd-anchor-link">☰ 🖥️ Datalayer Desktop<a href="#☰-🖥️-datalayer-desktop" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h1>
@@ -85,6 +85,11 @@ A refusal is said as the service said it. While an agent is starting, pausing or
 <td>a document: rich text, as JSON</td>
 <td><a href="https://github.com/datalayer/docs">Datalayer Docs</a>' document editor</td>
 </tr>
+<tr>
+<td><code>.ipynb</code></td>
+<td>a notebook: code cells and their outputs, Jupyter's nbformat 4</td>
+<td><a href="https://github.com/datalayer/jupyter-ui">Jupyter UI</a>'s notebook editor</td>
+</tr>
 </tbody>
 </table>
 <ul>
@@ -95,9 +100,37 @@ A refusal is said as the service said it. While an agent is starting, pausing or
 <li><strong>No account needed</strong>: signed out, a file opened (a double-click, <em>File → Open a file…</em>, <em>New deck file…</em> and the others) is shown in its editor in place of the sign-in page, under a bar of the open files with <em>Open a file…</em> and <em>Sign in</em>; the sign-in page says the files still open and leads back to them. Signing in or out keeps the open files and their unsaved changes.</li>
 <li><strong>Changed on disk</strong> by another program: a file with nothing unsaved is read again at once, and its page says so; with unsaved changes the page asks, <em>Reload from disk</em> (yours are lost) or <em>Keep my changes</em> (your next save replaces what is on disk). A save never writes over a change it has not seen. A file moved or deleted is said so; <em>Save</em> writes it again where it was.</li>
 <li><strong>A deck with its agent</strong>: <em>Open with the deck agent</em>, on a saved deck's page, runs the decks server in the file's folder and opens that deck in the decks window, where its agent and its MCP tools edit the same <code>.deck</code> file; the app's page reads the file again as the agent saves it. It needs <code>decks</code> 1.0.40 or later (see <em>Decks</em>), and a file named in lower-case letters, digits, dots and dashes. The server keeps a <code>.decks.lock</code> file and a <code>.backups</code> folder in that folder.</li>
-<li><strong>Files on Datalayer</strong>: the notebooks and documents of your Spaces open as before, with their own collaborative editor; the app lists no decks or spreadsheets of your account, so those are edited as files.</li>
+<li><strong>Rename, delete</strong>: <em>Rename…</em> and <em>Move to the trash</em>, on a file's page, on each file of <em>Your files</em>, in <em>File</em> while a file is in front (<em>Rename the file…</em>, <em>Move the file to the trash</em>) and in the palette. A file is renamed in its folder and keeps its extension, never over another file of that name; an open file stays open under its new name, its unsaved changes kept. A deleted file goes to your computer's trash, where it can be put back; it is asked first, and an open one is closed.</li>
+<li><strong>Files on Datalayer</strong>: <em>Agent Studio → Spaces</em> lists the notebooks, documents, decks and spreadsheets of a space, each kind in its own section with <em>New notebook</em>, <em>New document</em>, <em>New deck</em> and <em>New spreadsheet</em>; each item is renamed, downloaded or deleted from its row. Notebooks and documents open with their own collaborative editor. A deck or a spreadsheet opens in the same editor as a <code>.deck</code> or <code>.cells</code> file: <em>Save</em> (<kbd>⌘S</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd>) sends it to Datalayer, <em>Not saved</em> marks changes not sent yet, a save Datalayer refuses is said with its reason and keeps your changes, and <em>Back to the space</em> asks first over unsaved changes. Datalayer keeps a deck's YAML without its comments. These need you to be signed in.</li>
 </ul>
-<p>A code cell in a <code>.docs</code> file is shown and edited but not run: a file on this machine has no runtime.</p>
+<p><strong>Where the code runs.</strong> A notebook's cells and a document's code cells run where the list at the top right of the editor says, in three groups:</p>
+<table>
+<thead>
+<tr>
+<th>Where</th>
+<th>What runs the code</th>
+<th>Needs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>In the app (Pyodide)</em></td>
+<td>Python in the app's own window (<a href="https://pyodide.org">Pyodide</a> 0.27.1 with IPython), shipped with the app: no server, no network</td>
+<td>nothing</td>
+</tr>
+<tr>
+<td><em>This machine</em></td>
+<td>a Jupyter server the app starts with your Python, on this machine only, in the file's folder; stopped when the app quits</td>
+<td>a Python with <code>jupyter_server</code> and <code>ipykernel</code>: <code>pip install jupyter_server ipykernel</code></td>
+</tr>
+<tr>
+<td><em>Cloud runtimes</em></td>
+<td>a runtime of Datalayer</td>
+<td>to be signed in, and a runtime running</td>
+</tr>
+</tbody>
+</table>
+<p>A <code>.ipynb</code> or <code>.docs</code> file opens with none picked: nothing is started, and <em>Run</em> asks you to pick. A notebook or a document of a space starts on the cloud runtime started last, and takes the two others when picked. Changing where the code runs keeps what you typed. For <em>This machine</em> the app uses the first Python that has both packages among: <code>&quot;pythonPath&quot;</code> of the app's <code>settings.json</code>, the Python beside <code>agent</code>, the active virtual or conda environment, <code>python3</code> and <code>python</code> on your <code>PATH</code>; with none it says so, with the line to run. The app's Pyodide holds Python's standard library and IPython; other packages (<code>numpy</code>, <code>pandas</code>…) are not shipped with it: use <em>This machine</em> or a cloud runtime for them.</p>
 <h3 id="agent-ready" class="tsd-anchor-link">Agent Ready<a href="#agent-ready" aria-label="Permalink" class="tsd-anchor-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="assets/icons.svg#icon-anchor"></use></svg></a></h3>
 <p><strong>Agent Ready</strong> measures a website's readiness for AI agents. On <em>Audit</em>, type its address and choose where the audit runs (<em>Agent Ready → Audit a website…</em> or the palette put the caret there):</p>
 <ul>
@@ -146,7 +179,7 @@ A refusal is said as the service said it. While an agent is starting, pausing or
 <ul>
 <li>📓 <strong>Jupyter Notebooks</strong> - Full-featured notebook editing with live kernel execution.</li>
 <li>📝 <strong>Documents</strong> - Rich text editor with embedded Jupyter cells for narrative documentation.</li>
-<li>📚 <strong>Spaces Library</strong> - Browse and manage your notebooks and documents across Datalayer spaces.</li>
+<li>📚 <strong>Spaces Library</strong> - Browse and manage your notebooks, documents, decks and spreadsheets across Datalayer spaces.</li>
 <li>⚙️ <strong>Runtime Management</strong> - Create, monitor, and terminate cloud computing runtimes.</li>
 <li>🌍 <strong>Environment Selection</strong> - Choose from Python, R, Julia, and specialized ML environments.</li>
 </ul>
@@ -312,7 +345,7 @@ A refusal is said as the service said it. While an agent is starting, pausing or
 <li><a href="#☰-about-datalayer"><span>☰ <wbr/>About <wbr/>Datalayer</span></a></li></ul></div></details></div>
 <div class="site-menu">
 <nav id="tsd-sidebar-links" class="tsd-navigation"><a href="https://github.com/datalayer/desktop" class="tsd-nav-link">GitHub</a><a href="https://datalayer.io" class="tsd-nav-link">Datalayer</a></nav>
-<nav class="tsd-navigation"><a href="modules.html">Datalayer Desktop - v0.1.9</a>
+<nav class="tsd-navigation"><a href="modules.html">Datalayer Desktop - v0.1.10</a>
 <ul class="tsd-small-nested-navigation" id="tsd-nav-container">
 <li>Loading...</li></ul></nav></div></div></div><footer>
 <p class="tsd-generator">Generated using <a href="https://typedoc.org/" target="_blank">TypeDoc</a></p></footer>
