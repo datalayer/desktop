@@ -27,7 +27,7 @@ import { HashtagNode } from '@lexical/hashtag';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
 import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
 import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
-import type { Runtime } from '../../services/interfaces/IRuntimeService';
+import type { KernelSource } from '../../../shared/kernelSources';
 import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import {
@@ -126,8 +126,9 @@ export interface LexicalEditorProps {
   className?: string;
   editable?: boolean;
   collaboration?: CollaborationConfig;
-  runtimeName?: string;
-  onRuntimeSelected?: (runtime: Runtime | null) => void;
+  /** Where the code cells run; null for nowhere yet. */
+  source?: KernelSource | null;
+  onSourceSelected?: (source: KernelSource | null) => void;
   serviceManager?: import('@jupyterlab/services').ServiceManager.IManager;
 }
 
@@ -355,10 +356,11 @@ export function LexicalEditor({
   className = '',
   collaboration,
   onContentChange,
-  runtimeName,
-  onRuntimeSelected,
+  source = null,
+  onSourceSelected,
   serviceManager,
 }: LexicalEditorProps) {
+  const runtimeName = source?.type === 'cloud' ? source.runtimeName : undefined;
   const colorMode = useThemeStore(state => state.colorMode);
   const themeVariant = useThemeStore(state => state.theme);
   const systemColorMode = useSystemColorMode();
@@ -393,8 +395,8 @@ export function LexicalEditor({
                   <ToolbarContext>
                     <div className="editor-shell">
                       <RuntimeToolbar
-                        runtimeName={runtimeName}
-                        onRuntimeSelected={onRuntimeSelected}
+                        source={source}
+                        onSourceSelected={onSourceSelected}
                         leftContent={<LexicalToolbar />}
                       />
                       <LexicalEditorContainer

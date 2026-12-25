@@ -6,7 +6,8 @@
 /**
  * Home's files: the decks, spreadsheets and documents of this machine
  * opened or saved lately, the newest first, each opened in the app's own
- * editor, shown in its folder or removed from the list; and a new file of
+ * editor, shown in its folder, renamed, moved to the trash or removed from
+ * the list; and a new file of
  * each kind, or one picked on disk.
  *
  * The list is the main process's (`files:recent`), read when Home comes to
@@ -22,7 +23,9 @@ import {
   AlertIcon,
   FileDirectoryIcon,
   FileDirectoryOpenFillIcon,
+  PencilIcon,
   PlusIcon,
+  TrashIcon,
   XIcon,
 } from '@primer/octicons-react';
 import {
@@ -46,6 +49,10 @@ export interface LocalFilesProps {
   /** The OS dialog, on the three kinds. */
   onPick: () => void;
   onOpen: (path: string) => void;
+  /** Asks a file's new name. */
+  onRename: (path: string) => void;
+  /** Asks before a file is moved to the trash. */
+  onTrash: (path: string) => void;
 }
 
 const groupTitle = { fontSize: 1, m: 0, color: 'fg.muted', fontWeight: 600 };
@@ -56,6 +63,8 @@ const LocalFiles: React.FC<LocalFilesProps> = ({
   onNew,
   onPick,
   onOpen,
+  onRename,
+  onTrash,
 }) => {
   const [recent, setRecent] = useState<RecentFile[] | null>(null);
   const [refused, setRefused] = useState('');
@@ -186,6 +195,22 @@ const LocalFiles: React.FC<LocalFilesProps> = ({
                   size="small"
                   variant="invisible"
                   onClick={() => void window.desktopAPI.shell.reveal(file.path)}
+                />
+                <IconButton
+                  icon={PencilIcon}
+                  aria-label={`${FILES_WORDS.rename}: ${file.name}`}
+                  title={FILES_WORDS.rename}
+                  size="small"
+                  variant="invisible"
+                  onClick={() => onRename(file.path)}
+                />
+                <IconButton
+                  icon={TrashIcon}
+                  aria-label={`${FILES_WORDS.trash}: ${file.name}`}
+                  title={FILES_WORDS.trash}
+                  size="small"
+                  variant="invisible"
+                  onClick={() => onTrash(file.path)}
                 />
                 <IconButton
                   icon={XIcon}

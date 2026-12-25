@@ -28,6 +28,7 @@ import type {
 } from '@datalayer/agent-server/client';
 import type { HoldResolution, PermissionChange } from '../server';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
+import type { LocalJupyterInfo } from '../kernelSources';
 import type {
   SessionFilter,
   SessionPlace,
@@ -39,10 +40,16 @@ import type {
   DecksServerInfo,
   FileChanged,
   FileKind,
+  FileRenamed,
   FileSave,
   FileSaveResult,
   LocalFile,
   RecentFile,
+  SpaceFile,
+  SpaceFileCreate,
+  SpaceFileKind,
+  SpaceFileRename,
+  SpaceFileSave,
   ApprovalDecision,
   FileOpened,
   FileSaved,
@@ -212,6 +219,10 @@ export interface DesktopAPI {
     /** `decks:open-file {path}`: the decks server of a `.deck` file's folder, that folder as its store; its window on that deck. */
     openFile: (path: string) => Promise<DecksServerInfo>;
   };
+  jupyter: {
+    /** `jupyter:ensure {folder?}`: the Jupyter server of this machine for a folder, started when it is not running; refused in a sentence when no Python has Jupyter. */
+    ensure: (folder?: string) => Promise<LocalJupyterInfo>;
+  };
   files: {
     /** `files:open {path}`: a `.deck`, `.cells` or `.docs` file read, remembered as recent, watched. */
     open: (path: string) => Promise<LocalFile>;
@@ -233,6 +244,10 @@ export interface DesktopAPI {
     recent: () => Promise<RecentFile[]>;
     /** `files:forget-recent {path}`: one dropped from the recent files. */
     forgetRecent: (path: string) => Promise<RecentFile[]>;
+    /** `files:rename {path, name}`: the file renamed in its folder, its kind kept; refused over another file. */
+    rename: (path: string, name: string) => Promise<FileRenamed>;
+    /** `files:trash {path}`: the file moved to the OS's trash. */
+    trash: (path: string) => Promise<void>;
     /** `files:unsaved {names}`: the files with unsaved changes now. */
     unsaved: (names: string[]) => Promise<void>;
     /** `files:asked`: the paths the OS asked for before the page listened; given once. */
@@ -247,6 +262,18 @@ export interface DesktopAPI {
     onSaveAll: (callback: () => void) => Unsubscribe;
     /** `files:recent-changed`: the recent files changed. */
     onRecentChanged: (callback: () => void) => Unsubscribe;
+  };
+  spaceFiles: {
+    /** `space-files:list {spaceUid}`: the decks and the spreadsheets of a space. */
+    list: (spaceUid: string) => Promise<SpaceFile[]>;
+    /** `space-files:create`: a deck from the platform's starter, a spreadsheet from its first workbook. */
+    create: (creation: SpaceFileCreate) => Promise<SpaceFile>;
+    /** `space-files:read {kind, uid}`: a deck's YAML or a workbook's JSON. */
+    read: (kind: SpaceFileKind, uid: string) => Promise<string>;
+    /** `space-files:save`: the content saved whole; rejects with the platform's sentence when it refuses. */
+    save: (save: SpaceFileSave) => Promise<void>;
+    /** `space-files:rename`: a deck or a spreadsheet renamed. */
+    rename: (rename: SpaceFileRename) => Promise<void>;
   };
   attention: {
     /** `attention:front {uid}`: the session the chat shows now, or null — never notified. */

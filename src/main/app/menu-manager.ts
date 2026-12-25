@@ -141,7 +141,12 @@ function fileMenu(state: MenuState): MenuEntry {
     });
   }
   if (state.fileInFront) {
-    entries.push(commandEntry('save-file'), commandEntry('save-file-as'));
+    entries.push(
+      commandEntry('save-file'),
+      commandEntry('save-file-as'),
+      commandEntry('rename-file'),
+      commandEntry('trash-file')
+    );
   }
   if (state.localRuntimeRunning) {
     entries.push(

@@ -16,6 +16,9 @@ release/
 out/
 lib/
 
+# Pyodide and its kernel's wheels: fetched by scripts/fetch-pyodide.mjs
+resources/pyodide/
+
 # misc
 .DS_Store
 .env.local

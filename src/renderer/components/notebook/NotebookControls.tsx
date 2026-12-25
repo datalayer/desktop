@@ -4,11 +4,16 @@
  */
 
 /**
- * Notebook controls for the toolbar
+ * A notebook's controls: run a cell, run all, interrupt, delete a cell.
+ * With nowhere to run code yet, Run and Run all ask to pick where
+ * (`onPickSource`) instead of running.
+ *
+ * @module renderer/components/notebook/NotebookControls
  */
 
 import React, { useState, useEffect } from 'react';
-import { Box, IconButton, ButtonGroup, Button } from '@primer/react';
+import { IconButton, ButtonGroup, Button } from '@primer/react';
+import { Box } from '@datalayer/primer-addons';
 import {
   PlayIcon,
   StopIcon,
@@ -16,15 +21,20 @@ import {
   PaperAirplaneIcon,
 } from '@primer/octicons-react';
 import { notebookStore, type NotebookState } from '@datalayer/jupyter-react';
+import { KERNEL_SOURCE_WORDS } from '../../../shared/kernelSources';
 
 export interface NotebookControlsProps {
   notebookId?: string;
-  runtimeName?: string;
+  /** Code runs: a kernel source is picked and started. */
+  connected: boolean;
+  /** Run was asked with nowhere to run: the page asks to pick a source. */
+  onPickSource: () => void;
 }
 
 export const NotebookControls: React.FC<NotebookControlsProps> = ({
   notebookId,
-  runtimeName,
+  connected,
+  onPickSource,
 }) => {
   const [cellType, setCellType] = useState('code');
   const [isCellRunning, setIsCellRunning] = useState(false);
@@ -52,11 +62,19 @@ export const NotebookControls: React.FC<NotebookControlsProps> = ({
 
   const handleRun = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (!connected) {
+      onPickSource();
+      return;
+    }
     if (notebookId) notebookStore.getState().run(notebookId);
   };
 
   const handleRunAll = (e: React.MouseEvent) => {
     e.preventDefault();
+    if (!connected) {
+      onPickSource();
+      return;
+    }
     if (notebookId) notebookStore.getState().runAll(notebookId);
   };
 
@@ -76,34 +94,32 @@ export const NotebookControls: React.FC<NotebookControlsProps> = ({
         variant="invisible"
         size="small"
         aria-label="Run cell"
-        title={!runtimeName ? 'No runtime connected' : 'Run cell'}
+        title={connected ? 'Run cell' : KERNEL_SOURCE_WORDS.placeholder}
         onClick={handleRun}
         icon={PlayIcon}
-        disabled={!runtimeName}
       />
       <IconButton
         variant="invisible"
         size="small"
         aria-label="Run all cells"
-        title={!runtimeName ? 'No runtime connected' : 'Run all cells'}
+        title={connected ? 'Run all cells' : KERNEL_SOURCE_WORDS.placeholder}
         onClick={handleRunAll}
         icon={PaperAirplaneIcon}
-        disabled={!runtimeName}
       />
       <IconButton
         variant="invisible"
         size="small"
         aria-label="Interrupt"
         title={
-          !runtimeName
-            ? 'No runtime connected'
+          !connected
+            ? KERNEL_SOURCE_WORDS.placeholder
             : !isCellRunning
               ? 'No cells running'
               : 'Interrupt kernel'
         }
         onClick={handleInterrupt}
         icon={StopIcon}
-        disabled={!runtimeName || !isCellRunning}
+        disabled={!connected || !isCellRunning}
       />
       <Box sx={{ width: 1, height: 20, bg: 'border.default', mx: 1 }} />
       <IconButton

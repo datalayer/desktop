@@ -38,10 +38,17 @@ import {
   readAgentsHomeAct,
   readDecksNew,
   readDecksOpen,
+  readLocalJupyterEnsure,
   readFilePath,
   readFilesCreate,
   readFileSave,
   readFilesPick,
+  readFilesRename,
+  readSpaceFileCreate,
+  readSpaceFileRead,
+  readSpaceFileRename,
+  readSpaceFileSave,
+  readSpaceUid,
   readFilesSavedAll,
   readFilesUnsaved,
 } from '../types/ipc.types';
@@ -500,6 +507,117 @@ describe('the files of this machine', () => {
   });
 });
 
+describe('renaming a file of this machine, and its trash', () => {
+  it('renames under a file name of the file’s own kind, never a path', () => {
+    expect(
+      readFilesRename({ path: '/home/ada/talk.deck', name: 'keynote.deck' })
+    ).toEqual({ path: '/home/ada/talk.deck', name: 'keynote.deck' });
+    expect(() =>
+      readFilesRename({ path: '/home/ada/talk.deck', name: '../keynote.deck' })
+    ).toThrow('files:rename takes a file name, not a path');
+    expect(() =>
+      readFilesRename({ path: '/home/ada/talk.deck', name: 'talk.docs' })
+    ).toThrow("files:rename keeps the file's kind (deck)");
+    expect(() =>
+      readFilesRename({ path: 'talk.deck', name: 'keynote.deck' })
+    ).toThrow('files:rename takes an absolute path');
+    expect(() => readFilesRename({ path: '/home/ada/talk.deck' })).toThrow(
+      'files:rename takes name as a non-empty string.'
+    );
+  });
+
+  it('trashes only a file of the kinds, by its absolute path', () => {
+    expect(readFilePath({ path: '/home/ada/talk.deck' }, IPC.filesTrash)).toBe(
+      '/home/ada/talk.deck'
+    );
+    expect(() => readFilePath({ path: '/etc/passwd' }, IPC.filesTrash)).toThrow(
+      'is not a file the app edits'
+    );
+  });
+});
+
+describe('the decks and the spreadsheets of a space', () => {
+  it('lists by the space', () => {
+    expect(readSpaceUid({ spaceUid: 'sp' })).toBe('sp');
+    expect(() => readSpaceUid({})).toThrow(
+      'space-files:list takes spaceUid as a non-empty string.'
+    );
+  });
+
+  it('reads a deck or a spreadsheet, and no other kind', () => {
+    expect(readSpaceFileRead({ kind: 'deck', uid: 'd1' })).toEqual({
+      kind: 'deck',
+      uid: 'd1',
+    });
+    expect(() => readSpaceFileRead({ kind: 'notebook', uid: 'n1' })).toThrow(
+      'space-files:read takes kind as one of deck, spreadsheet, not "notebook".'
+    );
+    expect(() => readSpaceFileRead({ kind: 'deck' })).toThrow(
+      'space-files:read takes uid as a non-empty string.'
+    );
+  });
+
+  it('creates a deck with no content, a spreadsheet with its workbook', () => {
+    expect(
+      readSpaceFileCreate({ kind: 'deck', spaceUid: 'sp', name: 'Roadmap' })
+    ).toEqual({
+      kind: 'deck',
+      spaceUid: 'sp',
+      name: 'Roadmap',
+      description: '',
+    });
+    expect(
+      readSpaceFileCreate({
+        kind: 'deck',
+        spaceUid: 'sp',
+        name: 'Roadmap',
+        workbook: '{}',
+      })
+    ).not.toHaveProperty('workbook');
+    expect(
+      readSpaceFileCreate({
+        kind: 'spreadsheet',
+        spaceUid: 'sp',
+        name: 'Budget',
+        description: 'Q1',
+        workbook: '{"sheets":[]}',
+      })
+    ).toEqual({
+      kind: 'spreadsheet',
+      spaceUid: 'sp',
+      name: 'Budget',
+      description: 'Q1',
+      workbook: '{"sheets":[]}',
+    });
+    expect(() =>
+      readSpaceFileCreate({ kind: 'spreadsheet', spaceUid: 'sp', name: 'B' })
+    ).toThrow("space-files:create takes a spreadsheet's workbook, as JSON.");
+    expect(() => readSpaceFileCreate({ kind: 'deck', name: 'R' })).toThrow(
+      'space-files:create takes spaceUid as a non-empty string.'
+    );
+  });
+
+  it('saves a text and renames with a name', () => {
+    expect(
+      readSpaceFileSave({ kind: 'deck', uid: 'd1', text: 'slides: []' })
+    ).toEqual({ kind: 'deck', uid: 'd1', text: 'slides: []' });
+    expect(() => readSpaceFileSave({ kind: 'deck', uid: 'd1' })).toThrow(
+      'space-files:save takes text as a non-empty string.'
+    );
+    expect(
+      readSpaceFileRename({ kind: 'spreadsheet', uid: 's1', name: 'Costs' })
+    ).toEqual({
+      kind: 'spreadsheet',
+      uid: 's1',
+      name: 'Costs',
+      description: '',
+    });
+    expect(() =>
+      readSpaceFileRename({ kind: 'spreadsheet', uid: 's1', name: ' ' })
+    ).toThrow('space-files:rename takes name as a non-empty string.');
+  });
+});
+
 describe('what the page tells the menu', () => {
   it('reads the parts said, and leaves the others out', () => {
     expect(readMenuState({ fileInFront: true })).toEqual({ fileInFront: true });
@@ -511,5 +629,20 @@ describe('what the page tells the menu', () => {
       'menu:state takes fileInFront as true or false.'
     );
     expect(() => readMenuState(null)).toThrow('menu:state takes an object');
+  });
+});
+
+describe('the kernels of this machine', () => {
+  it('reads a folder to start in, absolute, or none', () => {
+    expect(readLocalJupyterEnsure({})).toEqual({});
+    expect(readLocalJupyterEnsure({ folder: '/home/ada/work' })).toEqual({
+      folder: '/home/ada/work',
+    });
+    expect(() => readLocalJupyterEnsure({ folder: 'work' })).toThrow(
+      'jupyter:ensure takes an absolute folder, not "work".'
+    );
+    expect(() => readLocalJupyterEnsure(null)).toThrow(
+      'jupyter:ensure takes an object'
+    );
   });
 });

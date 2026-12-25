@@ -16,6 +16,7 @@ import {
   ChecklistIcon,
   CommentDiscussionIcon,
   ContainerIcon,
+  FileCodeIcon,
   FileIcon,
   FileMediaIcon,
   GearIcon,
@@ -46,11 +47,12 @@ export const PRODUCT_ICONS: Record<ProductKey, Icon> = {
   server: ServerIcon,
 };
 
-/** The mark of each kind of file: slides, a grid, a page. */
+/** The mark of each kind of file: slides, a grid, a page, code. */
 export const FILE_ICONS: Record<FileKind, Icon> = {
   deck: FileMediaIcon,
   cells: TableIcon,
   docs: FileIcon,
+  ipynb: FileCodeIcon,
 };
 
 const SECTION_ICONS: Record<string, Icon> = {

@@ -5,8 +5,9 @@
 
 /**
  * The files the app edits on this machine: a deck (`.deck`, the YAML of its
- * spec), a spreadsheet (`.cells`, a workbook's JSON) and a document
- * (`.docs`, `{title?, content}` with the Lexical state as content). One
+ * spec), a spreadsheet (`.cells`, a workbook's JSON), a document
+ * (`.docs`, `{title?, content}` with the Lexical state as content) and a
+ * notebook (`.ipynb`, Jupyter's nbformat 4). One
  * extension a kind and nothing else: `.dlex` and `.lexical` are not
  * documents any more, `.yaml` is not a deck, and a file of another name is
  * refused in a sentence saying what to rename it.
@@ -25,7 +26,7 @@
  */
 
 /** The kinds of file, in the order the app lists them. */
-export const FILE_KINDS = ['deck', 'cells', 'docs'] as const;
+export const FILE_KINDS = ['deck', 'cells', 'docs', 'ipynb'] as const;
 
 /** One of the kinds. */
 export type FileKind = (typeof FILE_KINDS)[number];
@@ -35,7 +36,7 @@ export interface FileKindFacts {
   kind: FileKind;
   /** Its one extension, with its dot. */
   extension: string;
-  /** *Deck*, *Spreadsheet*, *Document*. */
+  /** *Deck*, *Spreadsheet*, *Document*, *Notebook*. */
   label: string;
   /** *deck*, *spreadsheet*, *document*: inside a sentence. */
   noun: string;
@@ -49,7 +50,7 @@ export interface FileKindFacts {
   says: string;
 }
 
-/** The three kinds. */
+/** The kinds. */
 export const FILE_KIND_FACTS: Record<FileKind, FileKindFacts> = {
   deck: {
     kind: 'deck',
@@ -80,6 +81,16 @@ export const FILE_KIND_FACTS: Record<FileKind, FileKindFacts> = {
     create: 'New document…',
     titlePrompt: 'The new document’s title',
     says: 'Rich text with code cells.',
+  },
+  ipynb: {
+    kind: 'ipynb',
+    extension: '.ipynb',
+    label: 'Notebook',
+    noun: 'notebook',
+    filter: 'Jupyter notebooks',
+    create: 'New notebook…',
+    titlePrompt: 'The new notebook’s name',
+    says: 'Code cells and their outputs, run in the app, on this machine or on a cloud runtime.',
   },
 };
 
@@ -116,7 +127,7 @@ const extensionOf = (name: string): string => {
  *
  * @param name - The file's name or path.
  *
- * @returns The kind; null when the name ends in none of the three extensions.
+ * @returns The kind; null when the name ends in none of the extensions.
  */
 export function fileKindOf(name: string): FileKind | null {
   const extension = extensionOf(fileNameOf(name));
@@ -222,7 +233,7 @@ export interface RecentFile {
 
 /**
  * The recent files a stored value holds: each entry with a path of one of
- * the three kinds, the newest first, at most {@link RECENT_FILES}. An entry
+ * the kinds, the newest first, at most {@link RECENT_FILES}. An entry
  * of another shape, or of a retired extension, is left out.
  *
  * @param stored - What the app's file held, parsed.
@@ -342,9 +353,9 @@ export type SaveRefusal = 'changed' | 'gone';
 /** What the pages say of the files. */
 export const FILES_WORDS = {
   title: 'Your files',
-  says: 'Decks, spreadsheets and documents on this machine.',
+  says: 'Decks, spreadsheets, documents and notebooks on this machine.',
   open: 'Open a file…',
-  none: 'No file opened yet: create one, or open a .deck, .cells or .docs file.',
+  none: 'No file opened yet: create one, or open a .deck, .cells, .docs or .ipynb file.',
   reveal: 'Show in folder',
   forget: 'Remove from the list',
   save: 'Save',
@@ -383,4 +394,20 @@ export const FILES_WORDS = {
     'The decks server runs in this file’s folder and opens the deck in its own window, with its agent and its file tools. Save your changes first.',
   missing: (name: string): string =>
     `${name} is not there any more: it was moved or deleted.`,
+  rename: 'Rename…',
+  renameTitle: (name: string): string => `Rename ${name}`,
+  renameLabel: 'Its new name',
+  renameSays: (extension: string): string =>
+    `The file stays in its folder and keeps its ${extension} extension.`,
+  renamed: (before: string, name: string): string =>
+    `${before} is ${name} now.`,
+  nameTaken: (name: string): string =>
+    `There is already a file named ${name} in this folder: nothing was renamed.`,
+  trash: 'Move to the trash',
+  trashTitle: (name: string): string => `Move ${name} to the trash?`,
+  trashSays: (name: string): string =>
+    `${name} leaves its folder for your computer's trash, where it can be put back.`,
+  trashUnsaved: 'Its changes that are not saved are lost.',
+  noFileInFront:
+    'No file of this machine is in front: open one, then rename it or move it to the trash.',
 } as const;

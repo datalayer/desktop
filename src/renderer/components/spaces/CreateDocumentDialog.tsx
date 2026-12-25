@@ -4,7 +4,7 @@
  */
 
 /**
- * Dialog for creating new notebooks or lexical documents.
+ * Dialog for creating new notebooks, documents, decks or spreadsheets.
  *
  * @module renderer/components/library/CreateDocumentDialog
  */
@@ -20,10 +20,15 @@ import {
 } from '@primer/react';
 import { COLORS } from '../../../shared/constants/colors';
 import { createRandomTimestampName } from '@datalayer/core/lib/utils/Name';
+import {
+  SPACE_FILE_FACTS,
+  type SpaceFileKind,
+  spaceFileKindOf,
+} from '../../../shared/spaceFiles';
 
 export interface CreateDocumentDialogProps {
   isOpen: boolean;
-  type: 'notebook' | 'lexical';
+  type: 'notebook' | 'lexical' | SpaceFileKind;
   onClose: () => void;
   onCreate: (name: string, description: string) => Promise<void>;
 }
@@ -105,8 +110,12 @@ const CreateDocumentDialog: React.FC<CreateDocumentDialogProps> = ({
     onClose();
   };
 
-  const title =
-    type === 'notebook' ? 'Create New Notebook' : 'Create New Document';
+  const fileKind = spaceFileKindOf(type);
+  const title = fileKind
+    ? SPACE_FILE_FACTS[fileKind].create
+    : type === 'notebook'
+      ? 'Create New Notebook'
+      : 'Create New Document';
 
   if (!isOpen) {
     return null;
@@ -121,7 +130,7 @@ const CreateDocumentDialog: React.FC<CreateDocumentDialogProps> = ({
             value={name}
             onChange={e => setName(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder={`Enter ${type} name`}
+            placeholder={`Enter ${fileKind ? SPACE_FILE_FACTS[fileKind].noun : type} name`}
             disabled={isCreating}
             autoFocus
             block

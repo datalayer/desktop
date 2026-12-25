@@ -448,7 +448,8 @@ export async function createProxyServiceManager(
     baseUrl: normalizedBaseUrl,
     token,
     appUrl: '',
-    wsUrl: normalizedBaseUrl.replace(/^https?/, 'wss'),
+    // https → wss, http (a Jupyter server of this machine) → ws.
+    wsUrl: normalizedBaseUrl.replace(/^http/, 'ws'),
     init: {
       cache: 'no-store' as RequestCache,
     },

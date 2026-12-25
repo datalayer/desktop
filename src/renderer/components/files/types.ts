@@ -19,6 +19,8 @@ export interface FileBodyProps {
   fileKey: string;
   /** The file's name without its extension. */
   stem: string;
+  /** The folder the file is in, for a file of this machine: where a local kernel starts. */
+  folder?: string;
   /**
    * Writes the file's new text where the page says (the file, or the place
    * *Save as…* picked). Rejects with the sentence to show when it was not

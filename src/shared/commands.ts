@@ -44,7 +44,7 @@ export type CommandRun =
   | { kind: 'product'; product: ProductKey }
   /** One of the Sessions page's own actions, as the menu sends them. */
   | { kind: 'sessions'; action: SessionsAction }
-  /** A file of this machine: created, opened, saved. */
+  /** A file of this machine: created, opened, saved, renamed, deleted. */
   | { kind: 'files'; action: FilesAction }
   /** A page of datalayer.ai, by its path. */
   | { kind: 'web'; path: string }
@@ -62,7 +62,11 @@ export type FilesAction =
   | { act: 'new'; file: FileKind }
   | { act: 'open' }
   | { act: 'save' }
-  | { act: 'save-as' };
+  | { act: 'save-as' }
+  /** The file in front, renamed in its folder. */
+  | { act: 'rename' }
+  /** The file in front, moved to the trash. */
+  | { act: 'trash' };
 
 /** One command. */
 export interface Command {
@@ -104,7 +108,8 @@ const ACTIONS: readonly Command[] = [
     id: 'open-file',
     title: FILES_WORDS.open,
     product: 'studio',
-    keywords: 'deck spreadsheet document cells docs local machine edit',
+    keywords:
+      'deck spreadsheet document notebook cells docs ipynb jupyter local machine edit',
     accelerator: 'CmdOrCtrl+Shift+O',
     run: { kind: 'files', action: { act: 'open' } },
   },
@@ -112,7 +117,7 @@ const ACTIONS: readonly Command[] = [
     id: 'save-file',
     title: 'Save the file',
     product: 'studio',
-    keywords: 'write deck spreadsheet document',
+    keywords: 'write deck spreadsheet document notebook',
     accelerator: 'CmdOrCtrl+S',
     run: { kind: 'files', action: { act: 'save' } },
   },
@@ -120,9 +125,23 @@ const ACTIONS: readonly Command[] = [
     id: 'save-file-as',
     title: 'Save the file as…',
     product: 'studio',
-    keywords: 'copy write deck spreadsheet document another place',
+    keywords: 'copy write deck spreadsheet document notebook another place',
     accelerator: 'CmdOrCtrl+Shift+S',
     run: { kind: 'files', action: { act: 'save-as' } },
+  },
+  {
+    id: 'rename-file',
+    title: 'Rename the file…',
+    product: 'studio',
+    keywords: 'name deck spreadsheet document notebook local machine',
+    run: { kind: 'files', action: { act: 'rename' } },
+  },
+  {
+    id: 'trash-file',
+    title: 'Move the file to the trash',
+    product: 'studio',
+    keywords: 'delete remove deck spreadsheet document notebook local machine',
+    run: { kind: 'files', action: { act: 'trash' } },
   },
   {
     id: 'work-in-folder',

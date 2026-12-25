@@ -54,6 +54,13 @@ import {
   type SaveRefusal,
 } from '../files';
 import {
+  SPACE_FILE_KINDS,
+  type SpaceFileCreate,
+  type SpaceFileKind,
+  type SpaceFileRename,
+  type SpaceFileSave,
+} from '../spaceFiles';
+import {
   type ProfileNames,
   SETTING_SWITCHES,
   type SettingSwitch,
@@ -79,6 +86,13 @@ export type {
 } from '../apps';
 
 export type { FileKind, RecentFile, SaveRefusal } from '../files';
+export type {
+  SpaceFile,
+  SpaceFileCreate,
+  SpaceFileKind,
+  SpaceFileRename,
+  SpaceFileSave,
+} from '../spaceFiles';
 
 /**
  * Authentication state shared between main and renderer processes.
@@ -216,6 +230,8 @@ export const IPC = {
   decksChanged: 'decks:changed',
   /** `{path}` → {@link DecksServerInfo}: the decks server of a `.deck` file's folder, that folder as its store, its window on that deck. */
   decksOpenFile: 'decks:open-file',
+  /** `{folder?}` → {@link LocalJupyterInfo}: the Jupyter server of this machine for a folder (the home folder when none), started when it is not running. */
+  localJupyterEnsure: 'jupyter:ensure',
   /** `{path}` → {@link LocalFile}: a `.deck`, `.cells` or `.docs` file read as text, remembered as recent and watched. */
   filesOpen: 'files:open',
   /** `{kind?}` → {@link LocalFile} | null: the OS open dialog on the three kinds (or one), the file opened. */
@@ -232,6 +248,10 @@ export const IPC = {
   filesRecent: 'files:recent',
   /** `{path}` → {@link RecentFile}[]: one file dropped from the recent ones. */
   filesForgetRecent: 'files:forget-recent',
+  /** `{path, name}` → {@link FileRenamed}: the file renamed in its folder, never over another one. */
+  filesRename: 'files:rename',
+  /** `{path}` → void: the file moved to the OS's trash, not watched and not recent any more. */
+  filesTrash: 'files:trash',
   /** `{names}` → void: the files with unsaved changes now, asked about before the window closes. */
   filesUnsaved: 'files:unsaved',
   /** → string[]: the paths the OS asked the app to open before the page listened; given once. */
@@ -246,6 +266,16 @@ export const IPC = {
   filesSaveAll: 'files:save-all',
   /** Event: the recent files changed. */
   filesRecentChanged: 'files:recent-changed',
+  /** `{spaceUid}` → {@link SpaceFile}[]: the decks and the spreadsheets of a space. */
+  spaceFilesList: 'space-files:list',
+  /** {@link SpaceFileCreate} → {@link SpaceFile}: a deck or a spreadsheet created in a space. */
+  spaceFilesCreate: 'space-files:create',
+  /** `{kind, uid}` → string: a deck's YAML or a workbook's JSON, as the platform holds it. */
+  spaceFilesRead: 'space-files:read',
+  /** {@link SpaceFileSave} → void: the content saved whole; a refusal is the platform's sentence. */
+  spaceFilesSave: 'space-files:save',
+  /** {@link SpaceFileRename} → void: a deck or a spreadsheet renamed. */
+  spaceFilesRename: 'space-files:rename',
 } as const;
 
 /** One of the channels. */
@@ -357,6 +387,13 @@ export interface FileSave {
 /** What a save came to. */
 export type FileSaveResult =
   { saved: true; mtimeMs: number } | { saved: false; why: SaveRefusal };
+
+/** A file renamed: where it is now, and what the disk says of it. */
+export interface FileRenamed {
+  path: string;
+  name: string;
+  mtimeMs: number;
+}
 
 /** A file shown changed on disk (`mtimeMs`), or is gone (null). */
 export interface FileChanged {
@@ -854,6 +891,21 @@ const absolute = (path: string): boolean =>
   /^[A-Za-z]:[\\/]/.test(path) ||
   path.startsWith('\\\\');
 
+/** `jupyter:ensure {folder?}`: the folder is absolute when given. */
+export function readLocalJupyterEnsure(value: unknown): { folder?: string } {
+  const read = record(value, IPC.localJupyterEnsure);
+  const folder = optionalText(read, 'folder', IPC.localJupyterEnsure);
+  if (!folder) {
+    return {};
+  }
+  if (!absolute(folder)) {
+    throw new Error(
+      `${IPC.localJupyterEnsure} takes an absolute folder, not ${JSON.stringify(folder)}.`
+    );
+  }
+  return { folder };
+}
+
 /**
  * A file's path, read at the boundary: absolute, and of one of the three
  * kinds (`.deck`, `.cells`, `.docs`). A retired extension (`.dlex`,
@@ -917,6 +969,27 @@ export function readFilesCreate(value: unknown): {
   return { kind, name, text: given.text };
 }
 
+/** `files:rename {path, name}`: the new name a file name of the file's own kind, never a path. */
+export function readFilesRename(value: unknown): {
+  path: string;
+  name: string;
+} {
+  const given = record(value, IPC.filesRename);
+  const path = readFilePath(given, IPC.filesRename);
+  const name = text(given, 'name', IPC.filesRename);
+  if (fileNameOf(name) !== name) {
+    throw new Error(
+      `${IPC.filesRename} takes a file name, not a path: ${JSON.stringify(name)}.`
+    );
+  }
+  if (fileKindOf(name) !== fileKindOf(path)) {
+    throw new Error(
+      `${IPC.filesRename} keeps the file's kind (${fileKindOf(path)}): ${JSON.stringify(name)} is not of it.`
+    );
+  }
+  return { path, name };
+}
+
 /** `files:save {path, text, mtimeMs}`: the time the page read the file at, or null to write whatever is there. */
 export function readFileSave(value: unknown): FileSave {
   const given = record(value, IPC.filesSave);
@@ -955,4 +1028,75 @@ export function readFilesSavedAll(value: unknown): boolean {
     throw new Error(`${IPC.filesSavedAll} takes ok as true or false.`);
   }
   return ok;
+}
+
+const readSpaceFileKind = (value: unknown, channel: string): SpaceFileKind => {
+  if (!SPACE_FILE_KINDS.includes(value as SpaceFileKind)) {
+    throw new Error(
+      `${channel} takes kind as one of ${SPACE_FILE_KINDS.join(', ')}, not ${JSON.stringify(value)}.`
+    );
+  }
+  return value as SpaceFileKind;
+};
+
+/** `space-files:list {spaceUid}`. */
+export function readSpaceUid(value: unknown): string {
+  return text(
+    record(value, IPC.spaceFilesList),
+    'spaceUid',
+    IPC.spaceFilesList
+  );
+}
+
+/** `space-files:read {kind, uid}`. */
+export function readSpaceFileRead(value: unknown): {
+  kind: SpaceFileKind;
+  uid: string;
+} {
+  const given = record(value, IPC.spaceFilesRead);
+  return {
+    kind: readSpaceFileKind(given.kind, IPC.spaceFilesRead),
+    uid: text(given, 'uid', IPC.spaceFilesRead),
+  };
+}
+
+/** `space-files:create {kind, spaceUid, name, description, workbook?}`: a spreadsheet with its first workbook. */
+export function readSpaceFileCreate(value: unknown): SpaceFileCreate {
+  const channel = IPC.spaceFilesCreate;
+  const given = record(value, channel);
+  const kind = readSpaceFileKind(given.kind, channel);
+  const workbook = optionalText(given, 'workbook', channel);
+  if (kind === 'spreadsheet' && !workbook) {
+    throw new Error(`${channel} takes a spreadsheet's workbook, as JSON.`);
+  }
+  return {
+    kind,
+    spaceUid: text(given, 'spaceUid', channel),
+    name: text(given, 'name', channel),
+    description: optionalText(given, 'description', channel) ?? '',
+    ...(kind === 'spreadsheet' && workbook ? { workbook } : {}),
+  };
+}
+
+/** `space-files:save {kind, uid, text}`. */
+export function readSpaceFileSave(value: unknown): SpaceFileSave {
+  const channel = IPC.spaceFilesSave;
+  const given = record(value, channel);
+  return {
+    kind: readSpaceFileKind(given.kind, channel),
+    uid: text(given, 'uid', channel),
+    text: text(given, 'text', channel),
+  };
+}
+
+/** `space-files:rename {kind, uid, name, description}`. */
+export function readSpaceFileRename(value: unknown): SpaceFileRename {
+  const channel = IPC.spaceFilesRename;
+  const given = record(value, channel);
+  return {
+    kind: readSpaceFileKind(given.kind, channel),
+    uid: text(given, 'uid', channel),
+    name: text(given, 'name', channel),
+    description: optionalText(given, 'description', channel) ?? '',
+  };
 }

@@ -650,6 +650,8 @@ const App: React.FC = () => {
                   opened={opened}
                   onDirty={unsaved => localFiles.setUnsaved(file.id, unsaved)}
                   onMoved={path => localFiles.moved(file.id, path)}
+                  onRename={() => localFiles.askRename(file.path)}
+                  onTrash={() => localFiles.askTrash(file.path)}
                   taken={path => localFiles.holds(path, file.id)}
                 />
               </Suspense>
@@ -679,6 +681,8 @@ const App: React.FC = () => {
                   onNew={localFiles.ask}
                   onPick={() => void localFiles.pick()}
                   onOpen={path => void localFiles.openPath(path)}
+                  onRename={localFiles.askRename}
+                  onTrash={localFiles.askTrash}
                 />
               }
             />

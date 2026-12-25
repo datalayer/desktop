@@ -136,6 +136,7 @@ describe('menuTemplate', () => {
       'New deck file…',
       'New spreadsheet…',
       'New document…',
+      'New notebook…',
       'Open a file…',
       '—',
       'Quit',
@@ -208,6 +209,7 @@ describe('menuTemplate', () => {
       'command:new-deck-file',
       'command:new-cells-file',
       'command:new-docs-file',
+      'command:new-ipynb-file',
       'command:open-file',
       'command:open-home',
       'command:go-home-profile',
@@ -268,6 +270,7 @@ describe('menuTemplate', () => {
       'New deck file…',
       'New spreadsheet…',
       'New document…',
+      'New notebook…',
       'Open a file…',
       '—',
       'Stop the local runtime',
@@ -355,6 +358,7 @@ describe('menuTemplate', () => {
       'New deck file…',
       'New spreadsheet…',
       'New document…',
+      'New notebook…',
       'Open a file…',
     ]);
     expect(labels(menu(template, 'Help'))).toEqual([
@@ -383,10 +387,13 @@ describe('menuTemplate', () => {
       'New deck file…',
       'New spreadsheet…',
       'New document…',
+      'New notebook…',
       'Open a file…',
       'Open recent',
       'Save the file',
       'Save the file as…',
+      'Rename the file…',
+      'Move the file to the trash',
       'Quit',
     ]);
     // What needs the account is listed, and waits for it.
@@ -586,8 +593,15 @@ describe('the files of this machine in the File menu', () => {
       'File'
     );
     expect(labels(front)).toEqual(
-      expect.arrayContaining(['Save the file', 'Save the file as…'])
+      expect.arrayContaining([
+        'Save the file',
+        'Save the file as…',
+        'Rename the file…',
+        'Move the file to the trash',
+      ])
     );
+    expect(none).not.toContain('Rename the file…');
+    expect(none).not.toContain('Move the file to the trash');
     const save = front.find(e => !('type' in e) && e.label === 'Save the file');
     expect(save).toMatchObject({
       action: 'command:save-file',
