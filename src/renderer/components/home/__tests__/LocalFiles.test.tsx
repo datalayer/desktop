@@ -45,6 +45,8 @@ const props: LocalFilesProps = {
   onNew: vi.fn(),
   onPick: vi.fn(),
   onOpen: vi.fn(),
+  onRename: vi.fn(),
+  onTrash: vi.fn(),
 };
 
 beforeEach(() => {
@@ -142,5 +144,19 @@ describe('LocalFiles', () => {
     await waitFor(() => expect(api.recent).toHaveBeenCalledTimes(1));
     recentChanged();
     await waitFor(() => expect(api.recent).toHaveBeenCalledTimes(2));
+  });
+
+  it('asks to rename a recent file, and to move it to the trash', async () => {
+    const user = userEvent.setup();
+    const onRename = vi.fn();
+    const onTrash = vi.fn();
+    render(<LocalFiles {...props} onRename={onRename} onTrash={onTrash} />);
+    await waitFor(() => expect(rows()).toHaveLength(2));
+    await user.click(screen.getByRole('button', { name: 'Rename…: q4.deck' }));
+    expect(onRename).toHaveBeenCalledWith('/home/ada/talks/q4.deck');
+    await user.click(
+      screen.getByRole('button', { name: 'Move to the trash: budget.cells' })
+    );
+    expect(onTrash).toHaveBeenCalledWith('/home/ada/budget.cells');
   });
 });

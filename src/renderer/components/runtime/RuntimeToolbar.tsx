@@ -4,7 +4,9 @@
  */
 
 /**
- * Shared runtime toolbar component.
+ * The toolbar of an editor of a space: where its code runs (the three
+ * sources of `shared/kernelSources`, picked in `RuntimeSelector`), a new
+ * cloud runtime, and the end of the cloud runtime picked.
  *
  * @module RuntimeToolbar
  */
@@ -26,11 +28,19 @@ import { createRandomTimestampName } from '@datalayer/core/lib/utils/Name';
 import { RuntimeProgressBar } from './RuntimeProgressBar';
 import { RuntimeSelector } from './RuntimeSelector';
 import { useService } from '../../contexts/ServiceContext';
-import type { Runtime } from '../../services/interfaces/IRuntimeService';
+import {
+  cloudSourceOf,
+  type KernelSource,
+  type ListedRuntime,
+} from '../../../shared/kernelSources';
 
 export interface RuntimeToolbarProps {
-  runtimeName?: string;
-  onRuntimeSelected?: (runtime: Runtime | null) => void;
+  /** Where the code runs; null for nowhere yet. */
+  source?: KernelSource | null;
+  /** A source was picked, or the one picked ended (null). */
+  onSourceSelected?: (source: KernelSource | null) => void;
+  /** Reaches the picker's `<select>`. */
+  selectRef?: React.Ref<HTMLSelectElement>;
   /** Left content slot (e.g., notebook controls, lexical toolbar) */
   leftContent?: React.ReactNode;
   /** Right content slot (optional additional controls) */
@@ -38,11 +48,15 @@ export interface RuntimeToolbarProps {
 }
 
 export const RuntimeToolbar: React.FC<RuntimeToolbarProps> = ({
-  runtimeName,
-  onRuntimeSelected,
+  source = null,
+  onSourceSelected,
+  selectRef,
   leftContent,
   rightContent,
 }) => {
+  const onRuntimeSelected = onSourceSelected;
+  // The cloud runtime picked: what the progress bar and the end are of.
+  const runtimeName = source?.type === 'cloud' ? source.runtimeName : undefined;
   const runtimeService = useService('runtimeService');
   const [showRuntimeDialog, setShowRuntimeDialog] = useState(false);
   const [environments, setEnvironments] = useState<EnvironmentJSON[]>([]);
@@ -135,14 +149,11 @@ export const RuntimeToolbar: React.FC<RuntimeToolbarProps> = ({
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [showTerminateDialog, terminating]);
 
-  const handleRuntimeSelectorChange = async (runtime: Runtime | null) => {
-    if (!runtime) return;
-
-    // User selected existing runtime - pass it directly to parent
+  const handleRuntimeSelectorChange = async (picked: KernelSource) => {
     setIsConnecting(true);
     try {
       if (onRuntimeSelected) {
-        await onRuntimeSelected(runtime);
+        await onRuntimeSelected(picked);
       }
     } catch (error) {
       console.error('Failed to connect to runtime:', error);
@@ -171,9 +182,11 @@ export const RuntimeToolbar: React.FC<RuntimeToolbarProps> = ({
       }
 
       // Now notify parent component to automatically select the runtime
-      if (onRuntimeSelected && runtime) {
-        // Pass the runtime object to the selector
-        onRuntimeSelected(runtime as unknown as Runtime);
+      const created = runtime
+        ? cloudSourceOf(runtime as unknown as ListedRuntime)
+        : null;
+      if (onRuntimeSelected && created) {
+        onRuntimeSelected(created);
       }
 
       // Close dialog
@@ -275,8 +288,9 @@ export const RuntimeToolbar: React.FC<RuntimeToolbarProps> = ({
           {rightContent}
 
           <RuntimeSelector
-            selectedRuntimeName={runtimeName}
-            onRuntimeSelected={handleRuntimeSelectorChange}
+            selected={source}
+            onSelected={handleRuntimeSelectorChange}
+            selectRef={selectRef}
             disabled={isConnecting || creating}
           />
           <Button size="small" onClick={handleOpenRuntimeDialog}>

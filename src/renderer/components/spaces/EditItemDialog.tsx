@@ -19,6 +19,7 @@ import {
   Text,
 } from '@primer/react';
 import type { DocumentItem } from '../../../shared/types';
+import { SPACE_FILE_FACTS, spaceFileKindOf } from '../../../shared/spaceFiles';
 
 export interface EditItemDialogProps {
   isOpen: boolean;
@@ -103,7 +104,12 @@ const EditItemDialog: React.FC<EditItemDialogProps> = ({
     onClose();
   };
 
-  const title = item?.type === 'notebook' ? 'Edit Notebook' : 'Edit Document';
+  const fileKind = spaceFileKindOf(item?.type);
+  const title = fileKind
+    ? `Edit ${SPACE_FILE_FACTS[fileKind].label}`
+    : item?.type === 'notebook'
+      ? 'Edit Notebook'
+      : 'Edit Document';
 
   if (!isOpen || !item) return null;
 

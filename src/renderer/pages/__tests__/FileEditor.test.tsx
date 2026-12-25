@@ -100,6 +100,8 @@ let changed: (change: FileChanged) => void = () => undefined;
 
 const onDirty = vi.fn();
 const onMoved = vi.fn();
+const onRename = vi.fn();
+const onTrash = vi.fn();
 const taken = vi.fn();
 
 const shown = async (
@@ -113,6 +115,8 @@ const shown = async (
       opened={over.opened ?? opened}
       onDirty={onDirty}
       onMoved={onMoved}
+      onRename={onRename}
+      onTrash={onTrash}
       taken={taken}
     />
   );
@@ -410,6 +414,39 @@ describe('FileEditor', () => {
     expect(withAgent).toBeDisabled();
   });
 
+  it('asks to be renamed or moved to the trash; renamed, it saves at its new name and says a refusal', async () => {
+    const user = userEvent.setup();
+    const ref = await shown();
+    await user.click(screen.getByRole('button', { name: 'Rename…' }));
+    expect(onRename).toHaveBeenCalledTimes(1);
+    await user.click(screen.getByRole('button', { name: 'Move to the trash' }));
+    expect(onTrash).toHaveBeenCalledTimes(1);
+
+    const to = '/home/ada/talks/keynote.deck';
+    act(() =>
+      ref.current?.renamed({ path: to, name: 'keynote.deck', mtimeMs: 150 })
+    );
+    expect(screen.getByTestId('file-said').textContent).toBe(
+      'q4.deck is keynote.deck now.'
+    );
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save).toHaveBeenLastCalledWith({
+      path: to,
+      text: 'v1+',
+      mtimeMs: 150,
+    });
+    // A change told of the old path is not this file's any more.
+    act(() => changed({ path: PATH, mtimeMs: 999 }));
+    expect(api.open).not.toHaveBeenCalled();
+
+    act(() => ref.current?.refused('There is already a file named x.deck.'));
+    expect(screen.getByTestId('file-said').textContent).toBe(
+      'There is already a file named x.deck.'
+    );
+  });
+
   it('stays watched when its effects are replayed, and when the page goes: the list of open files ends the watch', async () => {
     const { unmount } = render(
       <StrictMode>
@@ -418,6 +455,8 @@ describe('FileEditor', () => {
           opened={opened}
           onDirty={onDirty}
           onMoved={onMoved}
+          onRename={onRename}
+          onTrash={onTrash}
           taken={taken}
         />
       </StrictMode>

@@ -7,7 +7,8 @@
  * What a new file holds, by its kind, as its own package starts one: a
  * deck from Datalayer Decks' starter tour (`newDeckSpec`, written as YAML),
  * a spreadsheet from an empty workbook, a document from Datalayer Docs'
- * starter (`starterContent`) with its title. Each package is fetched when
+ * starter (`starterContent`) with its title, a notebook from one empty
+ * code cell. Each package is fetched when
  * a file of its kind is first created, not with the app.
  *
  * @module renderer/files/starters
@@ -34,6 +35,11 @@ const STARTERS: Record<FileKind, (title: string) => Promise<string>> = {
       import('@datalayer/docs/lib/embed/docsFile'),
     ]);
     return serializeDocsFile({ title, content: starterContent(title) });
+  },
+  ipynb: async () => {
+    const { serializeNotebookFile, starterNotebook } =
+      await import('../../shared/notebookFile');
+    return serializeNotebookFile(starterNotebook());
   },
 };
 

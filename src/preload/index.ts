@@ -388,6 +388,10 @@ const desktopAPI: DesktopAPI = {
     onChanged: callback => on(IPC.decksChanged, () => callback()),
     openFile: path => ipcRenderer.invoke(IPC.decksOpenFile, { path }),
   },
+  jupyter: {
+    ensure: folder =>
+      ipcRenderer.invoke(IPC.localJupyterEnsure, folder ? { folder } : {}),
+  },
   files: {
     open: path => ipcRenderer.invoke(IPC.filesOpen, { path }),
     pick: kind => ipcRenderer.invoke(IPC.filesPick, kind ? { kind } : {}),
@@ -398,6 +402,8 @@ const desktopAPI: DesktopAPI = {
     close: path => ipcRenderer.invoke(IPC.filesClose, { path }),
     recent: () => ipcRenderer.invoke(IPC.filesRecent),
     forgetRecent: path => ipcRenderer.invoke(IPC.filesForgetRecent, { path }),
+    rename: (path, name) => ipcRenderer.invoke(IPC.filesRename, { path, name }),
+    trash: path => ipcRenderer.invoke(IPC.filesTrash, { path }),
     unsaved: names => ipcRenderer.invoke(IPC.filesUnsaved, { names }),
     asked: () => ipcRenderer.invoke(IPC.filesAsked),
     savedAll: ok => ipcRenderer.invoke(IPC.filesSavedAll, { ok }),
@@ -421,6 +427,13 @@ const desktopAPI: DesktopAPI = {
       }),
     onSaveAll: callback => on(IPC.filesSaveAll, () => callback()),
     onRecentChanged: callback => on(IPC.filesRecentChanged, () => callback()),
+  },
+  spaceFiles: {
+    list: spaceUid => ipcRenderer.invoke(IPC.spaceFilesList, { spaceUid }),
+    create: creation => ipcRenderer.invoke(IPC.spaceFilesCreate, creation),
+    read: (kind, uid) => ipcRenderer.invoke(IPC.spaceFilesRead, { kind, uid }),
+    save: save => ipcRenderer.invoke(IPC.spaceFilesSave, save),
+    rename: rename => ipcRenderer.invoke(IPC.spaceFilesRename, rename),
   },
   attention: {
     front: uid => ipcRenderer.invoke(IPC.attentionFront, { uid }),

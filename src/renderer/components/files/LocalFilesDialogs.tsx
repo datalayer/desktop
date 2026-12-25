@@ -4,15 +4,20 @@
  */
 
 /**
- * What the open files ask the person: the title of a new file, and whether
- * a file with unsaved changes is saved before it closes.
+ * What the files ask the person: the title of a new file, whether a file
+ * with unsaved changes is saved before it closes, a file's new name, and
+ * whether a file is moved to the trash.
  *
  * @module renderer/components/files/LocalFilesDialogs
  */
 
 import React from 'react';
 import { Dialog, Text } from '@primer/react';
-import { FILE_KIND_FACTS, FILES_WORDS } from '../../../shared/files';
+import {
+  FILE_KIND_FACTS,
+  FILES_WORDS,
+  fileStemOf,
+} from '../../../shared/files';
 import type { LocalFilesState } from '../../hooks/useLocalFiles';
 import AskTextDialog from '../sessions/AskTextDialog';
 
@@ -20,7 +25,14 @@ import AskTextDialog from '../sessions/AskTextDialog';
 export interface LocalFilesDialogsProps {
   files: Pick<
     LocalFilesState,
-    'asking' | 'closing' | 'answer' | 'confirmClose'
+    | 'asking'
+    | 'closing'
+    | 'renaming'
+    | 'trashing'
+    | 'answer'
+    | 'confirmClose'
+    | 'answerRename'
+    | 'confirmTrash'
   >;
 }
 
@@ -62,6 +74,44 @@ const LocalFilesDialogs: React.FC<LocalFilesDialogsProps> = ({ files }) => (
       >
         <Text as="p" sx={{ m: 0 }} data-testid="file-close-confirm">
           {FILES_WORDS.closeSays(files.closing.name)}
+        </Text>
+      </Dialog>
+    ) : null}
+    {files.renaming ? (
+      <AskTextDialog
+        key={files.renaming.path}
+        question={{
+          title: FILES_WORDS.renameTitle(files.renaming.name),
+          label: FILES_WORDS.renameLabel,
+          says: FILES_WORDS.renameSays(
+            FILE_KIND_FACTS[files.renaming.kind].extension
+          ),
+          value: fileStemOf(files.renaming.name),
+          confirm: 'Rename',
+        }}
+        onAnswer={title => void files.answerRename(title)}
+      />
+    ) : null}
+    {files.trashing ? (
+      <Dialog
+        title={FILES_WORDS.trashTitle(files.trashing.name)}
+        role="alertdialog"
+        onClose={() => void files.confirmTrash(false)}
+        footerButtons={[
+          {
+            content: 'Cancel',
+            onClick: () => void files.confirmTrash(false),
+          },
+          {
+            content: FILES_WORDS.trash,
+            buttonType: 'danger',
+            onClick: () => void files.confirmTrash(true),
+          },
+        ]}
+      >
+        <Text as="p" sx={{ m: 0 }} data-testid="file-trash-confirm">
+          {FILES_WORDS.trashSays(files.trashing.name)}
+          {files.trashing.unsaved ? ` ${FILES_WORDS.trashUnsaved}` : ''}
         </Text>
       </Dialog>
     ) : null}

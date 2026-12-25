@@ -18,6 +18,9 @@
  *   none holds a change made meanwhile;
  * - a file closed: asked first when it holds unsaved changes, and not
  *   watched any more;
+ * - a file renamed in its folder or moved to the trash, open or not: its
+ *   new name is asked, the trash is confirmed; an open file's page goes on
+ *   at the new name, and one moved to the trash is closed;
  * - the save keys (⌘S / Ctrl+S, with Shift for *Save as…*): the file in
  *   front is saved, and no other one — every open file stays mounted, and
  *   the editors' own listeners on `window` would each save theirs.
@@ -36,6 +39,7 @@ import {
   fileKindOf,
   fileNameFromTitle,
   fileNameOf,
+  FILES_WORDS,
 } from '../../shared/files';
 import type { LocalFile } from '../../shared/types/ipc.types';
 import { starterTextOf } from '../files/starters';
@@ -82,6 +86,18 @@ export function saveKeyOf(
   return event.shiftKey ? 'save-as' : 'save';
 }
 
+/** A file a question is asked about. */
+export interface FileAsked {
+  path: string;
+  name: string;
+  kind: FileKind;
+}
+
+const fileAskedOf = (path: string): FileAsked | null => {
+  const kind = fileKindOf(path);
+  return kind ? { path, name: fileNameOf(path), kind } : null;
+};
+
 /** The open files and what is done with them. */
 export interface LocalFilesState {
   files: readonly OpenedFile[];
@@ -93,6 +109,10 @@ export interface LocalFilesState {
   asking: FileKind | null;
   /** The file whose close is being confirmed; null otherwise. */
   closing: OpenFile | null;
+  /** The file whose new name is being asked; null otherwise. */
+  renaming: FileAsked | null;
+  /** The file whose move to the trash is being confirmed; null otherwise. */
+  trashing: (FileAsked & { unsaved: boolean }) | null;
   openPath: (path: string) => Promise<void>;
   pick: (kind?: FileKind) => Promise<void>;
   /** Asks the title of a new file of a kind. */
@@ -103,6 +123,14 @@ export interface LocalFilesState {
   close: (id: string) => void;
   /** The close asked about: saved then closed, closed as it is, or kept open. */
   confirmClose: (choice: 'save' | 'discard' | 'cancel') => Promise<void>;
+  /** Asks the new name of a file, open or not. */
+  askRename: (path: string) => void;
+  /** The name asked: the file renamed in its folder; undefined declines. */
+  answerRename: (title: string | undefined) => Promise<void>;
+  /** Asks before a file, open or not, is moved to the trash. */
+  askTrash: (path: string) => void;
+  /** The trash asked about: the file moved there and closed, or kept. */
+  confirmTrash: (move: boolean) => Promise<void>;
   setUnsaved: (id: string, unsaved: boolean) => void;
   /** *Save as…* wrote a file elsewhere. */
   moved: (id: string, path: string) => void;
@@ -133,6 +161,10 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
   const [said, setSaid] = useState('');
   const [asking, setAsking] = useState<FileKind | null>(null);
   const [closing, setClosing] = useState<OpenFile | null>(null);
+  const [renaming, setRenaming] = useState<FileAsked | null>(null);
+  const [trashing, setTrashing] = useState<
+    (FileAsked & { unsaved: boolean }) | null
+  >(null);
   const handles = useRef(new Map<string, FileEditorHandle>());
   // The files with unsaved changes as their pages last said, known at once:
   // what a save is checked against when it comes back.
@@ -321,6 +353,84 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
     setFiles(next);
   }, []);
 
+  /** A sentence about a file: on its page when it is open, else where the files are listed. */
+  const say = useCallback((path: string, sentence: string) => {
+    const open = now.current.files.find(one => one.file.path === path);
+    const page = open ? handles.current.get(open.file.id) : undefined;
+    if (page) {
+      page.refused(sentence);
+    } else {
+      setSaid(sentence);
+    }
+  }, []);
+
+  const askRename = useCallback((path: string) => {
+    setRenaming(fileAskedOf(path));
+  }, []);
+
+  const answerRename = useCallback(
+    async (title: string | undefined) => {
+      const file = renaming;
+      setRenaming(null);
+      const named = title?.trim();
+      if (!file || !named) {
+        return;
+      }
+      const name = fileNameFromTitle(named, file.kind);
+      if (name === file.name) {
+        return;
+      }
+      setSaid('');
+      try {
+        const renamed = await window.desktopAPI.files.rename(file.path, name);
+        const open = now.current.files.find(one => one.file.path === file.path);
+        if (open) {
+          // The page goes on at the new name: its next save writes there.
+          handles.current.get(open.file.id)?.renamed(renamed);
+          moved(open.file.id, renamed.path);
+        }
+      } catch (error) {
+        say(file.path, message(error));
+      }
+    },
+    [renaming, moved, say]
+  );
+
+  const askTrash = useCallback((path: string) => {
+    const file = fileAskedOf(path);
+    const open = now.current.files.find(one => one.file.path === path);
+    setTrashing(
+      file
+        ? {
+            ...file,
+            unsaved: open ? now.current.unsaved.has(open.file.id) : false,
+          }
+        : null
+    );
+  }, []);
+
+  const confirmTrash = useCallback(
+    async (move: boolean) => {
+      const file = trashing;
+      setTrashing(null);
+      if (!file || !move) {
+        return;
+      }
+      setSaid('');
+      try {
+        await window.desktopAPI.files.trash(file.path);
+      } catch (error) {
+        say(file.path, message(error));
+        return;
+      }
+      const open = now.current.files.find(one => one.file.path === file.path);
+      if (open) {
+        remove(open.file.id);
+      }
+    },
+    [trashing, remove, say]
+  );
+
   const holds = useCallback(
     (path: string, butId: string) =>
       now.current.files.some(
@@ -361,9 +471,23 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
             .finally(() => busy.current.delete(frontId));
           return;
         }
+        case 'rename':
+        case 'trash': {
+          const front = now.current.files.find(one => one.file.id === frontId);
+          if (!front) {
+            setSaid(FILES_WORDS.noFileInFront);
+            return;
+          }
+          if (action.act === 'rename') {
+            askRename(front.file.path);
+          } else {
+            askTrash(front.file.path);
+          }
+          return;
+        }
       }
     },
-    [pick]
+    [pick, askRename, askTrash]
   );
 
   // The save keys are the app's while a file is open: the file in front is
@@ -445,12 +569,18 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       said,
       asking,
       closing,
+      renaming,
+      trashing,
       openPath,
       pick,
       ask: setAsking,
       answer,
       close,
       confirmClose,
+      askRename,
+      answerRename,
+      askTrash,
+      confirmTrash,
       setUnsaved,
       moved,
       holds,
@@ -463,11 +593,17 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       said,
       asking,
       closing,
+      renaming,
+      trashing,
       openPath,
       pick,
       answer,
       close,
       confirmClose,
+      askRename,
+      answerRename,
+      askTrash,
+      confirmTrash,
       setUnsaved,
       moved,
       holds,

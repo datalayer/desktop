@@ -62,6 +62,7 @@ The app edits three kinds of files on this machine, each in the editor of its pa
 | `.deck` | a deck: its slides, theme and notes, as YAML | [Datalayer Decks](https://github.com/datalayer/decks)' deck editor |
 | `.cells` | a spreadsheet: its sheets, cells, formulas and charts, as JSON | [Datalayer Cells](https://github.com/datalayer/cells)' spreadsheet editor |
 | `.docs` | a document: rich text, as JSON | [Datalayer Docs](https://github.com/datalayer/docs)' document editor |
+| `.ipynb` | a notebook: code cells and their outputs, Jupyter's nbformat 4 | [Jupyter UI](https://github.com/datalayer/jupyter-ui)'s notebook editor |
 
 - **Open**: Home's *Your files*, *File → Open a file…* (<kbd>⌘⇧O</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>), *File → Open recent*, the command palette, or the file itself: the installed app is registered for the three extensions, so a double-click in your file manager, a file dropped on the app's icon and a file's path given to the app on its command line open it in the window already running (the app runs once). Any other extension is refused with the reason; `.dlex` and `.lexical`, the former names of a document file, are not opened: rename the file to `.docs`.
 - **New**: *New deck file…*, *New spreadsheet…*, *New document…* (Home, *File*, the palette) ask a title, then where to save. A deck's file is named from its title in lower case with dashes (`Q4 review` gives `q4-review.deck`), the name the decks server knows a deck by.
@@ -70,9 +71,18 @@ The app edits three kinds of files on this machine, each in the editor of its pa
 - **No account needed**: signed out, a file opened (a double-click, *File → Open a file…*, *New deck file…* and the others) is shown in its editor in place of the sign-in page, under a bar of the open files with *Open a file…* and *Sign in*; the sign-in page says the files still open and leads back to them. Signing in or out keeps the open files and their unsaved changes.
 - **Changed on disk** by another program: a file with nothing unsaved is read again at once, and its page says so; with unsaved changes the page asks, *Reload from disk* (yours are lost) or *Keep my changes* (your next save replaces what is on disk). A save never writes over a change it has not seen. A file moved or deleted is said so; *Save* writes it again where it was.
 - **A deck with its agent**: *Open with the deck agent*, on a saved deck's page, runs the decks server in the file's folder and opens that deck in the decks window, where its agent and its MCP tools edit the same `.deck` file; the app's page reads the file again as the agent saves it. It needs `decks` 1.0.40 or later (see *Decks*), and a file named in lower-case letters, digits, dots and dashes. The server keeps a `.decks.lock` file and a `.backups` folder in that folder.
-- **Files on Datalayer**: the notebooks and documents of your Spaces open as before, with their own collaborative editor; the app lists no decks or spreadsheets of your account, so those are edited as files.
+- **Rename, delete**: *Rename…* and *Move to the trash*, on a file's page, on each file of *Your files*, in *File* while a file is in front (*Rename the file…*, *Move the file to the trash*) and in the palette. A file is renamed in its folder and keeps its extension, never over another file of that name; an open file stays open under its new name, its unsaved changes kept. A deleted file goes to your computer's trash, where it can be put back; it is asked first, and an open one is closed.
+- **Files on Datalayer**: *Agent Studio → Spaces* lists the notebooks, documents, decks and spreadsheets of a space, each kind in its own section with *New notebook*, *New document*, *New deck* and *New spreadsheet*; each item is renamed, downloaded or deleted from its row. Notebooks and documents open with their own collaborative editor. A deck or a spreadsheet opens in the same editor as a `.deck` or `.cells` file: *Save* (<kbd>⌘S</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd>) sends it to Datalayer, *Not saved* marks changes not sent yet, a save Datalayer refuses is said with its reason and keeps your changes, and *Back to the space* asks first over unsaved changes. Datalayer keeps a deck's YAML without its comments. These need you to be signed in.
 
-A code cell in a `.docs` file is shown and edited but not run: a file on this machine has no runtime.
+**Where the code runs.** A notebook's cells and a document's code cells run where the list at the top right of the editor says, in three groups:
+
+| Where | What runs the code | Needs |
+| --- | --- | --- |
+| *In the app (Pyodide)* | Python in the app's own window ([Pyodide](https://pyodide.org) 0.27.1 with IPython), shipped with the app: no server, no network | nothing |
+| *This machine* | a Jupyter server the app starts with your Python, on this machine only, in the file's folder; stopped when the app quits | a Python with `jupyter_server` and `ipykernel`: `pip install jupyter_server ipykernel` |
+| *Cloud runtimes* | a runtime of Datalayer | to be signed in, and a runtime running |
+
+A `.ipynb` or `.docs` file opens with none picked: nothing is started, and *Run* asks you to pick. A notebook or a document of a space starts on the cloud runtime started last, and takes the two others when picked. Changing where the code runs keeps what you typed. For *This machine* the app uses the first Python that has both packages among: `"pythonPath"` of the app's `settings.json`, the Python beside `agent`, the active virtual or conda environment, `python3` and `python` on your `PATH`; with none it says so, with the line to run. The app's Pyodide holds Python's standard library and IPython; other packages (`numpy`, `pandas`…) are not shipped with it: use *This machine* or a cloud runtime for them.
 
 ### Agent Ready
 
@@ -134,7 +144,7 @@ Click your avatar at the top right, then *Profile* or *Settings*. Both are also 
 
 - 📓 **Jupyter Notebooks** - Full-featured notebook editing with live kernel execution.
 - 📝 **Documents** - Rich text editor with embedded Jupyter cells for narrative documentation.
-- 📚 **Spaces Library** - Browse and manage your notebooks and documents across Datalayer spaces.
+- 📚 **Spaces Library** - Browse and manage your notebooks, documents, decks and spreadsheets across Datalayer spaces.
 - ⚙️ **Runtime Management** - Create, monitor, and terminate cloud computing runtimes.
 - 🌍 **Environment Selection** - Choose from Python, R, Julia, and specialized ML environments.
 

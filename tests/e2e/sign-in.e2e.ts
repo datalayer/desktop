@@ -52,6 +52,7 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
       'New deck file…',
       'New spreadsheet…',
       'New document…',
+      'New notebook…',
       'Open a file…',
       'Sign out',
       'Quit',
@@ -66,6 +67,7 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
       'New deck file…',
       'New spreadsheet…',
       'New document…',
+      'New notebook…',
       'Open a file…',
       'Quit',
     ]);

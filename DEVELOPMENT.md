@@ -68,6 +68,7 @@ npm run format          # Format with Prettier
 npm run type-check      # TypeScript checking
 
 # Building
+npm run pyodide:fetch         # Pyodide and its kernel's wheels into resources/pyodide (run by build; needed once for Pyodide in dev)
 npm run build                 # Build for production
 npm run dist:mac-universal    # Package for macOS (universal - Intel & Apple Silicon)
 npm run dist:win              # Package for Windows

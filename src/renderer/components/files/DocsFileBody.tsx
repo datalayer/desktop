@@ -17,12 +17,19 @@
  * The content told later only settles whether the document is back to what
  * was saved (an undo).
  *
- * The code cells do not run here: a file of this machine has no runtime.
- * The editor's Jupyter parts still look for a service manager, and with
- * none they build one on the configured Jupyter server, Datalayer's, and
- * poll it, signed in or not. A manager with no server behind it is
- * published before the editor is drawn, when the app has none, so that the
- * editor takes that one.
+ * The code cells run where the bar above the document says
+ * (`RuntimeSelector`, `hooks/useKernelSource`): Pyodide in the app, a kernel
+ * of this machine started in the file's folder, or a cloud runtime. A file
+ * opens with no source, and its cells do not run. The editor's Jupyter
+ * parts still look for a service manager, and with none they build one on
+ * the configured Jupyter server, Datalayer's, and poll it, signed in or
+ * not: a manager with no server behind it is published before the editor
+ * is drawn, when the app has none, so that the editor takes that one and
+ * nothing is called. Once a source is picked and started, its manager is
+ * published in its place and the editor is rebuilt on it, from the state it
+ * held: nothing typed is lost. The manager published is the app's, as the
+ * editor's Jupyter parts read it: the document picked last says where the
+ * cells of the documents open run.
  *
  * "Unsaved" is measured against the document as the editor wrote it out
  * when it took the file in, not against the file's own JSON: the editor
@@ -46,6 +53,10 @@ import {
   jupyterReactStore,
 } from '@datalayer/jupyter-react';
 import { Box, Notice } from '@datalayer/primer-addons';
+import { NO_KERNEL_SOURCE } from '../../../shared/kernelSources';
+import { useKernelSource } from '../../hooks/useKernelSource';
+import { KernelSourceNotice } from '../runtime/KernelSourceNotice';
+import { RuntimeSelector } from '../runtime/RuntimeSelector';
 import { AlertIcon } from '@primer/octicons-react';
 import {
   DocEditor,
@@ -118,7 +129,7 @@ export function documentOfText(
 }
 
 const DocsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
-  ({ text, fileKey, write, onDirty }, ref) => {
+  ({ text, fileKey, folder, write, onDirty }, ref) => {
     const read = useMemo(() => documentOfText(text), [text]);
     const file = 'file' in read ? read.file : null;
     // The state the editor holds since its last change (none before the
@@ -129,22 +140,53 @@ const DocsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
     const changes = useRef(0);
     const saved = useRef<string>('');
     const shown = useRef<DocsFile | null | undefined>(undefined);
+    // Whether the editor took the file in: a rebuild for another kernel
+    // source is not the file read again.
+    const taken = useRef(false);
     if (shown.current !== file) {
       shown.current = file;
       held.current = null;
+      taken.current = false;
       saved.current = file ? JSON.stringify(file.content) : '';
     }
-    // Drawn once the app has a service manager for the editor to take.
-    const [ready, setReady] = useState(
-      () => jupyterReactStore.getState().serviceManager !== undefined
-    );
+    const kernelSource = useKernelSource({ folder });
+    // The source whose manager the app has for the editor to take; null
+    // before any is published. The editor is drawn once one is, and
+    // rebuilt when it changes.
+    const [published, setPublished] = useState<string | null>(null);
+    const { ready: sourceReady, manager, key: sourceKey } = kernelSource;
     useEffect(() => {
       const store = jupyterReactStore.getState();
+      if (sourceReady && manager) {
+        store.setServiceManager(manager);
+        setPublished(sourceKey);
+        return () => {
+          // The source is left: nothing calls its server any more.
+          const now = jupyterReactStore.getState();
+          if (now.serviceManager === manager) {
+            now.setServiceManager(new ServiceManagerLess());
+          }
+        };
+      }
       if (store.serviceManager === undefined) {
         store.setServiceManager(new ServiceManagerLess());
       }
-      setReady(true);
-    }, []);
+      setPublished(NO_KERNEL_SOURCE);
+      return undefined;
+    }, [sourceReady, manager, sourceKey]);
+    // What the editor is built from: the file, then, at a rebuild, the
+    // state it held.
+    const built = useRef<{ on: string | null; content?: DocsFile['content'] }>({
+      on: null,
+    });
+    if (file && published !== null && built.current.on !== published) {
+      built.current = {
+        on: published,
+        content: held.current
+          ? (held.current.toJSON() as unknown as DocsFile['content'])
+          : (built.current.content ?? file.content),
+      };
+    }
     const dirtied = useRef(onDirty);
     dirtied.current = onDirty;
     // One array for the editor's life: a new one would rebuild the editor.
@@ -152,7 +194,10 @@ const DocsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
       () => [
         heldStateExtension({
           loaded: state => {
-            saved.current = JSON.stringify(state.toJSON());
+            if (!taken.current) {
+              taken.current = true;
+              saved.current = JSON.stringify(state.toJSON());
+            }
           },
           changed: (state, edited) => {
             held.current = state;
@@ -210,21 +255,46 @@ const DocsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
         </Notice>
       );
     }
-    if (!ready) {
+    if (published === null) {
       return null;
     }
     return (
-      <Box sx={{ height: '100%', overflow: 'auto' }}>
-        <DocEditor
-          content={file.content}
-          documentKey={fileKey}
-          changeDelay={CHANGE_DELAY_MS}
-          extensions={extensions}
-          onChange={content => {
-            // Typing paused: whether the document is back to what was saved.
-            onDirty(JSON.stringify(content) !== saved.current);
+      <Box
+        sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}
+        data-testid="docs-file"
+        data-kernel-source={published}
+      >
+        <Box
+          sx={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            px: 2,
+            py: 1,
+            flexShrink: 0,
+            borderBottom: '1px solid',
+            borderColor: 'border.muted',
           }}
-        />
+        >
+          <RuntimeSelector
+            selected={kernelSource.source}
+            onSelected={kernelSource.pick}
+            disabled={kernelSource.connecting}
+          />
+        </Box>
+        <KernelSourceNotice state={kernelSource} asked={false} />
+        <Box sx={{ flex: 1, minHeight: 0, overflow: 'auto' }}>
+          <DocEditor
+            content={built.current.content}
+            documentKey={`${fileKey}:${published}`}
+            changeDelay={CHANGE_DELAY_MS}
+            extensions={extensions}
+            runtimeEnabled={published !== NO_KERNEL_SOURCE}
+            onChange={content => {
+              // Typing paused: whether the document is back to what was saved.
+              onDirty(JSON.stringify(content) !== saved.current);
+            }}
+          />
+        </Box>
       </Box>
     );
   }

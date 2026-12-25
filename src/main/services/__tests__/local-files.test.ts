@@ -32,6 +32,7 @@ vi.mock('electron', () => ({
   app: { getPath: () => '/nowhere', getName: () => 'Datalayer Desktop' },
   dialog: {},
   ipcMain: { handle: vi.fn() },
+  shell: { trashItem: vi.fn() },
 }));
 
 vi.mock('electron-log/main', () => ({
@@ -50,6 +51,7 @@ import {
   filesInArguments,
   type LocalFilesDeps,
   MAX_FILE_BYTES,
+  moveWhereNothingIs,
   pathOfKind,
   writeBesideThenRename,
 } from '../local-files';
@@ -61,6 +63,7 @@ interface Disk {
   watchers: Map<string, () => void>;
   stored: { value: unknown };
   opened: string[];
+  trashed: string[];
   clock: { now: number };
 }
 
@@ -75,6 +78,7 @@ const given = (
     watchers: new Map(),
     stored: { value: undefined },
     opened: [],
+    trashed: [],
     clock: { now: 1000 },
   };
   const deps: LocalFilesDeps = {
@@ -95,6 +99,19 @@ const given = (
     writeText: async (path, text) => {
       disk.clock.now += 1;
       disk.files.set(path, { text, mtimeMs: disk.clock.now });
+    },
+    move: async (from, to) => {
+      const file = disk.files.get(from);
+      if (!file || disk.files.has(to)) {
+        throw new Error('not moved');
+      }
+      disk.clock.now += 1;
+      disk.files.delete(from);
+      disk.files.set(to, { ...file, mtimeMs: disk.clock.now });
+    },
+    trash: async path => {
+      disk.files.delete(path);
+      disk.trashed.push(path);
     },
     watch: (path, changed) => {
       disk.watchers.set(path, changed);
@@ -306,6 +323,164 @@ describe('the recent files', () => {
     expect(files.forget('/home/ada/talk.deck')).toEqual([]);
     expect(files.recent()).toEqual([]);
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('renaming a file', () => {
+  it('renames it in its folder; the watch and the recent files follow', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    disk.files.set('/home/ada/notes.docs', { text: '{}', mtimeMs: 50 });
+    await files.open('/home/ada/notes.docs');
+    await files.open('/home/ada/talk.deck');
+    const changed = vi.fn();
+    const recentChanged = vi.fn();
+    files.onChanged(changed);
+    files.onRecentChanged(recentChanged);
+
+    const renamed = await files.rename('/home/ada/talk.deck', 'keynote.deck');
+
+    expect(renamed).toEqual({
+      path: '/home/ada/keynote.deck',
+      name: 'keynote.deck',
+      mtimeMs: 1001,
+    });
+    expect(disk.files.has('/home/ada/talk.deck')).toBe(false);
+    expect(disk.files.get('/home/ada/keynote.deck')?.text).toBe(
+      'deck: {}\nslides: []\n'
+    );
+    expect(files.watched().sort()).toEqual([
+      '/home/ada/keynote.deck',
+      '/home/ada/notes.docs',
+    ]);
+    // It keeps its place among the recent files.
+    expect(files.recent().map(one => one.name)).toEqual([
+      'keynote.deck',
+      'notes.docs',
+    ]);
+    expect(recentChanged).toHaveBeenCalledTimes(1);
+    // The app's own rename is no change of another program.
+    disk.watchers.get('/home/ada/keynote.deck')?.();
+    await settled();
+    expect(changed).not.toHaveBeenCalled();
+    // A save of what the page read still passes.
+    expect(
+      await files.save({
+        path: renamed.path,
+        text: 'v2',
+        mtimeMs: renamed.mtimeMs,
+      })
+    ).toMatchObject({ saved: true });
+  });
+
+  it('never renames over another file, and keeps watching the file', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    disk.files.set('/home/ada/other.deck', { text: 'theirs', mtimeMs: 7 });
+    await files.open('/home/ada/talk.deck');
+    await expect(
+      files.rename('/home/ada/talk.deck', 'other.deck')
+    ).rejects.toThrow(
+      'There is already a file named other.deck in this folder: nothing was renamed.'
+    );
+    expect(disk.files.get('/home/ada/other.deck')?.text).toBe('theirs');
+    expect(disk.files.has('/home/ada/talk.deck')).toBe(true);
+    expect(files.watched()).toEqual(['/home/ada/talk.deck']);
+  });
+
+  it('keeps the kind and the folder', async () => {
+    const files = createLocalFiles(given().deps);
+    await expect(
+      files.rename('/home/ada/talk.deck', 'talk.docs')
+    ).rejects.toThrow('talk.deck keeps its kind and its folder');
+    await expect(
+      files.rename('/home/ada/talk.deck', '../talk.deck')
+    ).rejects.toThrow('talk.deck keeps its kind and its folder');
+  });
+
+  it('says a file that is not there, and answers the same name as it is', async () => {
+    const files = createLocalFiles(given().deps);
+    await expect(
+      files.rename('/home/ada/gone.deck', 'here.deck')
+    ).rejects.toThrow('gone.deck is not there any more');
+    expect(await files.rename('/home/ada/talk.deck', 'talk.deck')).toEqual({
+      path: '/home/ada/talk.deck',
+      name: 'talk.deck',
+      mtimeMs: 100,
+    });
+  });
+
+  it('watches the file again when the move fails', async () => {
+    const { deps } = given({
+      move: async () => {
+        throw new Error('the disk said no');
+      },
+    });
+    const files = createLocalFiles(deps);
+    await files.open('/home/ada/talk.deck');
+    await expect(
+      files.rename('/home/ada/talk.deck', 'keynote.deck')
+    ).rejects.toThrow('the disk said no');
+    expect(files.watched()).toEqual(['/home/ada/talk.deck']);
+    expect(files.recent().map(one => one.name)).toEqual(['talk.deck']);
+  });
+
+  it('on a real folder, moves the file and writes over nothing', async () => {
+    const at = mkdtempSync(join(tmpdir(), 'local-files-'));
+    writeFileSync(join(at, 'talk.deck'), 'mine');
+    writeFileSync(join(at, 'other.deck'), 'theirs');
+    await expect(
+      moveWhereNothingIs(join(at, 'talk.deck'), join(at, 'other.deck'))
+    ).rejects.toThrow('There is already a file named other.deck');
+    expect(readFileSync(join(at, 'other.deck'), 'utf8')).toBe('theirs');
+    await moveWhereNothingIs(join(at, 'talk.deck'), join(at, 'keynote.deck'));
+    expect(readdirSync(at).sort()).toEqual(['keynote.deck', 'other.deck']);
+    expect(readFileSync(join(at, 'keynote.deck'), 'utf8')).toBe('mine');
+  });
+});
+
+describe('deleting a file', () => {
+  it('moves it to the trash: not watched and not recent any more', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    await files.open('/home/ada/talk.deck');
+    const recentChanged = vi.fn();
+    files.onRecentChanged(recentChanged);
+    await files.trash('/home/ada/talk.deck');
+    expect(disk.trashed).toEqual(['/home/ada/talk.deck']);
+    expect(files.watched()).toEqual([]);
+    expect(files.recent()).toEqual([]);
+    expect(recentChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it('trashes only a file of the three kinds that is there', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    await expect(files.trash('/etc/passwd')).rejects.toThrow(
+      'is not a file the app edits'
+    );
+    await expect(files.trash('/home/ada/gone.deck')).rejects.toThrow(
+      'gone.deck is not there any more'
+    );
+    await expect(files.trash('/home/ada/folder.docs')).rejects.toThrow(
+      'folder.docs is not there any more'
+    );
+    expect(disk.trashed).toEqual([]);
+  });
+
+  it('keeps the file watched and recent when the trash refuses it', async () => {
+    const { deps } = given({
+      trash: async () => {
+        throw new Error('no trash here');
+      },
+    });
+    const files = createLocalFiles(deps);
+    await files.open('/home/ada/talk.deck');
+    await expect(files.trash('/home/ada/talk.deck')).rejects.toThrow(
+      'no trash here'
+    );
+    expect(files.watched()).toEqual(['/home/ada/talk.deck']);
+    expect(files.recent()).toHaveLength(1);
   });
 });
 

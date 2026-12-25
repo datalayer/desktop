@@ -4,7 +4,7 @@
  */
 
 /**
- * The files the app edits: three kinds, one extension each; a retired
+ * The files the app edits: four kinds, one extension each; a retired
  * extension refused in a sentence naming the new one; a file's name from a
  * title; the recent files, the newest first; what the window's close asks.
  */
@@ -29,13 +29,16 @@ import {
 } from '../files';
 
 describe('the kinds', () => {
-  it('are a deck, a spreadsheet and a document, one extension each', () => {
+  it('are a deck, a spreadsheet, a document and a notebook, one extension each', () => {
     expect(FILE_KINDS.map(kind => FILE_KIND_FACTS[kind].extension)).toEqual([
       '.deck',
       '.cells',
       '.docs',
+      '.ipynb',
     ]);
-    expect(FILE_EXTENSIONS).toEqual(['deck', 'cells', 'docs']);
+    expect(FILE_EXTENSIONS).toEqual(['deck', 'cells', 'docs', 'ipynb']);
+    expect(fileKindOf('/home/ada/Analysis.ipynb')).toBe('ipynb');
+    expect(fileNameFromTitle('Q4 analysis', 'ipynb')).toBe('Q4 analysis.ipynb');
   });
 
   it('reads a kind from a name or a path, whatever its case', () => {
@@ -57,7 +60,7 @@ describe('the kinds', () => {
     }
     expect(fileKindOf('talk.yaml')).toBeNull();
     expect(fileRefusalOf('talk.yaml')).toBe(
-      'talk.yaml is not a file the app edits: it opens .deck (decks), .cells (spreadsheets), .docs (documents).'
+      'talk.yaml is not a file the app edits: it opens .deck (decks), .cells (spreadsheets), .docs (documents), .ipynb (notebooks).'
     );
   });
 });

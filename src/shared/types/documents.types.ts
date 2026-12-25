@@ -31,6 +31,8 @@ export interface SpaceInfo {
 export interface GroupedDocuments {
   notebooks: DocumentItem[];
   documents: DocumentItem[];
+  decks: DocumentItem[];
+  spreadsheets: DocumentItem[];
 }
 
 export interface DocumentsListProps {

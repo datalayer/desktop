@@ -22,6 +22,9 @@
  * - **Watching.** A file shown is polled; a change that is not the app's
  *   own save is told to the page (`files:changed`), which reads it again
  *   or asks.
+ * - **Renaming, deleting.** A file is renamed in its folder, its kind
+ *   kept, never over another file; a file deleted goes to the OS's trash.
+ *   Either way the watch and the recent files follow.
  * - **The OS.** A file double-clicked, dropped on the dock icon or given on
  *   the command line is asked of the page (`files:open-asked`), kept until
  *   the page listens. The window does not close over unsaved changes
@@ -41,9 +44,17 @@ import {
   writeFileSync,
 } from 'fs';
 import { randomBytes } from 'crypto';
-import { open, readFile, rename, rm, stat } from 'fs/promises';
+import {
+  constants,
+  copyFile,
+  open,
+  readFile,
+  rename,
+  rm,
+  stat,
+} from 'fs/promises';
 import { dirname, join, resolve } from 'path';
-import { app, type BrowserWindow, dialog, ipcMain } from 'electron';
+import { app, type BrowserWindow, dialog, ipcMain, shell } from 'electron';
 import log from 'electron-log/main';
 import {
   FILE_EXTENSIONS,
@@ -63,6 +74,7 @@ import {
 } from '../../shared/files';
 import {
   type FileChanged,
+  type FileRenamed,
   type FileSave,
   type FileSaveResult,
   IPC,
@@ -71,6 +83,7 @@ import {
   readFilesCreate,
   readFileSave,
   readFilesPick,
+  readFilesRename,
   readFilesSavedAll,
   readFilesUnsaved,
 } from '../../shared/types/ipc.types';
@@ -103,6 +116,10 @@ export interface LocalFilesDeps {
   readText: (path: string) => Promise<string>;
   /** Writes the text so that a reader sees the file before or after, never half of it. */
   writeText: (path: string, text: string) => Promise<void>;
+  /** Moves a file to a path where nothing is; rejects, moving nothing, when something is there. */
+  move: (from: string, to: string) => Promise<void>;
+  /** Moves a file to the OS's trash. */
+  trash: (path: string) => Promise<void>;
   /** Looks at a path again and again; calls back when it may have changed. Returns its stop. */
   watch: (path: string, changed: () => void) => () => void;
   /** What the recent files' file holds, parsed; undefined when there is none. */
@@ -125,6 +142,10 @@ export interface LocalFiles {
   close(path: string): void;
   recent(): RecentFile[];
   forget(path: string): RecentFile[];
+  /** The file renamed in its folder, its kind kept; refused over another file. */
+  rename(path: string, name: string): Promise<FileRenamed>;
+  /** The file moved to the OS's trash: not watched and not recent any more. */
+  trash(path: string): Promise<void>;
   /** The paths watched now. */
   watched(): string[];
   onChanged(listener: (change: FileChanged) => void): () => void;
@@ -204,6 +225,24 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
         })
       );
     }
+  };
+
+  const unwatch = (path: string): boolean => {
+    const stopWatch = watches.get(path);
+    stopWatch?.();
+    watches.delete(path);
+    known.delete(path);
+    return stopWatch !== undefined;
+  };
+
+  /** The file as it is on disk once its save under way is written; refused when it is not there. */
+  const settled = async (path: string): Promise<FileFacts> => {
+    await writing.get(path)?.catch(() => undefined);
+    const facts = await deps.facts(path);
+    if (!facts || !facts.isFile) {
+      throw new LocalFileRefused(FILES_WORDS.missing(fileNameOf(path)));
+    }
+    return facts;
   };
 
   const checkedKind = (path: string): FileKind => {
@@ -286,6 +325,67 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
       deps.writeRecent({ files: kept });
       tell(recentListeners, undefined);
       return kept;
+    },
+    async rename(path, name) {
+      const kind = checkedKind(path);
+      if (fileNameOf(name) !== name || fileKindOf(name) !== kind) {
+        throw new LocalFileRefused(
+          `${fileNameOf(path)} keeps its kind and its folder: ${name} is not a ${FILE_KIND_FACTS[kind].noun}'s name.`
+        );
+      }
+      const facts = await settled(path);
+      if (name === fileNameOf(path)) {
+        return { path, name, mtimeMs: facts.mtimeMs };
+      }
+      const to = join(dirname(path), name);
+      if (await deps.facts(to)) {
+        throw new LocalFileRefused(FILES_WORDS.nameTaken(name));
+      }
+      const wasWatched = unwatch(path);
+      try {
+        await deps.move(path, to);
+      } catch (error) {
+        if (wasWatched) {
+          known.set(path, facts.mtimeMs);
+          watch(path);
+        }
+        throw error;
+      }
+      const moved = await deps.facts(to);
+      if (!moved) {
+        throw new LocalFileRefused(
+          `${name} was renamed and is not there: its folder may be gone.`
+        );
+      }
+      if (wasWatched) {
+        known.set(to, moved.mtimeMs);
+        watch(to);
+      }
+      // The file keeps its place among the recent ones, under its new name.
+      deps.writeRecent({
+        files: recent()
+          .filter(one => one.path !== to)
+          .map(one => (one.path === path ? { ...one, path: to, name } : one)),
+      });
+      deps.opened(to);
+      tell(recentListeners, undefined);
+      return { path: to, name, mtimeMs: moved.mtimeMs };
+    },
+    async trash(path) {
+      checkedKind(path);
+      const facts = await settled(path);
+      const wasWatched = unwatch(path);
+      try {
+        await deps.trash(path);
+      } catch (error) {
+        if (wasWatched) {
+          known.set(path, facts.mtimeMs);
+          watch(path);
+        }
+        throw error;
+      }
+      deps.writeRecent({ files: recent().filter(one => one.path !== path) });
+      tell(recentListeners, undefined);
     },
     watched: () => [...watches.keys()],
     onChanged(listener) {
@@ -385,6 +485,29 @@ export async function writeBesideThenRename(
   }
 }
 
+/**
+ * Moves a file to a path where nothing is: copied there only when nothing
+ * is (`COPYFILE_EXCL`), then removed from where it was. A file already
+ * there is never written over.
+ *
+ * @param from - The file.
+ * @param to - Where it goes.
+ */
+export async function moveWhereNothingIs(
+  from: string,
+  to: string
+): Promise<void> {
+  try {
+    await copyFile(from, to, constants.COPYFILE_EXCL);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'EEXIST') {
+      throw new LocalFileRefused(FILES_WORDS.nameTaken(fileNameOf(to)));
+    }
+    throw error;
+  }
+  await rm(from);
+}
+
 /** The app's service: the machine's file system, the app's user data folder. */
 export const localFiles: LocalFiles = createLocalFiles({
   facts: async path => {
@@ -400,6 +523,8 @@ export const localFiles: LocalFiles = createLocalFiles({
   },
   readText: path => readFile(path, 'utf8'),
   writeText: writeBesideThenRename,
+  move: moveWhereNothingIs,
+  trash: path => shell.trashItem(path),
   watch: (path, changed) => {
     const listener = (): void => changed();
     watchFile(path, { interval: WATCH_INTERVAL_MS }, listener);
@@ -617,6 +742,13 @@ export function registerLocalFilesIpc(): void {
   ipcMain.handle(IPC.filesRecent, async () => localFiles.recent());
   ipcMain.handle(IPC.filesForgetRecent, async (_event, argument: unknown) =>
     localFiles.forget(readFilePath(argument, IPC.filesForgetRecent))
+  );
+  ipcMain.handle(IPC.filesRename, async (_event, argument: unknown) => {
+    const { path, name } = readFilesRename(argument);
+    return localFiles.rename(path, name);
+  });
+  ipcMain.handle(IPC.filesTrash, async (_event, argument: unknown) =>
+    localFiles.trash(readFilePath(argument, IPC.filesTrash))
   );
   ipcMain.handle(IPC.filesUnsaved, async (_event, argument: unknown) => {
     unsaved = readFilesUnsaved(argument);

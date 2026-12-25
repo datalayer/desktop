@@ -11,13 +11,19 @@
  */
 
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { FileIcon, BookIcon } from '@primer/octicons-react';
+import {
+  FileIcon,
+  BookIcon,
+  FileMediaIcon,
+  TableIcon,
+} from '@primer/octicons-react';
 import {
   formatDate,
   getDocumentIcon,
   createDataHash,
   sortByModifiedDate,
   groupDocumentsByType,
+  spaceFileItemOf,
 } from '../spaces';
 import { DocumentItem } from '../../../shared/types';
 
@@ -167,12 +173,24 @@ describe('spaces utilities', () => {
     it('should return FileIcon for other types', () => {
       const document = {
         id: 'doc-4',
-        name: 'Spreadsheet',
-        type: 'spreadsheet',
+        name: 'Exercise',
+        type: 'exercise',
       } as unknown as DocumentItem;
 
       const icon = getDocumentIcon(document);
       expect(icon).toBe(FileIcon);
+    });
+
+    it('should return the icon of its kind of file for a deck and a spreadsheet', () => {
+      const deck = { id: 'd', name: 'D', type: 'deck' } as DocumentItem;
+      const sheet = {
+        id: 's',
+        name: 'S',
+        type: 'Spreadsheet',
+      } as DocumentItem;
+
+      expect(getDocumentIcon(deck)).toBe(FileMediaIcon);
+      expect(getDocumentIcon(sheet)).toBe(TableIcon);
     });
   });
 
@@ -500,6 +518,53 @@ describe('spaces utilities', () => {
 
       expect(grouped.notebooks).toHaveLength(3);
       expect(grouped.documents).toHaveLength(0);
+    });
+
+    it('should list decks and spreadsheets as their own kinds, never as documents', () => {
+      const items: DocumentItem[] = [
+        { id: 'l1', name: 'Notes', type: 'lexical' } as DocumentItem,
+        spaceFileItemOf({
+          uid: 'd2',
+          kind: 'deck',
+          name: 'Roadmap',
+          description: 'Q1',
+        }),
+        spaceFileItemOf({
+          uid: 'd1',
+          kind: 'deck',
+          name: 'Keynote',
+          description: '',
+        }),
+        spaceFileItemOf({
+          uid: 's1',
+          kind: 'spreadsheet',
+          name: 'Budget',
+          description: '',
+        }),
+      ];
+
+      const grouped = groupDocumentsByType(items);
+
+      expect(grouped.documents.map(item => item.name)).toEqual(['Notes']);
+      expect(grouped.decks.map(item => item.name)).toEqual([
+        'Keynote',
+        'Roadmap',
+      ]);
+      expect(grouped.spreadsheets).toEqual([
+        {
+          id: 's1',
+          uid: 's1',
+          name: 'Budget',
+          description: '',
+          type: 'spreadsheet',
+          extension: '.cells',
+        },
+      ]);
+      expect(grouped.decks[1]).toMatchObject({
+        uid: 'd2',
+        description: 'Q1',
+        extension: '.deck',
+      });
     });
 
     it('should treat undefined type as document', () => {

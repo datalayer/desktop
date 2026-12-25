@@ -46,9 +46,12 @@ describe('the commands', () => {
       'New deck file…',
       'New spreadsheet…',
       'New document…',
+      'New notebook…',
       'Open a file…',
       'Save the file',
       'Save the file as…',
+      'Rename the file…',
+      'Move the file to the trash',
       'Agent Studio: Your agents',
       'Agent Studio: Spaces',
       'Agent Studio: Environments',
@@ -115,6 +118,15 @@ describe('the commands', () => {
       kind: 'files',
       action: { act: 'save-as' },
     });
+    expect(commandOf('rename-file')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'rename' },
+    });
+    expect(commandOf('trash-file')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'trash' },
+    });
+    expect(titles('delete')).toContain('Move the file to the trash');
     expect(titles('spreadsheet')[0]).toBe('New spreadsheet…');
     expect(titles('deck')).toContain('New deck file…');
   });
@@ -234,9 +246,12 @@ describe('with nobody signed in', () => {
       'new-deck-file',
       'new-cells-file',
       'new-docs-file',
+      'new-ipynb-file',
       'open-file',
       'save-file',
       'save-file-as',
+      'rename-file',
+      'trash-file',
     ]);
   });
 });

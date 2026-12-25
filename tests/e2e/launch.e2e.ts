@@ -71,6 +71,7 @@ test('the menu, signed out: no session on Datalayer, no sign-out, no stop', asyn
     'New deck file…',
     'New spreadsheet…',
     'New document…',
+    'New notebook…',
     'Open a file…',
     'Quit',
   ]);

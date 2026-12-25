@@ -36,6 +36,7 @@ import {
   followFilesTheOsAsks,
   registerLocalFilesIpc,
 } from './services/local-files';
+import { registerSpaceFilesIpc } from './services/space-files';
 
 // A file opened with the app reaches the launch that runs: a second launch
 // hands its files over and ends here.
@@ -62,6 +63,7 @@ import {
 } from './services/sign-in';
 import { closeSignInWindow, openSignInWindow } from './services/sign-in-window';
 import { registerAppsIpc } from './services/apps';
+import { registerLocalJupyterIpc } from './services/local-jupyter';
 import { registerReadyIpc } from './services/ready';
 import { registerServerIpc } from './services/server';
 import { productAttention } from './services/product-attention';
@@ -792,6 +794,10 @@ async function main(): Promise<void> {
     registerSessionsIpc();
     // The files edited on this machine: decks, spreadsheets, documents.
     registerLocalFilesIpc();
+    // The kernels of this machine: a Jupyter server a folder, stopped at quit.
+    registerLocalJupyterIpc();
+    // The decks and the spreadsheets of a space, on the platform.
+    registerSpaceFilesIpc();
 
     // Lend the person's token to the chats of their applications only
     lendTokenToAppChats();

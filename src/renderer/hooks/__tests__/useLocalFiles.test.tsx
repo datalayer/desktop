@@ -12,7 +12,10 @@
  * and none holds a change made meanwhile; a file the OS asked for is
  * opened, also when the effects are replayed; a file closed is not watched
  * any more; Save as… is told when its place is another open file's; the
- * save keys save the file in front and go no further.
+ * save keys save the file in front and go no further; a file renamed goes
+ * on open under its new name, one that is not open is renamed too, and a
+ * refusal is said on the file's page; a file moved to the trash is asked
+ * about first, then closed.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -48,6 +51,8 @@ const api = {
   asked: vi.fn(),
   savedAll: vi.fn(),
   close: vi.fn(),
+  rename: vi.fn(),
+  trash: vi.fn(),
 };
 
 let openAsked: (path: string) => void = () => undefined;
@@ -55,6 +60,14 @@ let saveAll: () => void = () => undefined;
 
 const front: { id: string | null } = { id: null };
 const host = { onFront: vi.fn(), onClosed: vi.fn(), front: () => front.id };
+
+/** A page's handle that does nothing: a test gives what it looks at. */
+const PAGE = {
+  save: vi.fn(),
+  saveAs: vi.fn(),
+  renamed: vi.fn(),
+  refused: vi.fn(),
+};
 
 const DECK = '/home/ada/talks/q4.deck';
 const CELLS = '/home/ada/budget.cells';
@@ -71,6 +84,8 @@ beforeEach(() => {
   host.onClosed.mockReset();
   front.id = null;
   api.close.mockResolvedValue(undefined);
+  api.trash.mockResolvedValue(undefined);
+  Object.values(PAGE).forEach(mock => mock.mockReset());
   api.open.mockImplementation(async (path: string) => read(path));
   api.asked.mockResolvedValue([]);
   api.unsaved.mockResolvedValue(undefined);
@@ -205,7 +220,7 @@ describe('useLocalFiles', () => {
         return true;
       });
     act(() => {
-      result.current.handle(id, { save, saveAs: vi.fn() });
+      result.current.handle(id, { ...PAGE, save });
       result.current.setUnsaved(id, true);
     });
 
@@ -239,7 +254,7 @@ describe('useLocalFiles', () => {
       return true;
     });
     act(() => {
-      result.current.handle(id, { save, saveAs: vi.fn() });
+      result.current.handle(id, { ...PAGE, save });
       result.current.setUnsaved(id, true);
     });
     act(() => result.current.close(id));
@@ -257,7 +272,7 @@ describe('useLocalFiles', () => {
     const { id } = result.current.files[0].file;
     const save = vi.fn();
     act(() => {
-      result.current.handle(id, { save, saveAs: vi.fn() });
+      result.current.handle(id, { ...PAGE, save });
       result.current.setUnsaved(id, true);
     });
     act(() => result.current.close(id));
@@ -272,6 +287,7 @@ describe('useLocalFiles', () => {
     await act(() => result.current.openPath(DECK));
     const { id } = result.current.files[0].file;
     const page = {
+      ...PAGE,
       save: vi.fn().mockResolvedValue(true),
       saveAs: vi.fn().mockResolvedValue(true),
     };
@@ -333,8 +349,8 @@ describe('useLocalFiles', () => {
         return true;
       });
     act(() => {
-      result.current.handle(deck, { save: deckSave, saveAs: vi.fn() });
-      result.current.handle(cells, { save: cellsSave, saveAs: vi.fn() });
+      result.current.handle(deck, { ...PAGE, save: deckSave });
+      result.current.handle(cells, { ...PAGE, save: cellsSave });
       result.current.setUnsaved(deck, true);
       result.current.setUnsaved(cells, true);
     });
@@ -359,7 +375,7 @@ describe('useLocalFiles', () => {
       return true;
     });
     act(() => {
-      result.current.handle(deck, { save: deckSave, saveAs: vi.fn() });
+      result.current.handle(deck, { ...PAGE, save: deckSave });
       result.current.setUnsaved(deck, true);
     });
     await act(async () => saveAll());
@@ -449,6 +465,7 @@ describe('the save keys', () => {
       const [deck, cells] = result.current.files.map(one => one.file.id);
       const pages = [deck, cells].map(id => {
         const page = {
+          ...PAGE,
           save: vi.fn().mockResolvedValue(true),
           saveAs: vi.fn().mockResolvedValue(true),
         };
@@ -483,5 +500,128 @@ describe('the save keys', () => {
     } finally {
       window.removeEventListener('keydown', editors);
     }
+  });
+
+  it('renames an open file from the title asked: its page goes on at the new name', async () => {
+    const renamed = {
+      path: '/home/ada/talks/keynote.deck',
+      name: 'keynote.deck',
+      mtimeMs: 200,
+    };
+    api.rename.mockResolvedValue(renamed);
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    const { id } = result.current.files[0].file;
+    const page = { ...PAGE, renamed: vi.fn() };
+    act(() => result.current.handle(id, page));
+
+    act(() => result.current.run({ act: 'rename' }, id));
+    expect(result.current.renaming).toEqual({
+      path: DECK,
+      name: 'q4.deck',
+      kind: 'deck',
+    });
+    await act(() => result.current.answerRename(' Keynote '));
+
+    expect(api.rename).toHaveBeenCalledWith(DECK, 'keynote.deck');
+    expect(page.renamed).toHaveBeenCalledWith(renamed);
+    expect(result.current.renaming).toBeNull();
+    expect(result.current.files[0].file).toEqual({
+      id,
+      path: renamed.path,
+      name: 'keynote.deck',
+      kind: 'deck',
+    });
+  });
+
+  it('renames a file that is not open, and asks nothing for the same name or none', async () => {
+    api.rename.mockResolvedValue({
+      path: '/home/ada/costs.cells',
+      name: 'costs.cells',
+      mtimeMs: 5,
+    });
+    const { result } = await mounted();
+    act(() => result.current.askRename(CELLS));
+    await act(() => result.current.answerRename('costs'));
+    expect(api.rename).toHaveBeenCalledWith(CELLS, 'costs.cells');
+    expect(result.current.files).toHaveLength(0);
+
+    act(() => result.current.askRename(CELLS));
+    await act(() => result.current.answerRename('budget'));
+    act(() => result.current.askRename(CELLS));
+    await act(() => result.current.answerRename(undefined));
+    expect(api.rename).toHaveBeenCalledTimes(1);
+    expect(result.current.renaming).toBeNull();
+  });
+
+  it('says a refused rename on the file’s page when it is open, else where the files are listed', async () => {
+    api.rename.mockRejectedValue(
+      new Error(
+        "Error invoking remote method 'files:rename': Error: There is already a file named other.deck in this folder: nothing was renamed."
+      )
+    );
+    const sentence =
+      'There is already a file named other.deck in this folder: nothing was renamed.';
+    const { result } = await mounted();
+    act(() => result.current.askRename(DECK));
+    await act(() => result.current.answerRename('other'));
+    expect(result.current.said).toBe(sentence);
+
+    await act(() => result.current.openPath(DECK));
+    const { id } = result.current.files[0].file;
+    const page = { ...PAGE, refused: vi.fn() };
+    act(() => result.current.handle(id, page));
+    act(() => result.current.askRename(DECK));
+    await act(() => result.current.answerRename('other'));
+    expect(page.refused).toHaveBeenCalledWith(sentence);
+    expect(result.current.said).toBe('');
+    expect(result.current.files[0].file.path).toBe(DECK);
+  });
+
+  it('moves a file to the trash once confirmed, and closes it', async () => {
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    const { id } = result.current.files[0].file;
+    act(() => result.current.setUnsaved(id, true));
+
+    act(() => result.current.run({ act: 'trash' }, id));
+    expect(result.current.trashing).toEqual({
+      path: DECK,
+      name: 'q4.deck',
+      kind: 'deck',
+      unsaved: true,
+    });
+    await act(() => result.current.confirmTrash(false));
+    expect(api.trash).not.toHaveBeenCalled();
+    expect(result.current.files).toHaveLength(1);
+
+    act(() => result.current.askTrash(DECK));
+    await act(() => result.current.confirmTrash(true));
+    expect(api.trash).toHaveBeenCalledWith(DECK);
+    expect(result.current.files).toHaveLength(0);
+    expect(result.current.unsaved.size).toBe(0);
+    expect(host.onClosed).toHaveBeenCalledWith(id, []);
+  });
+
+  it('keeps a file open when the trash refuses it, and trashes one that is not open', async () => {
+    api.trash.mockRejectedValueOnce(new Error('no trash here'));
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    act(() => result.current.askTrash(DECK));
+    await act(() => result.current.confirmTrash(true));
+    expect(result.current.files).toHaveLength(1);
+    expect(result.current.said).toBe('no trash here');
+
+    act(() => result.current.askTrash(CELLS));
+    expect(result.current.trashing?.unsaved).toBe(false);
+    await act(() => result.current.confirmTrash(true));
+    expect(api.trash).toHaveBeenLastCalledWith(CELLS);
+  });
+
+  it('says there is no file in front when one is asked to be renamed or trashed', async () => {
+    const { result } = await mounted();
+    act(() => result.current.run({ act: 'rename' }, null));
+    expect(result.current.renaming).toBeNull();
+    expect(result.current.said).toMatch(/^No file of this machine is in front/);
   });
 });

@@ -4,14 +4,16 @@
  */
 
 /**
- * Spaces page component for managing documents and notebooks.
- * Provides document browsing, space selection, and runtime management.
+ * Spaces page component for managing the notebooks, documents, decks and
+ * spreadsheets of a space. Provides browsing, space selection, creation,
+ * renaming and deletion; a deck or a spreadsheet opens in the editor of its
+ * kind (`pages/SpaceFileEditor`), saved to the platform.
  *
  * @module renderer/pages/Spaces
  */
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Box } from '@primer/react';
+import { Box } from '@datalayer/primer-addons';
 import { BookIcon, FileIcon } from '@primer/octicons-react';
 import type {
   SpaceJSON,
@@ -25,9 +27,19 @@ import {
 } from '../../shared/types';
 import { useService } from '../contexts/ServiceContext';
 import {
+  SPACE_FILE_FACTS,
+  SPACE_FILE_KINDS,
+  type SpaceFile,
+  type SpaceFileKind,
+  spaceFileKindOf,
+} from '../../shared/spaceFiles';
+import { starterTextOf } from '../files/starters';
+import { FILE_ICONS } from '../navigation/icons';
+import {
   groupDocumentsByType,
   createDataHash,
   getDocumentIcon,
+  spaceFileItemOf,
 } from '../utils/spaces';
 import Header from '../components/spaces/Header';
 import ErrorMessage from '../components/common/ErrorMessage';
@@ -36,6 +48,13 @@ import DeleteConfirmationDialog from '../components/spaces/DeleteConfirmationDia
 import CreateDocumentDialog from '../components/spaces/CreateDocumentDialog';
 import EditItemDialog from '../components/spaces/EditItemDialog';
 import LexicalDocument from '../components/lexical/LexicalDocument';
+import SpaceFileEditor from './SpaceFileEditor';
+
+/** The lists of a space's decks and spreadsheets, by kind. */
+const SPACE_FILE_LISTS: Record<SpaceFileKind, 'decks' | 'spreadsheets'> = {
+  deck: 'decks',
+  spreadsheet: 'spreadsheets',
+};
 
 /**
  * Documents library page component.
@@ -56,6 +75,9 @@ const Documents: React.FC<DocumentsListProps> = ({
   const [selectedNotebook, setSelectedNotebook] = useState<string | null>(null);
   const [selectedLexicalDocument, setSelectedLexicalDocument] =
     useState<LexicalJSON | null>(null);
+  const [selectedSpaceFile, setSelectedSpaceFile] = useState<SpaceFile | null>(
+    null
+  );
   const [spaceId, setSpaceId] = useState<string | null>(null);
   const [warningMessage, _setWarningMessage] = useState<string | null>(null);
 
@@ -64,6 +86,8 @@ const Documents: React.FC<DocumentsListProps> = ({
   const [groupedDocuments, setGroupedDocuments] = useState<GroupedDocuments>({
     notebooks: [],
     documents: [],
+    decks: [],
+    spreadsheets: [],
   });
 
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -73,7 +97,7 @@ const Documents: React.FC<DocumentsListProps> = ({
 
   const [showCreateDialog, setShowCreateDialog] = useState(false);
   const [createDocumentType, setCreateDocumentType] = useState<
-    'notebook' | 'lexical'
+    'notebook' | 'lexical' | SpaceFileKind
   >('notebook');
 
   const [showEditDialog, setShowEditDialog] = useState(false);
@@ -229,9 +253,13 @@ const Documents: React.FC<DocumentsListProps> = ({
 
   const fetchSpaceItems = async (spaceId: string) => {
     try {
-      const items = await window.datalayerClient.getSpaceItems(spaceId);
-      // SDK returns NotebookJSON | LexicalJSON[] - use directly as DocumentItem
-      return items || [];
+      // The client lists the notebooks and the documents; the decks and the
+      // spreadsheets are listed by their own routes.
+      const [items, files] = await Promise.all([
+        window.datalayerClient.getSpaceItems(spaceId),
+        window.desktopAPI.spaceFiles.list(spaceId),
+      ]);
+      return [...(items || []), ...files.map(spaceFileItemOf)];
     } catch {
       setError('Failed to load space items');
       return [];
@@ -269,7 +297,12 @@ const Documents: React.FC<DocumentsListProps> = ({
         const newDataHash = createDataHash(documentItems);
         setLastDataHash(newDataHash);
       } else {
-        setGroupedDocuments({ notebooks: [], documents: [] });
+        setGroupedDocuments({
+          notebooks: [],
+          documents: [],
+          decks: [],
+          spreadsheets: [],
+        });
         setLastDataHash('');
       }
     } catch {
@@ -407,8 +440,12 @@ const Documents: React.FC<DocumentsListProps> = ({
     }
 
     try {
-      // Use SDK's getContent method with the item's uid
-      const content = await window.datalayerClient.getContent(item.uid);
+      // A deck's YAML or a workbook's JSON by its own route; any other
+      // item through the SDK's getContent method, with the item's uid
+      const fileKind = spaceFileKindOf(item.type);
+      const content = fileKind
+        ? await window.desktopAPI.spaceFiles.read(fileKind, item.uid)
+        : await window.datalayerClient.getContent(item.uid);
 
       if (!content) {
         throw new Error('No content received from API');
@@ -429,7 +466,9 @@ const Documents: React.FC<DocumentsListProps> = ({
       }
 
       // Create blob and download
-      const blob = new Blob([contentString], { type: 'application/json' });
+      const blob = new Blob([contentString], {
+        type: fileKind === 'deck' ? 'application/yaml' : 'application/json',
+      });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -523,8 +562,20 @@ const Documents: React.FC<DocumentsListProps> = ({
 
     if (createDocumentType === 'notebook') {
       await window.datalayerClient.createNotebook(spaceId, name, description);
-    } else {
+    } else if (createDocumentType === 'lexical') {
       await window.datalayerClient.createLexical(spaceId, name, description);
+    } else {
+      // A deck starts from the platform's starter; a spreadsheet is
+      // created from its first workbook, the one a new .cells file holds.
+      await window.desktopAPI.spaceFiles.create({
+        kind: createDocumentType,
+        spaceUid: spaceId,
+        name,
+        description,
+        ...(createDocumentType === 'spreadsheet'
+          ? { workbook: await starterTextOf('cells', name) }
+          : {}),
+      });
     }
 
     // Refresh the space items to show the new document
@@ -546,8 +597,16 @@ const Documents: React.FC<DocumentsListProps> = ({
     }
 
     const itemType = itemToEdit?.type?.toLowerCase();
+    const fileKind = spaceFileKindOf(itemType);
     if (itemType === 'notebook') {
       await window.datalayerClient.updateNotebook(uid, name, description);
+    } else if (fileKind) {
+      await window.desktopAPI.spaceFiles.rename({
+        kind: fileKind,
+        uid,
+        name,
+        description,
+      });
     } else {
       await window.datalayerClient.updateLexical(uid, name, description);
     }
@@ -557,6 +616,29 @@ const Documents: React.FC<DocumentsListProps> = ({
     setShowEditDialog(false);
     setItemToEdit(null);
   };
+
+  const handleOpenSpaceFile = (item: DocumentItem) => {
+    const kind = spaceFileKindOf(item.type);
+    if (kind && item.uid) {
+      setSelectedSpaceFile({
+        uid: item.uid,
+        kind,
+        name: item.name,
+        description: item.description ?? '',
+      });
+    }
+  };
+
+  // A deck or a spreadsheet is edited in full screen, in the editor of its kind
+  if (selectedSpaceFile) {
+    return (
+      <SpaceFileEditor
+        key={selectedSpaceFile.uid}
+        file={selectedSpaceFile}
+        onClose={() => setSelectedSpaceFile(null)}
+      />
+    );
+  }
 
   // If a Lexical document is selected, show it in full screen
   if (selectedLexicalDocument) {
@@ -629,6 +711,36 @@ const Documents: React.FC<DocumentsListProps> = ({
           onCreateNew={handleCreateLexical}
           createButtonLabel="New Document"
         />
+
+        {SPACE_FILE_KINDS.map(kind => {
+          const facts = SPACE_FILE_FACTS[kind];
+          const items = groupedDocuments[SPACE_FILE_LISTS[kind]];
+          return (
+            <SpaceSection
+              key={kind}
+              title={facts.section}
+              icon={
+                FILE_ICONS[facts.editor] as React.ComponentType<{
+                  size?: number;
+                }>
+              }
+              items={items}
+              loading={loading}
+              selectedItemId={null}
+              emptyMessage={facts.none}
+              onItemOpen={handleOpenSpaceFile}
+              onItemEdit={handleEditItem}
+              onItemDownload={handleDownloadItem}
+              onItemDelete={handleDeleteItem}
+              previousItemCount={items.length}
+              onCreateNew={() => {
+                setCreateDocumentType(kind);
+                setShowCreateDialog(true);
+              }}
+              createButtonLabel={facts.create}
+            />
+          );
+        })}
       </Box>
 
       {/* Dialogs - outside scrollable area */}

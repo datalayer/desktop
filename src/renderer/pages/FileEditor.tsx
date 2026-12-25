@@ -5,11 +5,12 @@
 
 /**
  * A file of this machine, edited: a deck (`.deck`), a spreadsheet
- * (`.cells`) or a document (`.docs`), in the editor of its kind
+ * (`.cells`), a document (`.docs`) or a notebook (`.ipynb`), in the editor
+ * of its kind
  * (`components/files/*FileBody`, each its package's own editor, fetched
  * when a file of that kind is first opened).
  *
- * The page holds what the three have in common:
+ * The page holds what they have in common:
  *
  * - **Save** writes the file where it is; **Save as…** asks another place
  *   of the same kind and goes on there — never the place of another file
@@ -24,6 +25,9 @@
  *   so; saving writes it again.
  * - The file is watched from its opening to its closing; the list of open
  *   files (`hooks/useLocalFiles`) ends the watch, not this page's unmount.
+ * - **Rename…** and **Move to the trash** ask the app (`hooks/useLocalFiles`),
+ *   which renames the file in its folder or moves it to the OS's trash; a
+ *   file renamed stays open, its unsaved changes kept.
  * - A deck is also opened **with the deck agent**: the managed decks server
  *   of the file's folder, in its own window.
  *
@@ -46,6 +50,8 @@ import {
   AgentIcon,
   AlertIcon,
   FileDirectoryIcon,
+  PencilIcon,
+  TrashIcon,
 } from '@primer/octicons-react';
 import {
   type FileKind,
@@ -54,7 +60,7 @@ import {
   fileStemOf,
   FILES_WORDS,
 } from '../../shared/files';
-import type { LocalFile } from '../../shared/types/ipc.types';
+import type { FileRenamed, LocalFile } from '../../shared/types/ipc.types';
 import type { FileBodyHandle, FileBodyProps } from '../components/files/types';
 import { FILE_ICONS } from '../navigation/icons';
 import { installDeckPlugins } from '../plugins/desktopReactor';
@@ -74,6 +80,10 @@ export interface FileEditorHandle {
   save: () => Promise<boolean>;
   /** Asks another place and saves there. Answers whether it was written. */
   saveAs: () => Promise<boolean>;
+  /** The file was renamed in its folder: the page goes on there, its unsaved changes kept. */
+  renamed: (renamed: FileRenamed) => void;
+  /** Something asked of the file was refused: the page says the sentence. */
+  refused: (sentence: string) => void;
 }
 
 /** Props for {@link FileEditor}. */
@@ -85,6 +95,10 @@ export interface FileEditorProps {
   onDirty: (dirty: boolean) => void;
   /** *Save as…* wrote the file elsewhere: it is that file from now on. */
   onMoved: (path: string) => void;
+  /** Asks the file's new name. */
+  onRename: () => void;
+  /** Asks before the file is moved to the trash. */
+  onTrash: () => void;
   /** Whether another file open in the app is the one at a path: *Save as…* does not write there. */
   taken: (path: string) => boolean;
 }
@@ -95,8 +109,8 @@ type Body = React.LazyExoticComponent<
   >
 >;
 
-/** The editor of each kind, fetched when first shown. */
-const BODIES: Record<FileKind, Body> = {
+/** The editor of each kind, fetched when first shown: also the editor of a space's deck or spreadsheet (`pages/SpaceFileEditor`). */
+export const BODIES: Record<FileKind, Body> = {
   deck: lazy(async () => {
     // The toolbar's buttons are contributions: there before the editor draws.
     await installDeckPlugins();
@@ -104,6 +118,7 @@ const BODIES: Record<FileKind, Body> = {
   }),
   cells: lazy(() => import('../components/files/CellsFileBody')),
   docs: lazy(() => import('../components/files/DocsFileBody')),
+  ipynb: lazy(() => import('../components/files/NotebookFileBody')),
 };
 
 /** What the disk holds, against what the page read. */
@@ -116,7 +131,7 @@ function message(error: unknown): string {
 }
 
 const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
-  ({ file, opened, onDirty, onMoved, taken }, ref) => {
+  ({ file, opened, onDirty, onMoved, onRename, onTrash, taken }, ref) => {
     const [read, setRead] = useState({ text: opened.text, revision: 0 });
     const [dirty, setDirty] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -290,7 +305,23 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
       return true;
     }, [save]);
 
-    useImperativeHandle(ref, () => ({ save, saveAs }), [save, saveAs]);
+    const renamed = useCallback((to: FileRenamed) => {
+      const before = fileNameOf(target.current.path);
+      target.current = { path: to.path, mtimeMs: to.mtimeMs };
+      setDisk('same');
+      setSaid({ tone: 'success', text: FILES_WORDS.renamed(before, to.name) });
+    }, []);
+
+    const refused = useCallback((sentence: string) => {
+      setSaid({ tone: 'danger', text: sentence });
+    }, []);
+
+    useImperativeHandle(ref, () => ({ save, saveAs, renamed, refused }), [
+      save,
+      saveAs,
+      renamed,
+      refused,
+    ]);
 
     const withAgent = async () => {
       setSaid({ tone: 'neutral', text: FILES_WORDS.withAgentSays });
@@ -378,6 +409,22 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
             size="small"
             variant="invisible"
             onClick={() => void window.desktopAPI.shell.reveal(file.path)}
+          />
+          <IconButton
+            icon={PencilIcon}
+            aria-label={FILES_WORDS.rename}
+            size="small"
+            variant="invisible"
+            disabled={saving}
+            onClick={onRename}
+          />
+          <IconButton
+            icon={TrashIcon}
+            aria-label={FILES_WORDS.trash}
+            size="small"
+            variant="invisible"
+            disabled={saving}
+            onClick={onTrash}
           />
           <Button size="small" disabled={saving} onClick={() => void saveAs()}>
             {FILES_WORDS.saveAs}
@@ -469,6 +516,7 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
               text={read.text}
               fileKey={file.id}
               stem={fileStemOf(file.name)}
+              folder={fileFolderOf(file.path)}
               write={write}
               onDirty={markDirty}
             />
