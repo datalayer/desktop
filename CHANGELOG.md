@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.9
+
+- **A document just opened is not unsaved**: a `.docs` file read *Not saved* as soon as it opened, before any edit, when the editor writes more than the file holds (a document written by hand or by another tool). A document is unsaved from its first edit, and saved again when an undo brings it back.
+- **A document of this machine stays on this machine**: opening a `.docs` file no longer asks Datalayer's Jupyter server for kernels and sessions, signed in or not. Its code cells do not run in the app.
+- **The deck editor fits the window**: its toolbar wraps onto a second line in a narrow window, with no sideways scroll to reach *Add slide* and *Edit slide*.
+- Needs `@datalayer/decks` 1.0.42, `@datalayer/agent-runtimes` 1.14.0, `@datalayer/jupyter-react` 2.0.30 and `@datalayer/core` 1.3.7.
+
 ## 0.1.8
 
 - **Decks, spreadsheets and documents as files**: the app opens, creates and saves `.deck`, `.cells` and `.docs` files of this machine, each in the editor of its package ([Datalayer Decks](https://github.com/datalayer/decks), [Datalayer Cells](https://github.com/datalayer/cells), [Datalayer Docs](https://github.com/datalayer/docs)), with no account needed.

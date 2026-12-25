@@ -5,7 +5,9 @@
 
 /**
  * The editors of the three kinds of file over stand-ins for their
- * packages' editors: a document is unsaved from the first key and a save
+ * packages' editors: a document nobody touched is not unsaved, whatever
+ * the editor makes of its file, and reaches no Jupyter server; it is
+ * unsaved from the first key and a save
  * writes what the editor holds then, not the content it told last; a
  * change made while a file is being written keeps the file unsaved, said
  * before the save answers, whatever the package's editor says after; a
@@ -21,6 +23,22 @@ const seen = vi.hoisted(() => ({
   cells: null as null | Record<string, (...given: never[]) => unknown>,
   deck: null as null | Record<string, unknown>,
   docs: null as null | Record<string, unknown>,
+  /** The app's Jupyter service manager, as jupyter-react's store holds it. */
+  manager: undefined as unknown,
+}));
+
+vi.mock('@datalayer/jupyter-react', () => ({
+  ServiceManagerLess: class {
+    serverless = true;
+  },
+  jupyterReactStore: {
+    getState: () => ({
+      serviceManager: seen.manager,
+      setServiceManager: (manager: unknown) => {
+        seen.manager = manager;
+      },
+    }),
+  },
 }));
 
 vi.mock('@datalayer/cells/editor', async () => {
@@ -108,6 +126,7 @@ beforeEach(() => {
   seen.cells = null;
   seen.deck = null;
   seen.docs = null;
+  seen.manager = undefined;
 });
 
 describe('a document', () => {
@@ -136,6 +155,18 @@ describe('a document', () => {
             prevEditorState: state(before),
             dirtyElements: new Map([['root', true]]),
             dirtyLeaves: new Set(),
+            tags: new Set(),
+          })
+        ),
+      /** The editor put a node in order by itself, merged into the history. */
+      settle: (content: unknown, before: unknown = {}) =>
+        listeners.forEach(listener =>
+          listener({
+            editorState: state(content),
+            prevEditorState: state(before),
+            dirtyElements: new Map([['root', true]]),
+            dirtyLeaves: new Set(),
+            tags: new Set(['history-merge']),
           })
         ),
       /** The caret moved: nothing of the content changed. */
@@ -146,6 +177,7 @@ describe('a document', () => {
             prevEditorState: state(content),
             dirtyElements: new Map(),
             dirtyLeaves: new Set(),
+            tags: new Set(),
           })
         ),
       /** The file's content put in the editor as it is built. */
@@ -156,6 +188,7 @@ describe('a document', () => {
             prevEditorState: state(null, true),
             dirtyElements: new Map([['root', true]]),
             dirtyLeaves: new Set(),
+            tags: new Set(['history-merge']),
           })
         ),
     };
@@ -175,6 +208,72 @@ describe('a document', () => {
     );
     return { ref, editor: editorOf(seen.docs?.extensions) };
   };
+
+  it('is not unsaved when nobody touched it, though the editor writes more than the file holds', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const { ref, editor } = shown(write);
+    // The editor writes the defaults the file left out.
+    editor.fill({ v: 1, direction: null });
+    expect(onDirty).not.toHaveBeenCalled();
+    // The content it tells a moment later is the file as it took it in.
+    (seen.docs?.onChange as (content: unknown) => void)({
+      v: 1,
+      direction: null,
+    });
+    expect(onDirty).not.toHaveBeenCalledWith(true);
+    // Saved untouched, the file is written as it was read, and stays saved.
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(write).toHaveBeenCalledWith(
+      JSON.stringify({ title: 'Notes', content: { v: 1 } })
+    );
+    (seen.docs?.onChange as (content: unknown) => void)({
+      v: 1,
+      direction: null,
+    });
+    expect(onDirty).not.toHaveBeenCalledWith(true);
+    // A real edit is still one.
+    editor.type({ v: 2, direction: null });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+  });
+
+  it('is not unsaved by a change the editor made by itself, unless the content differs', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const { ref, editor } = shown(write);
+    editor.fill({ v: 1 });
+    // A node put in order as a part of the editor started: the same content.
+    editor.settle({ v: 1 });
+    expect(onDirty).not.toHaveBeenCalled();
+    (seen.docs?.onChange as (content: unknown) => void)({ v: 1 });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+    // One that changed the content is unsaved once the content is told,
+    // and a save writes it.
+    editor.settle({ v: 1, tidy: true });
+    (seen.docs?.onChange as (content: unknown) => void)({ v: 1, tidy: true });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(write).toHaveBeenCalledWith(
+      JSON.stringify({ title: 'Notes', content: { v: 1, tidy: true } })
+    );
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('gives the editor a service manager with no server when the app has none', () => {
+    shown(vi.fn());
+    expect(seen.manager).toEqual({ serverless: true });
+    expect(seen.docs).not.toBeNull();
+  });
+
+  it('leaves the service manager the app already has', () => {
+    const runtime = { runtime: true };
+    seen.manager = runtime;
+    shown(vi.fn());
+    expect(seen.manager).toBe(runtime);
+    expect(seen.docs).not.toBeNull();
+  });
 
   it('is unsaved from the first key, and saves what the editor holds, not what it told last', async () => {
     const write = vi.fn().mockResolvedValue(undefined);
