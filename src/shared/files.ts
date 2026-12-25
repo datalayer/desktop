@@ -364,6 +364,15 @@ export const FILES_WORDS = {
     why === 'gone'
       ? `${name} was not saved: it is not on disk any more. Save again to write it where it was.`
       : `${name} was not saved: it changed on disk since it was read. Reload it, or keep your changes and save again.`,
+  openElsewhere: (name: string): string =>
+    `${name} is open in the app: nothing was written over it. Close it first, or save under another name.`,
+  signedOutSays: 'The files of this machine need no account.',
+  signIn: 'Sign in',
+  openFiles: (count: number): string =>
+    count === 1
+      ? 'One file of this machine is open.'
+      : `${count} files of this machine are open.`,
+  backToFiles: 'Back to your files',
   closeTitle: (name: string): string => `Close ${name}?`,
   closeSays: (name: string): string =>
     `${name} has changes that are not saved.`,

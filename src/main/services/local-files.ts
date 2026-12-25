@@ -40,7 +40,8 @@ import {
   watchFile,
   writeFileSync,
 } from 'fs';
-import { chmod, readFile, rename, rm, stat, writeFile } from 'fs/promises';
+import { randomBytes } from 'crypto';
+import { open, readFile, rename, rm, stat } from 'fs/promises';
 import { dirname, join, resolve } from 'path';
 import { app, type BrowserWindow, dialog, ipcMain } from 'electron';
 import log from 'electron-log/main';
@@ -344,20 +345,38 @@ export function pathOfKind(picked: string, kind: FileKind): string {
 const recentPath = (): string =>
   join(app.getPath('userData'), RECENT_FILES_FILE);
 
+/** What names the file a save writes beside the file: random, so nobody puts an entry there first. */
+export const besideToken = (): string => randomBytes(12).toString('hex');
+
 /**
  * Writes beside the file, then renames over it; a file already there keeps
- * its permissions.
+ * its permissions. The file beside has a name nobody can tell beforehand
+ * and is created here or not at all (`wx`): an entry already there under
+ * that name — a link put there to send the text elsewhere — is neither
+ * written through nor removed, and the save is refused.
+ *
+ * @param path - The file.
+ * @param text - Its new text.
+ * @param token - What names the file beside.
  */
-async function writeBesideThenRename(
+export async function writeBesideThenRename(
   path: string,
-  text: string
+  text: string,
+  token: () => string = besideToken
 ): Promise<void> {
-  const beside = `${path}.${process.pid}.tmp`;
+  const beside = `${path}.${token()}.tmp`;
   const before = await stat(path).catch(() => null);
+  const mode = before ? before.mode & 0o7777 : null;
+  // Refused when anything is there: nothing of another's is touched.
+  const created = await open(beside, 'wx', mode ?? 0o666);
   try {
-    await writeFile(beside, text, 'utf8');
-    if (before) {
-      await chmod(beside, before.mode);
+    try {
+      await created.writeFile(text, 'utf8');
+      if (mode !== null) {
+        await created.chmod(mode);
+      }
+    } finally {
+      await created.close();
     }
     await rename(beside, path);
   } catch (error) {

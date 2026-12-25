@@ -256,6 +256,19 @@ export const commandAction = (id: string): `command:${string}` =>
   `command:${id}`;
 
 /**
+ * Whether a command runs with nobody signed in: the files of this machine
+ * are the machine's, not the account's — created, opened and saved without
+ * one. Every other command waits for the sign-in.
+ *
+ * @param command - The command.
+ *
+ * @returns True for a command on the files.
+ */
+export function runsSignedOut(command: Command): boolean {
+  return command.run.kind === 'files';
+}
+
+/**
  * The command a menu action names: `command:<id>`, or a command's own id
  * sent bare (*Work in a folder…*, *Import a session…* of the File menu),
  * so an entry of the menu bar does what the palette's does, the page it

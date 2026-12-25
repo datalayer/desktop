@@ -9,14 +9,16 @@
  * because the disk changed says so and writes only once the person keeps
  * their changes; a change on disk is read again at once when nothing is
  * unsaved, asked about otherwise; the app's own save is no change; a file
- * gone is written again; Save as… goes on at the new place; a deck is
- * opened with the deck agent once saved.
+ * gone is written again; Save as… goes on at the new place, never at
+ * another open file's; a change made while a changed file is read again is
+ * kept; the watch outlives the page's effects replayed; a deck is opened
+ * with the deck agent once saved.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import React, { createRef } from 'react';
+import React, { createRef, StrictMode } from 'react';
 import type { FileChanged, LocalFile } from '../../../shared/types/ipc.types';
 
 const stubBody = vi.hoisted(() => async (kind: string) => {
@@ -98,6 +100,7 @@ let changed: (change: FileChanged) => void = () => undefined;
 
 const onDirty = vi.fn();
 const onMoved = vi.fn();
+const taken = vi.fn();
 
 const shown = async (
   over: { file?: OpenFile; opened?: LocalFile } = {}
@@ -110,6 +113,7 @@ const shown = async (
       opened={over.opened ?? opened}
       onDirty={onDirty}
       onMoved={onMoved}
+      taken={taken}
     />
   );
   await screen.findByTestId('body');
@@ -120,6 +124,8 @@ beforeEach(() => {
   Object.values(api).forEach(mock => mock.mockReset());
   onDirty.mockReset();
   onMoved.mockReset();
+  taken.mockReset();
+  taken.mockReturnValue(false);
   installDeckPlugins.mockReset();
   installDeckPlugins.mockResolvedValue(undefined);
   api.save.mockResolvedValue({ saved: true, mtimeMs: 200 });
@@ -236,6 +242,39 @@ describe('FileEditor', () => {
     expect(screen.queryByTestId('file-unsaved')).toBeNull();
   });
 
+  it('keeps a change made while the file is read again, and asks', async () => {
+    const user = userEvent.setup();
+    let read: (file: LocalFile) => void = () => undefined;
+    api.open.mockImplementationOnce(
+      () =>
+        new Promise<LocalFile>(resolve => {
+          read = resolve;
+        })
+    );
+    await shown();
+    // Nothing unsaved when the change is told: the file is read again…
+    act(() => changed({ path: PATH, mtimeMs: 300 }));
+    expect(api.open).toHaveBeenCalledWith(PATH);
+    // …and a key is pressed before the read is back.
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    await act(async () => read({ ...opened, text: 'v2', mtimeMs: 300 }));
+    expect(await screen.findByTestId('file-changed')).toBeInTheDocument();
+    expect(screen.getByTestId('body-text').textContent).toBe('v1');
+    expect(screen.getByTestId('file-unsaved')).toBeInTheDocument();
+    expect(screen.queryByTestId('file-said')).toBeNull();
+    // The save still says the time the page read the file at: refused by
+    // the main process until the person chooses.
+    api.save.mockResolvedValueOnce({ saved: false, why: 'changed' });
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    expect(api.save.mock.calls[0][0]).toMatchObject({ mtimeMs: 100 });
+    // Reload from disk is the person's word: read again, the change dropped.
+    await user.click(screen.getByRole('button', { name: 'Reload from disk' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('body-text').textContent).toBe('v2')
+    );
+    expect(screen.queryByTestId('file-unsaved')).toBeNull();
+  });
+
   it('takes its own save, and another file’s change, for no change', async () => {
     const user = userEvent.setup();
     await shown();
@@ -285,6 +324,37 @@ describe('FileEditor', () => {
     expect(api.save.mock.calls[1][0]).toMatchObject({
       path: '/home/ada/copy.deck',
       mtimeMs: 200,
+    });
+  });
+
+  it('does not save as onto another file open in the app', async () => {
+    api.pickSaveAs.mockResolvedValue({ path: '/home/ada/talks/q3.deck' });
+    taken.mockImplementation(
+      (path: string) => path === '/home/ada/talks/q3.deck'
+    );
+    const ref = await shown();
+    await act(async () => {
+      expect(await ref.current?.saveAs()).toBe(false);
+    });
+    expect(taken).toHaveBeenCalledWith('/home/ada/talks/q3.deck');
+    expect(api.save).not.toHaveBeenCalled();
+    expect(onMoved).not.toHaveBeenCalled();
+    expect(screen.getByTestId('file-said').textContent).toBe(
+      'q3.deck is open in the app: nothing was written over it. Close it first, or save under another name.'
+    );
+    // The page is still at its own file.
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save.mock.calls[0][0]).toMatchObject({
+      path: PATH,
+      mtimeMs: 100,
+    });
+    // Its own place is no other file's: Save as… there writes.
+    api.pickSaveAs.mockResolvedValue({ path: PATH });
+    taken.mockReturnValue(true);
+    await act(async () => {
+      expect(await ref.current?.saveAs()).toBe(true);
     });
   });
 
@@ -340,19 +410,26 @@ describe('FileEditor', () => {
     expect(withAgent).toBeDisabled();
   });
 
-  it('is not watched any more once it is closed', async () => {
-    const ref = createRef<FileEditorHandle>();
+  it('stays watched when its effects are replayed, and when the page goes: the list of open files ends the watch', async () => {
     const { unmount } = render(
-      <FileEditor
-        ref={ref}
-        file={file}
-        opened={opened}
-        onDirty={onDirty}
-        onMoved={onMoved}
-      />
+      <StrictMode>
+        <FileEditor
+          file={file}
+          opened={opened}
+          onDirty={onDirty}
+          onMoved={onMoved}
+          taken={taken}
+        />
+      </StrictMode>
     );
     await screen.findByTestId('body');
+    expect(api.close).not.toHaveBeenCalled();
+    // Still told of a change on disk.
+    act(() => changed({ path: PATH, mtimeMs: 300 }));
+    await waitFor(() =>
+      expect(screen.getByTestId('body-text').textContent).toBe('v2')
+    );
     unmount();
-    expect(api.close).toHaveBeenCalledWith(PATH);
+    expect(api.close).not.toHaveBeenCalled();
   });
 });

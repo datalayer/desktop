@@ -8,11 +8,15 @@
  * path comes forward and is not opened twice; a refusal is said as the main
  * process said it; a new file is created from its title with its kind's
  * starter; the main process hears which files hold unsaved changes; a close
- * over unsaved changes is asked; Save all answers once every file is written;
- * a file the OS asked for is opened.
+ * over unsaved changes is asked; Save all answers once every file is written
+ * and none holds a change made meanwhile; a file the OS asked for is
+ * opened, also when the effects are replayed; a file closed is not watched
+ * any more; Save as… is told when its place is another open file's; the
+ * save keys save the file in front and go no further.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { StrictMode } from 'react';
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { LocalFile } from '../../../shared/types/ipc.types';
 
@@ -22,7 +26,7 @@ vi.mock('../../files/starters', () => ({
   ),
 }));
 
-import { useLocalFiles } from '../useLocalFiles';
+import { saveKeyOf, useLocalFiles } from '../useLocalFiles';
 
 const read = (path: string): LocalFile => {
   const name = path.slice(path.lastIndexOf('/') + 1);
@@ -43,12 +47,14 @@ const api = {
   unsaved: vi.fn(),
   asked: vi.fn(),
   savedAll: vi.fn(),
+  close: vi.fn(),
 };
 
 let openAsked: (path: string) => void = () => undefined;
 let saveAll: () => void = () => undefined;
 
-const host = { onFront: vi.fn(), onClosed: vi.fn() };
+const front: { id: string | null } = { id: null };
+const host = { onFront: vi.fn(), onClosed: vi.fn(), front: () => front.id };
 
 const DECK = '/home/ada/talks/q4.deck';
 const CELLS = '/home/ada/budget.cells';
@@ -63,6 +69,8 @@ beforeEach(() => {
   Object.values(api).forEach(mock => mock.mockReset());
   host.onFront.mockReset();
   host.onClosed.mockReset();
+  front.id = null;
+  api.close.mockResolvedValue(undefined);
   api.open.mockImplementation(async (path: string) => read(path));
   api.asked.mockResolvedValue([]);
   api.unsaved.mockResolvedValue(undefined);
@@ -171,13 +179,31 @@ describe('useLocalFiles', () => {
     expect(result.current.closing).toBeNull();
     expect(result.current.files.map(one => one.file.id)).toEqual([cells.id]);
     expect(host.onClosed).toHaveBeenCalledWith(deck.id, [cells]);
+    // Closed: not watched any more; the other one still is.
+    expect(api.close.mock.calls).toEqual([[DECK]]);
+  });
+
+  it('ends the watch where Save as… put the file', async () => {
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    const { id } = result.current.files[0].file;
+    act(() => result.current.moved(id, '/home/ada/copy.deck'));
+    act(() => result.current.close(id));
+    expect(api.close.mock.calls).toEqual([['/home/ada/copy.deck']]);
   });
 
   it('asks before it closes over unsaved changes: kept, saved, or dropped', async () => {
     const { result } = await mounted();
     await act(() => result.current.openPath(DECK));
     const { id } = result.current.files[0].file;
-    const save = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    // A page that wrote its file says at once it holds nothing unsaved.
+    const save = vi
+      .fn()
+      .mockResolvedValueOnce(false)
+      .mockImplementation(async () => {
+        result.current.setUnsaved(id, false);
+        return true;
+      });
     act(() => {
       result.current.handle(id, { save, saveAs: vi.fn() });
       result.current.setUnsaved(id, true);
@@ -201,6 +227,28 @@ describe('useLocalFiles', () => {
     expect(result.current.files).toHaveLength(0);
     expect(result.current.unsaved.size).toBe(0);
     expect(host.onClosed).toHaveBeenCalledWith(id, []);
+  });
+
+  it('keeps a file open when it was changed while Save and close wrote it', async () => {
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    const { id } = result.current.files[0].file;
+    // Written, and the page says a key was pressed meanwhile.
+    const save = vi.fn(async () => {
+      result.current.setUnsaved(id, true);
+      return true;
+    });
+    act(() => {
+      result.current.handle(id, { save, saveAs: vi.fn() });
+      result.current.setUnsaved(id, true);
+    });
+    act(() => result.current.close(id));
+    await act(() => result.current.confirmClose('save'));
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(result.current.files).toHaveLength(1);
+    expect(result.current.unsaved.has(id)).toBe(true);
+    expect(host.onFront).toHaveBeenLastCalledWith(id);
+    expect(api.close).not.toHaveBeenCalled();
   });
 
   it('closes without saving when the person says so', async () => {
@@ -232,6 +280,10 @@ describe('useLocalFiles', () => {
     act(() => result.current.run({ act: 'save-as' }, id));
     act(() => result.current.run({ act: 'save' }, null));
     expect(page.save).toHaveBeenCalledTimes(1);
+    // One at a time a file: Save as… waits for the save under way.
+    expect(page.saveAs).not.toHaveBeenCalled();
+    await act(async () => undefined);
+    act(() => result.current.run({ act: 'save-as' }, id));
     expect(page.saveAs).toHaveBeenCalledTimes(1);
     await act(async () => result.current.run({ act: 'open' }, null));
     expect(api.pick).toHaveBeenCalledWith(undefined);
@@ -250,16 +302,36 @@ describe('useLocalFiles', () => {
     });
   });
 
+  it('says whether a place is another open file’s', async () => {
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    await act(() => result.current.openPath('/home/ada/talks/q3.deck'));
+    const [q4, q3] = result.current.files.map(one => one.file.id);
+    expect(result.current.holds(DECK, q3)).toBe(true);
+    expect(result.current.holds(DECK, q4)).toBe(false);
+    expect(result.current.holds('/home/ada/new.deck', q3)).toBe(false);
+    // Once Save as… moved a file, its new place is taken and its old one free.
+    act(() => result.current.moved(q4, '/home/ada/copy.deck'));
+    expect(result.current.holds('/home/ada/copy.deck', q3)).toBe(true);
+    expect(result.current.holds(DECK, q3)).toBe(false);
+  });
+
   it('saves all when the window closes, and answers whether all were written', async () => {
     const { result } = await mounted();
     await act(() => result.current.openPath(DECK));
     await act(() => result.current.openPath(CELLS));
     const [deck, cells] = result.current.files.map(one => one.file.id);
-    const deckSave = vi.fn().mockResolvedValue(true);
+    const deckSave = vi.fn(async () => {
+      result.current.setUnsaved(deck, false);
+      return true;
+    });
     const cellsSave = vi
       .fn()
       .mockResolvedValueOnce(false)
-      .mockResolvedValue(true);
+      .mockImplementation(async () => {
+        result.current.setUnsaved(cells, false);
+        return true;
+      });
     act(() => {
       result.current.handle(deck, { save: deckSave, saveAs: vi.fn() });
       result.current.handle(cells, { save: cellsSave, saveAs: vi.fn() });
@@ -270,7 +342,41 @@ describe('useLocalFiles', () => {
     await waitFor(() => expect(api.savedAll).toHaveBeenLastCalledWith(false));
     await act(async () => saveAll());
     await waitFor(() => expect(api.savedAll).toHaveBeenLastCalledWith(true));
-    expect(deckSave).toHaveBeenCalledTimes(2);
+    // Only what is unsaved is written: the deck once, the spreadsheet twice.
+    expect(deckSave).toHaveBeenCalledTimes(1);
+    expect(cellsSave).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not let the window close over a change made while Save all wrote', async () => {
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    await act(() => result.current.openPath(CELLS));
+    const [deck, cells] = result.current.files.map(one => one.file.id);
+    const typed = { during: true };
+    // The deck is written, then says a key was pressed meanwhile.
+    const deckSave = vi.fn(async () => {
+      result.current.setUnsaved(deck, typed.during);
+      return true;
+    });
+    act(() => {
+      result.current.handle(deck, { save: deckSave, saveAs: vi.fn() });
+      result.current.setUnsaved(deck, true);
+    });
+    await act(async () => saveAll());
+    await waitFor(() => expect(api.savedAll).toHaveBeenCalledTimes(1));
+    expect(api.savedAll).toHaveBeenLastCalledWith(false);
+
+    // A file that came to hold a change after the list was taken, too.
+    typed.during = false;
+    deckSave.mockImplementationOnce(async () => {
+      result.current.setUnsaved(deck, false);
+      result.current.setUnsaved(cells, true);
+      return true;
+    });
+    await act(async () => saveAll());
+    await waitFor(() => expect(api.savedAll).toHaveBeenCalledTimes(2));
+    expect(api.savedAll).toHaveBeenLastCalledWith(false);
+    expect(result.current.unsaved.has(cells)).toBe(true);
   });
 
   it('opens what the OS asked for, before the page listened and after', async () => {
@@ -283,5 +389,99 @@ describe('useLocalFiles', () => {
       DECK,
       CELLS,
     ]);
+  });
+
+  it('opens what the OS asked for when the effects are replayed: asked once', async () => {
+    // The main process forgets what it told: a second ask gets nothing.
+    api.asked.mockResolvedValueOnce([DECK]).mockResolvedValue([]);
+    const { result } = renderHook(() => useLocalFiles(host), {
+      wrapper: StrictMode,
+    });
+    await waitFor(() => expect(result.current.files).toHaveLength(1));
+    expect(api.asked).toHaveBeenCalledTimes(1);
+    expect(api.open).toHaveBeenCalledTimes(1);
+    expect(result.current.files[0].file.path).toBe(DECK);
+  });
+});
+
+describe('the save keys', () => {
+  const press = (init: KeyboardEventInit): KeyboardEvent => {
+    const event = new KeyboardEvent('keydown', {
+      bubbles: true,
+      cancelable: true,
+      ...init,
+    });
+    document.body.dispatchEvent(event);
+    return event;
+  };
+
+  it('reads ⌘S and Ctrl+S as Save, with Shift as Save as…, and nothing else', () => {
+    const key = (over: Partial<KeyboardEvent>) =>
+      saveKeyOf({
+        key: 's',
+        metaKey: false,
+        ctrlKey: false,
+        altKey: false,
+        shiftKey: false,
+        ...over,
+      });
+    expect(key({ ctrlKey: true })).toBe('save');
+    expect(key({ metaKey: true, key: 'S' })).toBe('save');
+    expect(key({ ctrlKey: true, shiftKey: true, key: 'S' })).toBe('save-as');
+    expect(key({})).toBeNull();
+    expect(key({ ctrlKey: true, altKey: true })).toBeNull();
+    expect(key({ ctrlKey: true, key: 'a' })).toBeNull();
+  });
+
+  it('save the file in front, and never reach the editors’ own listeners on window', async () => {
+    // What each editor does, the hidden ones too: save on the key, on window.
+    const editors = vi.fn();
+    window.addEventListener('keydown', editors);
+    try {
+      const { result } = await mounted();
+      // No file open: the keys are not the files’.
+      press({ key: 's', ctrlKey: true });
+      expect(editors).toHaveBeenCalledTimes(1);
+      editors.mockClear();
+
+      await act(() => result.current.openPath(DECK));
+      await act(() => result.current.openPath(CELLS));
+      const [deck, cells] = result.current.files.map(one => one.file.id);
+      const pages = [deck, cells].map(id => {
+        const page = {
+          save: vi.fn().mockResolvedValue(true),
+          saveAs: vi.fn().mockResolvedValue(true),
+        };
+        act(() => result.current.handle(id, page));
+        return page;
+      });
+
+      front.id = cells;
+      const saved = press({ key: 's', ctrlKey: true });
+      expect(pages[1].save).toHaveBeenCalledTimes(1);
+      expect(pages[0].save).not.toHaveBeenCalled();
+      expect(saved.defaultPrevented).toBe(true);
+      await act(async () => undefined);
+
+      press({ key: 'S', metaKey: true, shiftKey: true });
+      expect(pages[1].saveAs).toHaveBeenCalledTimes(1);
+      expect(pages[1].save).toHaveBeenCalledTimes(1);
+      expect(pages[0].saveAs).not.toHaveBeenCalled();
+      await act(async () => undefined);
+
+      // Another page in front: no file is saved, the hidden ones neither.
+      front.id = null;
+      const elsewhere = press({ key: 's', ctrlKey: true });
+      expect(elsewhere.defaultPrevented).toBe(false);
+      expect(pages[0].save).not.toHaveBeenCalled();
+      expect(pages[1].save).toHaveBeenCalledTimes(1);
+      expect(editors).not.toHaveBeenCalled();
+
+      // Another key is everybody’s.
+      press({ key: 'a', ctrlKey: true });
+      expect(editors).toHaveBeenCalledTimes(1);
+    } finally {
+      window.removeEventListener('keydown', editors);
+    }
   });
 });

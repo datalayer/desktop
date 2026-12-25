@@ -9,9 +9,23 @@
  * and watched; a save refused when the disk changed since the page read
  * it, written when the page says to write whatever is there; the app's own
  * save never told as a change; a change of another program told once; the
- * files a command line names.
+ * files a command line names. The write itself, on a real folder: beside
+ * the file under a name nobody can tell, then over it; a link put where it
+ * writes is neither written through nor removed.
  */
 
+import {
+  chmodSync,
+  lstatSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'fs';
+import { tmpdir } from 'os';
+import { join } from 'path';
 import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({
@@ -31,11 +45,13 @@ vi.mock('../../app/window-manager', () => ({
 }));
 
 import {
+  besideToken,
   createLocalFiles,
   filesInArguments,
   type LocalFilesDeps,
   MAX_FILE_BYTES,
   pathOfKind,
+  writeBesideThenRename,
 } from '../local-files';
 import type { FileChanged } from '../../../shared/types/ipc.types';
 
@@ -290,6 +306,53 @@ describe('the recent files', () => {
     expect(files.forget('/home/ada/talk.deck')).toEqual([]);
     expect(files.recent()).toEqual([]);
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('writing beside the file, then over it', () => {
+  const folder = (): string => mkdtempSync(join(tmpdir(), 'local-files-'));
+
+  it('replaces the text, keeps the file’s permissions and leaves nothing beside it', async () => {
+    const at = folder();
+    const path = join(at, 'talk.deck');
+    writeFileSync(path, 'v1');
+    chmodSync(path, 0o600);
+    await writeBesideThenRename(path, 'v2');
+    expect(readFileSync(path, 'utf8')).toBe('v2');
+    expect(statSync(path).mode & 0o777).toBe(0o600);
+    await writeBesideThenRename(join(at, 'new.deck'), 'v1');
+    expect(readdirSync(at).sort()).toEqual(['new.deck', 'talk.deck']);
+  });
+
+  it('names the file beside as nobody can tell beforehand', async () => {
+    const [one, other] = [besideToken(), besideToken()];
+    expect(one).toMatch(/^[0-9a-f]{24}$/);
+    expect(other).not.toBe(one);
+    const at = folder();
+    const path = join(at, 'talk.deck');
+    const names: string[] = [];
+    await writeBesideThenRename(path, 'v1', () => {
+      names.push(...readdirSync(at));
+      return 'told';
+    });
+    // The name asked is the one used: nothing else is left behind.
+    expect(names).toEqual([]);
+    expect(readdirSync(at)).toEqual(['talk.deck']);
+  });
+
+  it('writes through no link put where it writes, and removes nothing it did not create', async () => {
+    const at = folder();
+    const path = join(at, 'talk.deck');
+    const elsewhere = join(at, 'elsewhere.txt');
+    writeFileSync(path, 'v1');
+    writeFileSync(elsewhere, 'not yours');
+    symlinkSync(elsewhere, `${path}.guessed.tmp`);
+    await expect(
+      writeBesideThenRename(path, 'v2', () => 'guessed')
+    ).rejects.toMatchObject({ code: 'EEXIST' });
+    expect(readFileSync(elsewhere, 'utf8')).toBe('not yours');
+    expect(readFileSync(path, 'utf8')).toBe('v1');
+    expect(lstatSync(`${path}.guessed.tmp`).isSymbolicLink()).toBe(true);
   });
 });
 

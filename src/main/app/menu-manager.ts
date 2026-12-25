@@ -29,7 +29,8 @@
  * local runtime: no stop; no session in front: no export, no agent shown
  * for it). File, Edit, View, the three products (and Window on macOS),
  * Help; on macOS the app's own menu stays first, as the OS puts it. Signed
- * out, every menu but Help is disabled (see `signedOutTemplate`).
+ * out, File keeps what it does with the files of this machine (and Quit),
+ * and every other menu but Help is disabled (see `signedOutTemplate`).
  * `createMenu` and `refreshMenu` build Electron's menu from it; an entry
  * with an `action` sends it to the renderer as `menu-action`, which
  * already listens.
@@ -49,7 +50,9 @@ import type { MenuActionId } from '../../shared/types/shell.types';
 import {
   commandAction,
   commandOf,
+  commandOfAction,
   PALETTE_ACCELERATOR,
+  runsSignedOut,
 } from '../../shared/commands';
 import {
   type ProductKey,
@@ -400,10 +403,30 @@ const SIGNED_OUT_APP_CLICKS: ReadonlySet<MenuClick> = new Set([
 ]);
 
 /**
- * Signed out, nothing but Help is enabled: the app can do nothing for the
- * person before they sign in. Two exceptions the OS asks for on macOS: the
- * app menu keeps About and Quit (the OS needs Quit there, and Command+Q
- * only works through it), and Edit stays enabled, because macOS routes
+ * Whether an entry of File is usable signed out: a command on the files of
+ * this machine, the recent files, Quit.
+ */
+function usableSignedOut(item: MenuEntry): boolean {
+  if ('type' in item) {
+    return true;
+  }
+  if (item.submenu) {
+    return item.submenu.every(usableSignedOut);
+  }
+  if (item.openFile || item.click === 'quit') {
+    return true;
+  }
+  const command = item.action ? commandOfAction(item.action) : undefined;
+  return command !== undefined && runsSignedOut(command);
+}
+
+/**
+ * Signed out, Help is enabled, and File for what needs no account: the
+ * files of this machine are created, opened and saved (its other entries
+ * are disabled one by one). The app does nothing else for the person
+ * before they sign in. Two exceptions the OS asks for on macOS: the app
+ * menu keeps About and Quit (the OS needs Quit there, and Command+Q only
+ * works through it), and Edit stays enabled, because macOS routes
  * Command+C / Command+V through the Edit menu, and the Login page's fields
  * need paste.
  */
@@ -429,6 +452,14 @@ function signedOutTemplate(
     }
     if (darwin && entry.label === 'Edit') {
       return entry;
+    }
+    if (entry.label === 'File') {
+      return {
+        ...entry,
+        submenu: (entry.submenu || []).map(item =>
+          usableSignedOut(item) ? item : { ...item, enabled: false }
+        ),
+      };
     }
     return { ...entry, enabled: false };
   });

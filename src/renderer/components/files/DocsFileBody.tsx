@@ -10,13 +10,19 @@
  * (`serializeDocsFile`), its title kept.
  *
  * The editor tells its content a moment after typing stops
- * (`CHANGE_DELAY_MS`): what is saved is the content last told. The code
- * cells do not run here: a file of this machine has no runtime.
+ * (`CHANGE_DELAY_MS`), which is too late for a Save or a close asked right
+ * after a key: an extension of this module's (`heldStateExtension`) holds
+ * the editor's state at every change. The file is unsaved from the first
+ * key, and a save writes the state held then, not the content last told.
+ * The content told later only settles whether the document is back to what
+ * was saved (an undo). The code cells do not run here: a file of this
+ * machine has no runtime.
  *
  * @module renderer/components/files/DocsFileBody
  */
 
 import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import { defineExtension, type EditorState } from 'lexical';
 import { Box, Notice } from '@datalayer/primer-addons';
 import { AlertIcon } from '@primer/octicons-react';
 import {
@@ -30,6 +36,31 @@ import type { FileBodyHandle, FileBodyProps } from './types';
 
 /** How long typing pauses before the editor tells its content, in ms. */
 export const CHANGE_DELAY_MS = 250;
+
+/**
+ * An extension that hands the editor's state out at every change of the
+ * content, at once. A selection move is not a change: only updates with
+ * dirty nodes count; nor is the file's own content put in the empty editor.
+ *
+ * @param changed - Given the state the editor holds now.
+ *
+ * @returns The extension.
+ */
+export const heldStateExtension = (changed: (state: EditorState) => void) =>
+  defineExtension({
+    name: '@datalayer/desktop/files/HeldState',
+    register: editor =>
+      editor.registerUpdateListener(
+        ({ editorState, prevEditorState, dirtyElements, dirtyLeaves }) => {
+          if (
+            !prevEditorState.isEmpty() &&
+            (dirtyElements.size > 0 || dirtyLeaves.size > 0)
+          ) {
+            changed(editorState);
+          }
+        }
+      ),
+  });
 
 /** The document a `.docs` file's text holds, or why it is none. */
 export function documentOfText(
@@ -46,23 +77,41 @@ const DocsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
   ({ text, fileKey, write, onDirty }, ref) => {
     const read = useMemo(() => documentOfText(text), [text]);
     const file = 'file' in read ? read.file : null;
-    // The content last told by the editor, and the one last saved, as text.
-    const latest = useRef<DocsFile['content'] | null>(null);
+    // The state the editor holds since its last change (none before the
+    // first one), the changes counted, and the content last saved, as text.
+    const held = useRef<EditorState | null>(null);
+    const changes = useRef(0);
     const saved = useRef<string>('');
-    const held = useRef<DocsFile | null | undefined>(undefined);
-    if (held.current !== file) {
-      held.current = file;
-      latest.current = file ? file.content : null;
+    const shown = useRef<DocsFile | null | undefined>(undefined);
+    if (shown.current !== file) {
+      shown.current = file;
+      held.current = null;
       saved.current = file ? JSON.stringify(file.content) : '';
     }
+    const dirtied = useRef(onDirty);
+    dirtied.current = onDirty;
+    // One array for the editor's life: a new one would rebuild the editor.
+    const extensions = useMemo(
+      () => [
+        heldStateExtension(state => {
+          held.current = state;
+          changes.current += 1;
+          dirtied.current(true);
+        }),
+      ],
+      []
+    );
     useImperativeHandle(
       ref,
       () => ({
         save: async () => {
-          const content = latest.current;
-          if (!file || !content) {
+          if (!file) {
             return false;
           }
+          const at = changes.current;
+          const content = held.current
+            ? (held.current.toJSON() as unknown as DocsFile['content'])
+            : file.content;
           try {
             await write(
               serializeDocsFile(
@@ -76,7 +125,8 @@ const DocsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
             return false;
           }
           saved.current = JSON.stringify(content);
-          onDirty(JSON.stringify(latest.current) !== saved.current);
+          // A key pressed while the file was being written keeps it unsaved.
+          onDirty(changes.current !== at);
           return true;
         },
       }),
@@ -95,8 +145,9 @@ const DocsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
           content={file.content}
           documentKey={fileKey}
           changeDelay={CHANGE_DELAY_MS}
+          extensions={extensions}
           onChange={content => {
-            latest.current = content;
+            // Typing paused: whether the document is back to what was saved.
             onDirty(JSON.stringify(content) !== saved.current);
           }}
         />

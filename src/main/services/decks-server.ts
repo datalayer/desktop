@@ -77,6 +77,7 @@ import {
   fileStemOf,
 } from '../../shared/files';
 import type { DecksServerInfo } from '../../shared/types/ipc.types';
+import { shouldEnableDevTools } from '../app/environment';
 import { settingText } from './desktop-settings';
 import { pathExists, terminate } from './local-runtime';
 
@@ -108,6 +109,14 @@ const DECKS_COMMAND_TIMEOUT_MS = 30_000;
 interface Running {
   info: DecksServerInfo;
   child: ChildProcess;
+}
+
+/** A start under way: folder, `decks` and a port are looked up before the process is spawned. */
+interface Pending {
+  store: string | undefined;
+  /** Stopped before its process was spawned: it spawns none. */
+  cancelled: boolean;
+  started?: Promise<DecksServerInfo>;
 }
 
 /** Where a folder's server keeps its decks, said: the folder itself, or the person's own store. */
@@ -148,7 +157,7 @@ export interface DecksServers {
   /** That folder's server, or every one, stopped. */
   stop(folder?: string): Promise<void>;
   list(): DecksServerInfo[];
-  /** Whether a decks process is alive, running or still starting: what a quit waits for. */
+  /** Whether a decks process is alive, running or starting — one not spawned yet too: what a quit waits for. */
   busy(): boolean;
   onChange(listener: () => void): () => void;
 }
@@ -193,10 +202,9 @@ function message(error: unknown): string {
  */
 export function createDecksServers(deps: DecksServersDeps): DecksServers {
   const running = new Map<string, Running>();
-  const starting = new Map<
-    string,
-    { store: string | undefined; started: Promise<DecksServerInfo> }
-  >();
+  // The starts under way, by folder: one stopped before its process is
+  // spawned is cancelled and leaves the map at once.
+  const starting = new Map<string, Pending>();
   // Every process spawned and not exited, by folder: one still starting is stopped as one running is.
   const children = new Map<string, ChildProcess>();
   // The stops under way: a quit waits for them too (a window closing stops its server).
@@ -304,8 +312,9 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
 
   const start = async (
     folder: string,
-    store: string | undefined
+    pending: Pending
   ): Promise<DecksServerInfo> => {
+    const { store } = pending;
     const folderName = basename(folder) || folder;
     if (!(await deps.exists(folder))) {
       throw new DecksServerRefused(
@@ -324,6 +333,10 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       `\`decks ${args.join(' ')}\` (${detection.path}, datalayer_decks ${detection.version}).`
     );
     const invocation = decksInvocation(deps.platform, detection.path, args);
+    if (pending.cancelled) {
+      // Stopped while the folder, `decks` and a port were looked up: no process is spawned.
+      throw new DecksServerRefused(DECKS_WORDS.stopped(folderName));
+    }
     const child = deps.spawn(invocation.command, invocation.args, {
       cwd: folder,
       env: {
@@ -413,13 +426,18 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       return already.info;
     }
     const pending = starting.get(folder);
-    if (pending) {
+    if (pending?.started) {
       sameStore(pending.store);
       return pending.started;
     }
-    const started = start(folder, store).finally(() => starting.delete(folder));
-    starting.set(folder, { store, started });
-    return started;
+    const mine: Pending = { store, cancelled: false };
+    starting.set(folder, mine);
+    mine.started = start(folder, mine).finally(() => {
+      if (starting.get(folder) === mine) {
+        starting.delete(folder);
+      }
+    });
+    return mine.started;
   };
 
   const open = async (
@@ -477,10 +495,23 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       return { ...info, deckId: id };
     },
     async stop(folder) {
-      const keys = folder ? [folder] : [...children.keys()];
+      const keys = folder
+        ? [folder]
+        : [...new Set([...starting.keys(), ...children.keys()])];
       const stopping: Promise<void>[] = [];
       let listed = false;
       for (const key of keys) {
+        const pending = starting.get(key);
+        if (pending) {
+          // Its start ends here: it spawns nothing more, and the next open starts anew.
+          pending.cancelled = true;
+          starting.delete(key);
+          if (!children.has(key)) {
+            deps.log(
+              `The decks server of ${basename(key) || key} was stopped before it started.`
+            );
+          }
+        }
         const child = children.get(key);
         if (!child) {
           continue;
@@ -505,7 +536,7 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       }
     },
     list: () => [...running.values()].map(entry => entry.info),
-    busy: () => children.size > 0 || ending.size > 0,
+    busy: () => starting.size > 0 || children.size > 0 || ending.size > 0,
     onChange(listener) {
       listeners.add(listener);
       return () => listeners.delete(listener);
@@ -604,6 +635,7 @@ function showDecksWindow(info: DecksServerInfo, url: string): void {
     show: true,
     webPreferences: {
       partition: DECKS_PARTITION,
+      devTools: shouldEnableDevTools(),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,

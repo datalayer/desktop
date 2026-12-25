@@ -14,6 +14,11 @@
  * there before this editor loads (`installDeckPlugins`), and another plugin
  * of that Reactor contributes a button or a component the same way.
  *
+ * What "unsaved" is measured against is the editor's: the deck it started
+ * from, then each deck it saved. The deck's changes are counted here
+ * (`onChange`), so a save answers at once whether one came while the file
+ * was being written.
+ *
  * @module renderer/components/files/DeckFileBody
  */
 
@@ -62,6 +67,9 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
     const editor = useRef<DeckEditorHandle>(null);
     const toolbar = useDeckToolbarItems();
     useContributedDeckComponents();
+    // The changes of the deck, counted, and the count the last write took.
+    const changes = useRef(0);
+    const written = useRef(0);
     useImperativeHandle(
       ref,
       () => ({
@@ -70,14 +78,18 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
             return false;
           }
           try {
-            return await editor.current.save();
+            if (!(await editor.current.save())) {
+              return false;
+            }
           } catch {
             // The editor said why in its bar.
             return false;
           }
+          onDirty(changes.current !== written.current);
+          return true;
         },
       }),
-      []
+      [onDirty]
     );
     if ('refusal' in read) {
       return (
@@ -90,13 +102,18 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
       <DeckEditor
         ref={editor}
         defaultValue={read.spec}
-        savedValue={read.spec}
         specText={YAML_SPEC_TEXT}
         toolbar={toolbar}
         deckKey={fileKey}
         hideSave
         editText
-        onSave={spec => write(deckSpecToYaml(spec))}
+        onChange={() => {
+          changes.current += 1;
+        }}
+        onSave={spec => {
+          written.current = changes.current;
+          return write(deckSpecToYaml(spec));
+        }}
         onStateChange={state => onDirty(state.dirty)}
       />
     );

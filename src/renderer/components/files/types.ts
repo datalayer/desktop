@@ -34,7 +34,9 @@ export interface FileBodyHandle {
   /**
    * Saves what the editor holds through `write`. Answers whether it was
    * written: false when the editor refused it (a deck with errors) or the
-   * write did.
+   * write did. Once written, `onDirty` has been told what the editor holds
+   * now before the answer is given: nothing unsaved, or a change made while
+   * the file was being written.
    */
   save: () => Promise<boolean>;
 }

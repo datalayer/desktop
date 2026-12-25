@@ -19,6 +19,7 @@ import {
   commandRank,
   matchCommands,
   PALETTE_ACCELERATOR,
+  runsSignedOut,
   shortcutSaid,
 } from '../commands';
 
@@ -220,6 +221,23 @@ describe('the commands', () => {
     ]) {
       expect(commandOfAction(action)).toBeUndefined();
     }
+  });
+});
+
+describe('with nobody signed in', () => {
+  it('runs the commands on the files of this machine, and no other', () => {
+    expect(
+      allCommands()
+        .filter(runsSignedOut)
+        .map(command => command.id)
+    ).toEqual([
+      'new-deck-file',
+      'new-cells-file',
+      'new-docs-file',
+      'open-file',
+      'save-file',
+      'save-file-as',
+    ]);
   });
 });
 

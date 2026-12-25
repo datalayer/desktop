@@ -6,7 +6,8 @@
 /**
  * The decks servers over stand-ins: one process per folder under two opens
  * at once, started without a shell on loopback with no token in its
- * environment; one still starting stopped as one running is; every server
+ * environment; one still starting stopped as one running is, one not
+ * spawned yet cancelled and counted by a quit; every server
  * signalled before any is waited for; a process that never spawned refused
  * without waiting for its exit; a deck's title given to `decks new` as one
  * argument, whatever it holds; a `decks` that does not keep a deck in a
@@ -199,6 +200,67 @@ describe('a folder’s decks server', () => {
     expect(servers.busy()).toBe(false);
     await refused;
     expect(stage.shown).toEqual([]);
+  });
+
+  it('is stopped before its process is spawned: the quit counts it, and nothing spawns after the stop', async () => {
+    const first: { give?: (value: number) => void } = {};
+    const stage = given({
+      // The first one asked waits; the next ones are answered at once.
+      freePort: () =>
+        first.give
+          ? Promise.resolve(41232)
+          : new Promise<number>(resolve => {
+              first.give = resolve;
+            }),
+    });
+    const servers = createDecksServers(stage.deps);
+    const opening = servers.open('/home/ada/talks');
+    const refused = expect(opening).rejects.toThrow(
+      'The decks server of talks stopped.'
+    );
+    // The folder and `decks` are looked up, the port is not there yet: no process.
+    await vi.waitFor(() => expect(stage.ran).toHaveLength(1));
+    expect(stage.children).toHaveLength(0);
+    expect(servers.busy()).toBe(true);
+    await servers.stop();
+    expect(servers.busy()).toBe(false);
+    first.give?.(41231);
+    await refused;
+    expect(stage.spawned).toHaveLength(0);
+    expect(stage.shown).toEqual([]);
+    // The folder is opened again: a start of its own.
+    await expect(servers.open('/home/ada/talks')).resolves.toMatchObject({
+      folder: '/home/ada/talks',
+    });
+    expect(stage.spawned).toHaveLength(1);
+    await servers.stop();
+  });
+
+  it('stops one folder’s pending start and leaves another’s', async () => {
+    const ports: ((value: number) => void)[] = [];
+    const stage = given({
+      freePort: () =>
+        new Promise<number>(resolve => {
+          ports.push(resolve);
+        }),
+    });
+    const servers = createDecksServers(stage.deps);
+    const talks = servers.open('/home/ada/talks');
+    const notes = servers.open('/home/ada/notes');
+    const refused = expect(talks).rejects.toThrow(
+      'The decks server of talks stopped.'
+    );
+    await vi.waitFor(() => expect(ports).toHaveLength(2));
+    await servers.stop('/home/ada/talks');
+    expect(servers.busy()).toBe(true);
+    ports.forEach((give, index) => give(41231 + index));
+    await refused;
+    await expect(notes).resolves.toMatchObject({ folder: '/home/ada/notes' });
+    expect(stage.spawned.map(one => one.options.cwd)).toEqual([
+      '/home/ada/notes',
+    ]);
+    await servers.stop();
+    expect(servers.busy()).toBe(false);
   });
 
   it('signals every server before it waits for any', async () => {

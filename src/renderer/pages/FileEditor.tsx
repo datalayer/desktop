@@ -12,14 +12,18 @@
  * The page holds what the three have in common:
  *
  * - **Save** writes the file where it is; **Save as…** asks another place
- *   of the same kind and goes on there. The main process writes
+ *   of the same kind and goes on there — never the place of another file
+ *   open in the app. The main process writes
  *   (`files:save`), and refuses when the file changed on disk since it was
  *   read: nothing is written over silently.
  * - **A change on disk** (another program, the decks server, a pull) is
- *   read again at once when the page holds no unsaved change; with unsaved
- *   changes the person chooses: *Reload from disk*, or *Keep my changes*
+ *   read again at once when the page holds no unsaved change — none when
+ *   the change is told, and none still when the read comes back; with
+ *   unsaved changes the person chooses: *Reload from disk*, or *Keep my changes*
  *   (the next save replaces what is on disk). A file moved or deleted says
  *   so; saving writes it again.
+ * - The file is watched from its opening to its closing; the list of open
+ *   files (`hooks/useLocalFiles`) ends the watch, not this page's unmount.
  * - A deck is also opened **with the deck agent**: the managed decks server
  *   of the file's folder, in its own window.
  *
@@ -81,6 +85,8 @@ export interface FileEditorProps {
   onDirty: (dirty: boolean) => void;
   /** *Save as…* wrote the file elsewhere: it is that file from now on. */
   onMoved: (path: string) => void;
+  /** Whether another file open in the app is the one at a path: *Save as…* does not write there. */
+  taken: (path: string) => boolean;
 }
 
 type Body = React.LazyExoticComponent<
@@ -110,7 +116,7 @@ function message(error: unknown): string {
 }
 
 const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
-  ({ file, opened, onDirty, onMoved }, ref) => {
+  ({ file, opened, onDirty, onMoved, taken }, ref) => {
     const [read, setRead] = useState({ text: opened.text, revision: 0 });
     const [dirty, setDirty] = useState(false);
     const [saving, setSaving] = useState(false);
@@ -130,6 +136,8 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
     told.current = onDirty;
     const moved = useRef(onMoved);
     moved.current = onMoved;
+    const takenNow = useRef(taken);
+    takenNow.current = taken;
 
     const markDirty = useCallback((next: boolean) => {
       if (dirtyNow.current !== next) {
@@ -139,9 +147,32 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
       }
     }, []);
 
-    const reload = useCallback(async (): Promise<boolean> => {
-      try {
-        const again = await window.desktopAPI.files.open(target.current.path);
+    /**
+     * Reads the file again. `whenClean` is the reload nobody asked for: it
+     * shows what was read only when the page still is at that file and
+     * still holds no unsaved change once the read is back; a change made
+     * meanwhile is kept, and the person chooses.
+     */
+    const reload = useCallback(
+      async (whenClean: boolean): Promise<'read' | 'kept' | 'refused'> => {
+        const asked = target.current.path;
+        let again: LocalFile;
+        try {
+          again = await window.desktopAPI.files.open(asked);
+        } catch (error) {
+          setSaid({ tone: 'danger', text: message(error) });
+          return 'refused';
+        }
+        if (target.current.path !== asked) {
+          // Saved elsewhere meanwhile: the page is that file now, and the
+          // one read is not shown any more.
+          void window.desktopAPI.files.close(asked);
+          return 'kept';
+        }
+        if (whenClean && dirtyNow.current) {
+          setDisk('changed');
+          return 'kept';
+        }
         target.current = { path: again.path, mtimeMs: again.mtimeMs };
         setRead(before => ({
           text: again.text,
@@ -149,12 +180,10 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
         }));
         markDirty(false);
         setDisk('same');
-        return true;
-      } catch (error) {
-        setSaid({ tone: 'danger', text: message(error) });
-        return false;
-      }
-    }, [markDirty]);
+        return 'read';
+      },
+      [markDirty]
+    );
 
     // The file changed on disk: read again when nothing here is unsaved,
     // else the person chooses.
@@ -175,8 +204,8 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
             setDisk('changed');
             return;
           }
-          void reload().then(ok => {
-            if (ok) {
+          void reload(true).then(done => {
+            if (done === 'read') {
               setSaid({
                 tone: 'accent',
                 text: FILES_WORDS.reloaded(fileNameOf(at.path)),
@@ -185,14 +214,6 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
           });
         }),
       [reload]
-    );
-
-    // Not shown any more: not watched, and no unsaved change of it counted.
-    useEffect(
-      () => () => {
-        void window.desktopAPI.files.close(target.current.path);
-      },
-      []
     );
 
     const write = useCallback(async (text: string): Promise<void> => {
@@ -245,6 +266,14 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
         return false;
       }
       if (!picked) {
+        return false;
+      }
+      if (picked.path !== before.path && takenNow.current(picked.path)) {
+        // Two pages on one file would each write over the other.
+        setSaid({
+          tone: 'danger',
+          text: FILES_WORDS.openElsewhere(fileNameOf(picked.path)),
+        });
         return false;
       }
       // The dialog asked before replacing a file already there.
@@ -371,7 +400,7 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
             sx={{ m: 2 }}
             actions={
               <>
-                <Button size="small" onClick={() => void reload()}>
+                <Button size="small" onClick={() => void reload(false)}>
                   {FILES_WORDS.reload}
                 </Button>
                 <Button

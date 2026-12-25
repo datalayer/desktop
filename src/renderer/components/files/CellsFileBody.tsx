@@ -8,6 +8,10 @@
  * over the workbook the file holds (`parseCellsFile`), saved back as the
  * workbook's JSON (`serializeCellsFile`, what `datalayer cells` writes).
  *
+ * The editor says the workbook is saved once its save is back, whatever
+ * was typed meanwhile: the changes are counted here (`onChange`), and one
+ * made while the file was being written keeps the file unsaved.
+ *
  * @module renderer/components/files/CellsFileBody
  */
 
@@ -39,13 +43,24 @@ const CellsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
   ({ text, stem, write, onDirty }, ref) => {
     const read = useMemo(() => workbookOfText(text), [text]);
     const editor = useRef<SpreadsheetEditorHandle>(null);
+    // The changes of the workbook, counted; the count the last write took;
+    // and whether a change came while that write was under way.
+    const changes = useRef(0);
+    const written = useRef(0);
+    const changedSince = useRef(false);
     useImperativeHandle(
       ref,
       () => ({
-        save: () =>
-          editor.current ? editor.current.save() : Promise.resolve(false),
+        save: async () => {
+          if (!editor.current || !(await editor.current.save())) {
+            return false;
+          }
+          changedSince.current = changes.current !== written.current;
+          onDirty(changedSince.current);
+          return true;
+        },
       }),
-      []
+      [onDirty]
     );
     if ('refusal' in read) {
       return (
@@ -61,8 +76,14 @@ const CellsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
         fileName={stem}
         height="100%"
         hideSave
-        onSave={workbook => write(serializeCellsFile(workbook))}
-        onStateChange={state => onDirty(state.dirty)}
+        onChange={() => {
+          changes.current += 1;
+        }}
+        onSave={workbook => {
+          written.current = changes.current;
+          return write(serializeCellsFile(workbook));
+        }}
+        onStateChange={state => onDirty(state.dirty || changedSince.current)}
       />
     );
   }
