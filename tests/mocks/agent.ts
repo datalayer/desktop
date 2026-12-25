@@ -8,7 +8,7 @@
  * no model, no key. Run as `node tests/mocks/agent.ts` (Node 22 strips the
  * types; `tests/mocks/agent` is the wrapper a `PATH` entry points at).
  *
- * It answers `--version` (`agent_runtimes: 1.13.82`, `AGENT_STUB_VERSION`
+ * It answers `--version` (`agent_runtimes: 99.0.0`, `AGENT_STUB_VERSION`
  * to say another), and `run local: --host 127.0.0.1 --port 0` (a bare
  * `run` is a runtime on Datalayer: refused) prints the lines
  * the real command prints (`Auto-selected free port N`, `Uvicorn running on
@@ -49,7 +49,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { WebSocketServer, type WebSocket } from 'ws';
 
-const VERSION = process.env.AGENT_STUB_VERSION || '1.13.82';
+// Newer than any floor the Desktop asks for: the suite does not follow each bump.
+const VERSION = process.env.AGENT_STUB_VERSION || '99.0.0';
 const args = process.argv.slice(2);
 
 type Row = Record<string, unknown>;

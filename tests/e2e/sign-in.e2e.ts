@@ -49,6 +49,10 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
       'Sign out',
       'Quit',
     ]);
@@ -59,6 +63,10 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
     expect((await menuLabels(app)).File).toEqual([
       'Work in a folder…',
       'Import a session…',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
       'Quit',
     ]);
   } finally {
