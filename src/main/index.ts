@@ -32,6 +32,14 @@ if (process.env.DATALAYER_DESKTOP_USER_DATA) {
 
 // Application components
 import { Application } from './app/application';
+import {
+  followFilesTheOsAsks,
+  registerLocalFilesIpc,
+} from './services/local-files';
+
+// A file opened with the app reaches the launch that runs: a second launch
+// hands its files over and ends here.
+const onlyLaunch = followFilesTheOsAsks();
 
 // Services
 import { sdkBridge } from './services/datalayer-sdk-bridge';
@@ -59,6 +67,7 @@ import { registerServerIpc } from './services/server';
 import { productAttention } from './services/product-attention';
 import { appAccount, registerAccountIpc } from './services/account';
 import { IPC, readSwitch } from '../shared/types/ipc.types';
+import { readMenuState } from '../shared/types/shell.types';
 
 // Type definitions
 interface VersionInfo {
@@ -253,12 +262,9 @@ function registerIPCHandlers(): void {
   productAttention.start();
 
   // The menu's entries follow what the renderer shows.
-  ipcMain.handle(
-    'menu:state',
-    async (_, state: { sessionInFront?: boolean }) => {
-      refreshMenu({ sessionInFront: Boolean(state?.sessionInFront) });
-    }
-  );
+  ipcMain.handle('menu:state', async (_, state: unknown) => {
+    refreshMenu(readMenuState(state));
+  });
 
   // Authentication handlers - using SDK bridge
   ipcMain.handle('datalayer:login', async (_, { token }) => {
@@ -784,6 +790,8 @@ async function main(): Promise<void> {
     // The sessions' handlers: the local runtime, the two lists, the
     // approvals, the dialogs.
     registerSessionsIpc();
+    // The files edited on this machine: decks, spreadsheets, documents.
+    registerLocalFilesIpc();
 
     // Lend the person's token to the chats of their applications only
     lendTokenToAppChats();
@@ -821,4 +829,8 @@ async function main(): Promise<void> {
 }
 
 // Start the application
-main();
+if (onlyLaunch) {
+  main();
+} else {
+  app.quit();
+}

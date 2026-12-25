@@ -10,7 +10,8 @@
  * - `sign-in:start {provider}` → `SignInStarted`; `sign-in:failed`
  *   (main → renderer) carries the sentence a sign-in ended in;
  * - `menu-action` (main → renderer) carries a `MenuActionId`;
- *   `menu:state {sessionInFront}` tells the menu what the renderer shows.
+ *   `menu:state {sessionInFront?, fileInFront?}` tells the menu what the
+ *   renderer shows.
  *
  * @module types/shell
  */
@@ -36,10 +37,40 @@ export type MenuActionId =
   | 'command-palette'
   | 'sign-out';
 
-/** What the renderer tells the menu about what it shows. */
+/** What the renderer tells the menu about what it shows: each page says its own part. */
 export interface MenuRendererState {
   /** A session is open in the chat. */
-  sessionInFront: boolean;
+  sessionInFront?: boolean;
+  /** A deck, a spreadsheet or a document of this machine is in front. */
+  fileInFront?: boolean;
+}
+
+/**
+ * `menu:state`, read at the boundary: the parts said, each a boolean. A
+ * part left out is left as the menu has it.
+ *
+ * @param value - What the page sent.
+ *
+ * @returns The parts that changed.
+ */
+export function readMenuState(value: unknown): MenuRendererState {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(
+      `menu:state takes an object, not ${JSON.stringify(value)}.`
+    );
+  }
+  const read: MenuRendererState = {};
+  for (const name of ['sessionInFront', 'fileInFront'] as const) {
+    const part = (value as Record<string, unknown>)[name];
+    if (part === undefined) {
+      continue;
+    }
+    if (typeof part !== 'boolean') {
+      throw new Error(`menu:state takes ${name} as true or false.`);
+    }
+    read[name] = part;
+  }
+  return read;
 }
 
 /** The sign-in API the preload exposes. */

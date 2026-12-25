@@ -16,6 +16,8 @@ import {
   ChecklistIcon,
   CommentDiscussionIcon,
   ContainerIcon,
+  FileIcon,
+  FileMediaIcon,
   GearIcon,
   GlobeIcon,
   GraphIcon,
@@ -30,8 +32,10 @@ import {
   ShieldCheckIcon,
   SpaceIcon,
   SparkleFillIcon,
+  TableIcon,
   ZapIcon,
 } from '@primer/octicons-react';
+import type { FileKind } from '../../shared/files';
 import type { PlaceId, ProductKey } from '../../shared/navigation';
 
 /** Each product's mark. */
@@ -40,6 +44,13 @@ export const PRODUCT_ICONS: Record<ProductKey, Icon> = {
   ready: MeterIcon,
   studio: SparkleFillIcon,
   server: ServerIcon,
+};
+
+/** The mark of each kind of file: slides, a grid, a page. */
+export const FILE_ICONS: Record<FileKind, Icon> = {
+  deck: FileMediaIcon,
+  cells: TableIcon,
+  docs: FileIcon,
 };
 
 const SECTION_ICONS: Record<string, Icon> = {

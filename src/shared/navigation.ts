@@ -8,7 +8,8 @@
  * Home, Agent Ready, Agent Studio, Agent Server — picked in the header's
  * switch, and one of its **sections**, picked in its sidebar. A place is
  * named `<product>/<section>` (`server/approvals`); a notebook or a document
- * opened from Spaces is a place of Agent Studio (`studio/notebook-<id>`).
+ * opened from Spaces is a place of Agent Studio (`studio/notebook-<id>`), and
+ * so is a file of this machine (`studio/file-<id>`).
  *
  * Switching products takes the person back to the section they left that
  * product on, not to its first one: a glance sideways, not a fresh start.
@@ -242,6 +243,9 @@ export const notebookPlace = (id: string): PlaceId => `studio/notebook-${id}`;
 /** The place of an open document. */
 export const documentPlace = (id: string): PlaceId => `studio/document-${id}`;
 
+/** The place of an open file of this machine: a deck, a spreadsheet, a document. */
+export const filePlace = (id: string): PlaceId => `studio/file-${id}`;
+
 /** The product a place is in. */
 export function productOfPlace(place: PlaceId): ProductKey {
   return place.slice(0, place.indexOf('/')) as ProductKey;
@@ -258,7 +262,7 @@ export const firstPlaceOf = (product: ProductKey): PlaceId =>
 
 /**
  * Whether a string names a place the app has: a listed section, or an open
- * notebook or document of Agent Studio.
+ * notebook, document or file of Agent Studio.
  *
  * @param value - What was sent (a menu action, a notification's target).
  *
@@ -271,7 +275,7 @@ export function isPlace(value: unknown): value is PlaceId {
   return (
     PRODUCT_KEYS.some(product =>
       SECTIONS[product].some(section => section.place === value)
-    ) || /^studio\/(notebook|document)-[^/]+$/.test(value)
+    ) || /^studio\/(notebook|document|file)-[^/]+$/.test(value)
   );
 }
 

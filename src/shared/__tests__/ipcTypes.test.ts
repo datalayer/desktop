@@ -35,7 +35,17 @@ import {
   readAgentPath,
   readProfileNames,
   readSettingSwitch,
+  readAgentsHomeAct,
+  readDecksNew,
+  readDecksOpen,
+  readFilePath,
+  readFilesCreate,
+  readFileSave,
+  readFilesPick,
+  readFilesSavedAll,
+  readFilesUnsaved,
 } from '../types/ipc.types';
+import { readMenuState } from '../types/shell.types';
 
 describe('the folders', () => {
   it('reads a folder, and refuses anything else', () => {
@@ -356,5 +366,150 @@ describe('the account and the settings', () => {
     expect(() => readProfileNames({ firstName: 'Ada' })).toThrow(
       'account:rename takes lastName as a non-empty string.'
     );
+  });
+});
+
+describe("Home's agents and sessions", () => {
+  it('reads an agent verb by uid and a session verb by key', () => {
+    expect(
+      readAgentsHomeAct({ target: 'agent', uid: 'r1', action: 'pause' })
+    ).toEqual({ target: 'agent', uid: 'r1', action: 'pause' });
+    expect(
+      readAgentsHomeAct({
+        target: 'session',
+        key: 'datalayer:01J',
+        action: 'remove',
+      })
+    ).toEqual({ target: 'session', key: 'datalayer:01J', action: 'remove' });
+  });
+
+  it('refuses what the main process does not do: open and new session are the page’s', () => {
+    expect(() =>
+      readAgentsHomeAct({ target: 'session', key: 'k', action: 'open' })
+    ).toThrow('home:agents-act takes action as one of pause, resume, remove');
+    expect(() =>
+      readAgentsHomeAct({ target: 'runtime', uid: 'r1', action: 'pause' })
+    ).toThrow('home:agents-act takes target as agent or session');
+    expect(() =>
+      readAgentsHomeAct({ target: 'agent', action: 'pause' })
+    ).toThrow('uid');
+  });
+});
+
+describe('the decks', () => {
+  it('reads a folder with or without a deck', () => {
+    expect(readDecksOpen({ folder: '/p' })).toEqual({ folder: '/p' });
+    expect(readDecksOpen({ folder: '/p', deckId: 'q1' })).toEqual({
+      folder: '/p',
+      deckId: 'q1',
+    });
+    expect(() => readDecksOpen({})).toThrow('folder');
+  });
+
+  it('takes a title that names a deck', () => {
+    expect(readDecksNew({ folder: '/p', title: '  Q1 review ' })).toEqual({
+      folder: '/p',
+      title: 'Q1 review',
+    });
+    expect(() => readDecksNew({ folder: '/p', title: '—' })).toThrow(
+      'decks:new takes a title with a letter or a digit'
+    );
+  });
+});
+
+describe('the files of this machine', () => {
+  it('reads an absolute path of one of the three kinds', () => {
+    expect(readFilePath({ path: '/home/ada/talk.deck' }, IPC.filesOpen)).toBe(
+      '/home/ada/talk.deck'
+    );
+    expect(readFilePath({ path: 'C:\\a\\b.cells' }, IPC.filesOpen)).toBe(
+      'C:\\a\\b.cells'
+    );
+    expect(() => readFilePath({ path: 'talk.deck' }, IPC.filesOpen)).toThrow(
+      'files:open takes an absolute path'
+    );
+    expect(() => readFilePath({}, IPC.filesOpen)).toThrow(
+      'files:open takes path as a non-empty string.'
+    );
+  });
+
+  it('refuses a retired extension and any other, in the sentence the person reads', () => {
+    expect(() =>
+      readFilePath({ path: '/home/ada/notes.dlex' }, IPC.filesOpen)
+    ).toThrow('a document file is .docs now');
+    expect(() =>
+      readFilePath({ path: '/home/ada/notes.lexical' }, IPC.filesSave)
+    ).toThrow('Rename it notes.docs.');
+    expect(() => readFilePath({ path: '/etc/passwd' }, IPC.filesOpen)).toThrow(
+      'is not a file the app edits'
+    );
+  });
+
+  it('picks one kind, or the three', () => {
+    expect(readFilesPick(undefined)).toEqual({});
+    expect(readFilesPick({})).toEqual({});
+    expect(readFilesPick({ kind: 'cells' })).toEqual({ kind: 'cells' });
+    expect(() => readFilesPick({ kind: 'dlex' })).toThrow(
+      'files:pick takes kind as one of deck, cells, docs'
+    );
+  });
+
+  it('creates a file under a name of its kind, never a path', () => {
+    expect(
+      readFilesCreate({ kind: 'deck', name: 'Q4.deck', text: 'deck: {}' })
+    ).toEqual({ kind: 'deck', name: 'Q4.deck', text: 'deck: {}' });
+    expect(() =>
+      readFilesCreate({ kind: 'deck', name: '../Q4.deck', text: '' })
+    ).toThrow('takes a file name, not a path');
+    expect(() =>
+      readFilesCreate({ kind: 'deck', name: 'Q4.docs', text: '' })
+    ).toThrow('takes a name of the kind asked (deck)');
+    expect(() => readFilesCreate({ kind: 'deck', name: 'Q4.deck' })).toThrow(
+      'files:create takes text as a string.'
+    );
+  });
+
+  it('saves with the time the file was read at, or null', () => {
+    expect(
+      readFileSave({ path: '/a/n.docs', text: '{}', mtimeMs: 12.5 })
+    ).toEqual({ path: '/a/n.docs', text: '{}', mtimeMs: 12.5 });
+    expect(
+      readFileSave({ path: '/a/n.docs', text: '', mtimeMs: null })
+    ).toEqual({ path: '/a/n.docs', text: '', mtimeMs: null });
+    expect(() => readFileSave({ path: '/a/n.docs', text: '' })).toThrow(
+      'files:save takes mtimeMs'
+    );
+    expect(() =>
+      readFileSave({ path: '/a/n.docs', text: 3, mtimeMs: null })
+    ).toThrow('files:save takes text as a string.');
+    expect(() =>
+      readFileSave({ path: '/a/n.txt', text: '', mtimeMs: null })
+    ).toThrow('is not a file the app edits');
+  });
+
+  it('reads the unsaved files’ names and the answer to save all', () => {
+    expect(readFilesUnsaved({ names: [] })).toEqual([]);
+    expect(readFilesUnsaved({ names: ['talk.deck'] })).toEqual(['talk.deck']);
+    expect(() => readFilesUnsaved({ names: [''] })).toThrow(
+      'files:unsaved takes names as a list of file names.'
+    );
+    expect(readFilesSavedAll({ ok: true })).toBe(true);
+    expect(() => readFilesSavedAll({})).toThrow(
+      'files:saved-all takes ok as true or false.'
+    );
+  });
+});
+
+describe('what the page tells the menu', () => {
+  it('reads the parts said, and leaves the others out', () => {
+    expect(readMenuState({ fileInFront: true })).toEqual({ fileInFront: true });
+    expect(readMenuState({ sessionInFront: false })).toEqual({
+      sessionInFront: false,
+    });
+    expect(readMenuState({})).toEqual({});
+    expect(() => readMenuState({ fileInFront: 'yes' })).toThrow(
+      'menu:state takes fileInFront as true or false.'
+    );
+    expect(() => readMenuState(null)).toThrow('menu:state takes an object');
   });
 });

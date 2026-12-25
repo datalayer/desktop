@@ -7,11 +7,11 @@
  * Every action of the app by name: what the command palette (⌘K / Ctrl+K)
  * lists and what the product menus of the menu bar offer, from one list —
  * a section to go to, a product action (*Audit a website*, *Add a
- * website*, *Open approvals*, *New agent*), a session started, a page that
- * stays on the web. An entry of the menu bar sends `command:<id>`; the
+ * website*, *Open approvals*, *New agent*), a session started, a file of
+ * this machine created, opened or saved, a page that stays on the web. An entry of the menu bar sends `command:<id>`; the
  * palette runs the same command.
  *
- * Pure: no Electron, no React. What a command does is one of four things
+ * Pure: no Electron, no React. What a command does is one of a few things
  * ({@link CommandRun}); the renderer does it.
  *
  * @module shared/commands
@@ -27,6 +27,12 @@ import {
   SETTINGS_PLACE,
   WEB_LINKS,
 } from './navigation';
+import {
+  FILE_KIND_FACTS,
+  FILE_KINDS,
+  type FileKind,
+  FILES_WORDS,
+} from './files';
 
 /** What a page is asked to do once it shows: put the caret where the person types. */
 export type Intent = 'audit-website' | 'add-website';
@@ -38,6 +44,8 @@ export type CommandRun =
   | { kind: 'product'; product: ProductKey }
   /** One of the Sessions page's own actions, as the menu sends them. */
   | { kind: 'sessions'; action: SessionsAction }
+  /** A file of this machine: created, opened, saved. */
+  | { kind: 'files'; action: FilesAction }
   /** A page of datalayer.ai, by its path. */
   | { kind: 'web'; path: string }
   | { kind: 'sign-out' };
@@ -48,6 +56,13 @@ export type SessionsAction =
   | 'new-datalayer-session'
   | 'import-session'
   | 'resume-last-session';
+
+/** What a command does with the files of this machine. */
+export type FilesAction =
+  | { act: 'new'; file: FileKind }
+  | { act: 'open' }
+  | { act: 'save' }
+  | { act: 'save-as' };
 
 /** One command. */
 export interface Command {
@@ -77,6 +92,37 @@ const ACTIONS: readonly Command[] = [
     product: 'studio',
     keywords: 'create build make spec',
     run: { kind: 'web', path: '/studio' },
+  },
+  ...FILE_KINDS.map((kind): Command => ({
+    id: `new-${kind}-file`,
+    title: FILE_KIND_FACTS[kind].create,
+    product: 'studio',
+    keywords: `create ${FILE_KIND_FACTS[kind].noun} ${FILE_KIND_FACTS[kind].extension} local machine`,
+    run: { kind: 'files', action: { act: 'new', file: kind } },
+  })),
+  {
+    id: 'open-file',
+    title: FILES_WORDS.open,
+    product: 'studio',
+    keywords: 'deck spreadsheet document cells docs local machine edit',
+    accelerator: 'CmdOrCtrl+Shift+O',
+    run: { kind: 'files', action: { act: 'open' } },
+  },
+  {
+    id: 'save-file',
+    title: 'Save the file',
+    product: 'studio',
+    keywords: 'write deck spreadsheet document',
+    accelerator: 'CmdOrCtrl+S',
+    run: { kind: 'files', action: { act: 'save' } },
+  },
+  {
+    id: 'save-file-as',
+    title: 'Save the file as…',
+    product: 'studio',
+    keywords: 'copy write deck spreadsheet document another place',
+    accelerator: 'CmdOrCtrl+Shift+S',
+    run: { kind: 'files', action: { act: 'save-as' } },
   },
   {
     id: 'work-in-folder',
@@ -208,6 +254,19 @@ export function commandOf(id: string): Command | undefined {
 /** What the menu bar sends for a command. */
 export const commandAction = (id: string): `command:${string}` =>
   `command:${id}`;
+
+/**
+ * Whether a command runs with nobody signed in: the files of this machine
+ * are the machine's, not the account's — created, opened and saved without
+ * one. Every other command waits for the sign-in.
+ *
+ * @param command - The command.
+ *
+ * @returns True for a command on the files.
+ */
+export function runsSignedOut(command: Command): boolean {
+  return command.run.kind === 'files';
+}
 
 /**
  * The command a menu action names: `command:<id>`, or a command's own id

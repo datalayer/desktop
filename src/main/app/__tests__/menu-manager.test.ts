@@ -12,9 +12,9 @@
  * and no agent of the session; the developer tools only when allowed;
  * macOS and the others; File, Edit and View, then a menu a product (Agent
  * Ready, Agent Studio, Agent Server) whose entries are the palette's own
- * commands; signed out, every menu but Help disabled — and the wiring: an
- * entry's action sent to the renderer as `menu-action`, the menu rebuilt
- * on sign-in.
+ * commands; signed out, File left with the files of this machine and
+ * every other menu but Help disabled — and the wiring: an entry's action
+ * sent to the renderer as `menu-action`, the menu rebuilt on sign-in.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -26,6 +26,9 @@ const electron = vi.hoisted(() => ({
   openExternal: vi.fn(),
   runtimeRunning: false,
   runtimeListeners: [] as Array<() => void>,
+  recent: [] as Array<{ path: string; name: string }>,
+  recentListeners: [] as Array<() => void>,
+  askedFiles: [] as string[],
 }));
 
 vi.mock('electron', () => ({
@@ -48,6 +51,16 @@ vi.mock('../../services/local-runtime', () => ({
   localRuntimes: {
     onChange: (listener: () => void) => {
       electron.runtimeListeners.push(listener);
+      return () => undefined;
+    },
+  },
+}));
+vi.mock('../../services/local-files', () => ({
+  askOpenFile: (path: string) => electron.askedFiles.push(path),
+  localFiles: {
+    recent: () => electron.recent,
+    onRecentChanged: (listener: () => void) => {
+      electron.recentListeners.push(listener);
       return () => undefined;
     },
   },
@@ -76,6 +89,8 @@ const base: MenuState = {
   signedIn: false,
   localRuntimeRunning: false,
   sessionInFront: false,
+  fileInFront: false,
+  recentFiles: [],
   devTools: false,
 };
 
@@ -117,6 +132,11 @@ describe('menuTemplate', () => {
     expect(labels(menu(template, 'File'))).toEqual([
       'Work in a folder…',
       'Import a session…',
+      '—',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
       '—',
       'Quit',
     ]);
@@ -185,6 +205,10 @@ describe('menuTemplate', () => {
     expect(actionsOf(template)).toEqual([
       'work-in-folder',
       'import-session',
+      'command:new-deck-file',
+      'command:new-cells-file',
+      'command:new-docs-file',
+      'command:open-file',
       'command:open-home',
       'command:go-home-profile',
       'command:go-home-settings',
@@ -240,6 +264,11 @@ describe('menuTemplate', () => {
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
+      '—',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
       '—',
       'Stop the local runtime',
       '—',
@@ -322,6 +351,11 @@ describe('menuTemplate', () => {
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
+      '—',
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
     ]);
     expect(labels(menu(template, 'Help'))).toEqual([
       'Datalayer docs',
@@ -334,10 +368,39 @@ describe('menuTemplate', () => {
     );
   });
 
-  it('signed out, every menu but Help is disabled', () => {
-    const template = menuTemplate(base);
+  it('signed out, File keeps the files of this machine and Quit, and every other menu but Help is disabled', () => {
+    const template = menuTemplate({
+      ...base,
+      fileInFront: true,
+      localRuntimeRunning: true,
+      recentFiles: [{ path: '/home/ada/talk.deck', name: 'talk.deck' }],
+    });
+    const usable = (entries: MenuEntry[]): string[] =>
+      entries.flatMap(e =>
+        'type' in e || e.enabled === false ? [] : [e.label]
+      );
+    expect(usable(menu(template, 'File'))).toEqual([
+      'New deck file…',
+      'New spreadsheet…',
+      'New document…',
+      'Open a file…',
+      'Open recent',
+      'Save the file',
+      'Save the file as…',
+      'Quit',
+    ]);
+    // What needs the account is listed, and waits for it.
+    expect(
+      menu(template, 'File').flatMap(e =>
+        !('type' in e) && e.enabled === false ? [e.label] : []
+      )
+    ).toEqual([
+      'Work in a folder…',
+      'Import a session…',
+      'Stop the local runtime',
+    ]);
     expect(enabledOf(template)).toEqual({
-      File: false,
+      File: true,
       Edit: false,
       View: false,
       'Agent Ready': false,
@@ -363,11 +426,11 @@ describe('menuTemplate', () => {
     ).toBe(true);
   });
 
-  it('signed out on macOS, the app menu keeps About and Quit, Edit keeps paste, the rest but Help is disabled', () => {
+  it('signed out on macOS, the app menu keeps About and Quit, Edit keeps paste, File its files, the rest but Help is disabled', () => {
     const template = menuTemplate({ ...base, platform: 'darwin' });
     expect(enabledOf(template)).toEqual({
       'Datalayer Desktop': true,
-      File: false,
+      File: true,
       Edit: true,
       View: false,
       'Agent Ready': false,
@@ -459,7 +522,7 @@ describe('the wiring', () => {
       'Edit',
     ]);
     expect(enabledLabels(electron.built as Built[])).toEqual(
-      onMac ? ['Datalayer Desktop', 'Edit', 'Help'] : ['Help']
+      onMac ? ['Datalayer Desktop', 'File', 'Edit', 'Help'] : ['File', 'Help']
     );
     file.submenu!.find(e => e.label === 'Work in a folder…')!.click!();
     expect(electron.send).toHaveBeenCalledWith('menu-action', 'work-in-folder');
@@ -502,12 +565,78 @@ describe('the wiring', () => {
 });
 
 describe('signing out rebuilds the menu disabled', () => {
-  it('refreshMenu with signedIn false greys all but Help again', () => {
+  it('refreshMenu with signedIn false greys all but File and Help again', () => {
     refreshMenu({ signedIn: true });
     refreshMenu({ signedIn: false });
     type Built = { label?: string; enabled?: boolean };
     expect(enabledLabels(electron.built as Built[])).toEqual(
-      onMac ? ['Datalayer Desktop', 'Edit', 'Help'] : ['Help']
+      onMac ? ['Datalayer Desktop', 'File', 'Edit', 'Help'] : ['File', 'Help']
     );
+  });
+});
+
+describe('the files of this machine in the File menu', () => {
+  it('offers Save and Save as… only while a file is in front', () => {
+    const none = labels(
+      menu(menuTemplate({ ...base, signedIn: true }), 'File')
+    );
+    expect(none).not.toContain('Save the file');
+    const front = menu(
+      menuTemplate({ ...base, signedIn: true, fileInFront: true }),
+      'File'
+    );
+    expect(labels(front)).toEqual(
+      expect.arrayContaining(['Save the file', 'Save the file as…'])
+    );
+    const save = front.find(e => !('type' in e) && e.label === 'Save the file');
+    expect(save).toMatchObject({
+      action: 'command:save-file',
+      accelerator: 'CmdOrCtrl+S',
+    });
+    expect(commandOfAction('command:save-file')?.run).toEqual({
+      kind: 'files',
+      action: { act: 'save' },
+    });
+  });
+
+  it('lists the recent files under Open recent, each opened by its path', () => {
+    expect(
+      labels(menu(menuTemplate({ ...base, signedIn: true }), 'File'))
+    ).not.toContain('Open recent');
+    const file = menu(
+      menuTemplate({
+        ...base,
+        signedIn: true,
+        recentFiles: [
+          { path: '/home/ada/talk.deck', name: 'talk.deck' },
+          { path: '/home/ada/notes.docs', name: 'notes.docs' },
+        ],
+      }),
+      'File'
+    );
+    expect(menu(file, 'Open recent')).toEqual([
+      { label: 'talk.deck', openFile: '/home/ada/talk.deck' },
+      { label: 'notes.docs', openFile: '/home/ada/notes.docs' },
+    ]);
+  });
+
+  it('asks the page to open a recent file when its entry is clicked, and follows the list', () => {
+    electron.recent = [{ path: '/home/ada/talk.deck', name: 'talk.deck' }];
+    refreshMenu({ signedIn: true });
+    const built = electron.built as Array<{
+      label?: string;
+      submenu?: Array<{
+        label?: string;
+        submenu?: Array<{ label?: string; click?: () => void }>;
+      }>;
+    }>;
+    const recent = built
+      .find(m => m.label === 'File')
+      ?.submenu?.find(m => m.label === 'Open recent');
+    recent?.submenu?.[0].click?.();
+    expect(electron.askedFiles).toEqual(['/home/ada/talk.deck']);
+    expect(electron.recentListeners.length).toBeGreaterThan(0);
+    electron.recent = [];
+    refreshMenu({ signedIn: false });
   });
 });

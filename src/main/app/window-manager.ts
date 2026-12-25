@@ -32,6 +32,20 @@ export function getMainWindow(): BrowserWindow | null {
   return mainWindow;
 }
 
+/** What is told each time a main window is created. */
+const created = new Set<(window: BrowserWindow) => void>();
+
+/**
+ * Follows the main window: the listener is called with each one created
+ * (the first, and the one macOS makes when the app is activated with none),
+ * before its page loads.
+ *
+ * @param listener - Told the window.
+ */
+export function onMainWindow(listener: (window: BrowserWindow) => void): void {
+  created.add(listener);
+}
+
 /**
  * Creates the main application window with security configurations.
  * Sets up window properties, CSP, and event handlers.
@@ -58,6 +72,10 @@ export function createWindow(): void {
     titleBarStyle: 'default',
     show: false,
   });
+
+  for (const listener of created) {
+    listener(mainWindow);
+  }
 
   mainWindow.once('ready-to-show', () => {
     mainWindow?.show();

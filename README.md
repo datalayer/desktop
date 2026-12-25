@@ -26,6 +26,12 @@ Home is where the app opens once you are signed in:
 
 - **The ring**, first: Ready, Studio, Serve, and back, around your agent. Ready measures how ready you are for agents, Studio builds your own agent, Serve answers every agent behind the Shield, and what you serve is measured again. Each step opens its product, and each product keeps its step's colour across the app.
 - **What waits for you**, when a call waits for your approval.
+- **Your agents and sessions**: your agents on Datalayer — running, starting or pausing, paused — each always-on one marked, with its phase and how many sessions it holds; and your open and paused sessions, on Datalayer and on this machine, most recently active first. Past six sessions, the first three and the last three are shown, with *show all* between. Each row does what it offers now:
+  - an agent: *New session* (the Sessions page's chat on that agent when it is one of your always-on agents, the ones the chat talks to; else its picker, saying so), *Pause* (every session on it is paused, its address kept), *Resume*, *Remove* (asked first: its sessions end, each conversation kept as ended history, and its runtime is deleted — a pause keeps it);
+  - a session: *Open* (its chat on the Sessions page), *Pause* (its agent runs on with its other sessions), *Resume* (a session paused with its agent comes back by resuming the agent; one you paused on its own before stays paused then, and is resumed itself once its agent runs), *Remove* (asked first: it is deleted for good, with its conversation; not offered while its agent is paused or changing, its runtime answering only while it runs).
+  A refusal is said as the service said it. While an agent is starting, pausing or resuming, the list is read again every five seconds.
+- **Your files**: the decks (`.deck`), spreadsheets (`.cells`) and documents (`.docs`) of this machine: *New deck file…*, *New spreadsheet…* and *New document…* ask a title, then where to save the file, and open it; *Open a file…* picks one on disk; the twelve files opened last are listed, each opened with a click, shown in its folder, or removed from the list (the file itself stays). See *Files* below.
+- **Decks**: *New deck* asks a title and opens the new deck; *Open decks* opens your decks. Both run [Datalayer Decks](https://github.com/datalayer/decks)' server in the last folder you worked in (or one you pick), on this machine only, and open it in its own window, where you write and edit decks with its agent and its tools. See *Decks* below.
 - **Your website, for AI agents**: its score today beside the score it would have with Agent Server, from its newest audit; *Audit a website* when none is measured yet.
 - **Get set up**: the steps to an agent in service — measure your website, publish an agent, connect your website — each marked done or to do, the next one with its button.
 - **Traffic**: the requests that reached your published agents, day by day.
@@ -40,6 +46,33 @@ Home is where the app opens once you are signed in:
 - **A coding agent in your folder.** *File → Work in a folder…* picks a folder, a coding agent and the agent it works as; it runs in that folder, behind the Shield, with your folder's own `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.goosehints` kept.
 - **Waiting for you.** When a rule says *ask me first*, the request appears whole in the chat — a write's diff, a command — and is approved or declined there. With another window in front, your OS shows a notification naming the agent and the action's class (never its arguments), the dock badge counts the sessions waiting, the tray lists them.
 - **Nothing syncs silently.** A session moves between the places by *Export* (a `<uid>.session.jsonl` file where you choose) and *Import…* (the place asked each time).
+
+### Decks
+
+Datalayer Decks' server runs **in a folder**, as a process the app manages: one per folder, on a free port of `127.0.0.1` (never reachable from another machine), its output in the app's log, stopped when you close its window or quit the app. Its agent's Jupyter and its MCP server work on that folder's files; its page is opened from the server's own address in a window of its own, where a page gets the clipboard and no other permission (no camera, microphone or location), and any other address opens in your browser. The deck agent signs in to Datalayer inside that window the first time (its model is Datalayer's AI inference); the app never hands it your token.
+
+It needs `decks` from `datalayer_decks` 1.0.30 or later, installed once: `uv tool install datalayer_decks`; opening a `.deck` file with the deck agent needs 1.0.40 or later, the first that keeps a deck as `<name>.deck` (`uv tool upgrade datalayer_decks`). The app finds it on `PATH`, in `uv tool`'s and `pipx`'s bins, or where `decksPath` in the app's `settings.json` says; when it is missing or older, the app says so and names the line to run. Decks are kept in `~/.datalayer/decks` unless `DATALAYER_DECKS_DIR` says otherwise.
+
+### Files
+
+The app edits three kinds of files on this machine, each in the editor of its package, with no account and no network needed:
+
+| File | What it is | Editor |
+| --- | --- | --- |
+| `.deck` | a deck: its slides, theme and notes, as YAML | [Datalayer Decks](https://github.com/datalayer/decks)' deck editor |
+| `.cells` | a spreadsheet: its sheets, cells, formulas and charts, as JSON | [Datalayer Cells](https://github.com/datalayer/cells)' spreadsheet editor |
+| `.docs` | a document: rich text, as JSON | [Datalayer Docs](https://github.com/datalayer/docs)' document editor |
+
+- **Open**: Home's *Your files*, *File → Open a file…* (<kbd>⌘⇧O</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd>), *File → Open recent*, the command palette, or the file itself: the installed app is registered for the three extensions, so a double-click in your file manager, a file dropped on the app's icon and a file's path given to the app on its command line open it in the window already running (the app runs once). Any other extension is refused with the reason; `.dlex` and `.lexical`, the former names of a document file, are not opened: rename the file to `.docs`.
+- **New**: *New deck file…*, *New spreadsheet…*, *New document…* (Home, *File*, the palette) ask a title, then where to save. A deck's file is named from its title in lower case with dashes (`Q4 review` gives `q4-review.deck`), the name the decks server knows a deck by.
+- **Save** (<kbd>⌘S</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd>) writes the file where it is; **Save as…** (<kbd>⌘⇧S</kbd> / <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) writes it elsewhere and goes on there, never over another file open in the app (close that one first, or pick another name). The keys save the file in front, and no other open file. A file is written beside itself and then put in place, so a save cut short leaves the file as it was. A file with changes not saved is marked *Not saved* on its page and with a dot in the sidebar.
+- **Open files** are listed under *Open* in Agent Studio's sidebar, each closed there. Closing one with unsaved changes asks first: *Save and close*, *Close without saving*, or cancel. Closing the window or quitting with unsaved changes asks too: *Save*, *Don’t save*, *Cancel*; nothing closes when a save fails, or when a file was changed while it was being saved.
+- **No account needed**: signed out, a file opened (a double-click, *File → Open a file…*, *New deck file…* and the others) is shown in its editor in place of the sign-in page, under a bar of the open files with *Open a file…* and *Sign in*; the sign-in page says the files still open and leads back to them. Signing in or out keeps the open files and their unsaved changes.
+- **Changed on disk** by another program: a file with nothing unsaved is read again at once, and its page says so; with unsaved changes the page asks, *Reload from disk* (yours are lost) or *Keep my changes* (your next save replaces what is on disk). A save never writes over a change it has not seen. A file moved or deleted is said so; *Save* writes it again where it was.
+- **A deck with its agent**: *Open with the deck agent*, on a saved deck's page, runs the decks server in the file's folder and opens that deck in the decks window, where its agent and its MCP tools edit the same `.deck` file; the app's page reads the file again as the agent saves it. It needs `decks` 1.0.40 or later (see *Decks*), and a file named in lower-case letters, digits, dots and dashes. The server keeps a `.decks.lock` file and a `.backups` folder in that folder.
+- **Files on Datalayer**: the notebooks and documents of your Spaces open as before, with their own collaborative editor; the app lists no decks or spreadsheets of your account, so those are edited as files.
+
+A code cell in a `.docs` file is shown and edited but not run: a file on this machine has no runtime.
 
 ### Agent Ready
 
@@ -119,7 +152,7 @@ Download the latest version for your operating system from the [releases page](h
 
 ### A coding agent on your machine
 
-To work with a coding agent in a folder of yours, the app needs `agent` — the Datalayer agent runtime — installed on your machine, with the Shield, at **1.10.11 or later** (the release whose `agent serve local:` is a server on this machine):
+To work with a coding agent in a folder of yours, the app needs `agent` — the Datalayer agent runtime — installed on your machine, with the Shield, at **1.13.82 or later** (the release whose `agent run local:` is a server on this machine):
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -141,7 +174,7 @@ For the agent itself (Claude Code, Codex), the app checks what the agent needs �
 1. **Download and Install** the application for your operating system.
 2. **Launch** Datalayer Desktop.
 3. **Sign in** - *Sign in with GitHub* or *Sign in with Google* opens Datalayer's sign-in in a small window of the app, closed once you are signed in. A token typed with its Run URL (*or with a token*, under the buttons) is the second way, for a self-hosted Datalayer or a machine without the browser flow. Your token is held by the app's main process only and kept in your OS keychain; no page of the app ever receives it.
-4. **Home** - the app opens on Home: your website's score, the steps to get set up, your traffic. *Agent Server → Sessions* lists your sessions: the ones on Datalayer, and *No session on this machine yet — File → Work in a folder…* until you open a folder.
+4. **Home** - the app opens on Home: your agents and sessions, your website's score, the steps to get set up, your traffic. *Agent Server → Sessions* lists your sessions: the ones on Datalayer, and *No session on this machine yet — File → Work in a folder…* until you open a folder.
 5. **Work in a folder** - *File → Work in a folder…*, pick a folder, Claude Code and the blank harness agent: the session's first line says your folder's instructions file is kept. Ask for an edit: the diff appears in the chat and the file changes in your folder. When a rule asks you first, decide in the chat.
 6. **A session on Datalayer** - *File → New session on Datalayer…* lists your always-on agents (turn on *Always on* in the agent's Ship tab on datalayer.ai); pick one and talk to it in the same chat. A session listed *on Datalayer* opens on the always-on runtime of its agent; one whose agent is not always on says so.
 7. **Come back** - quit and reopen: the local session is listed *paused* with its folder and resumes on it. `agent sessions list` in a terminal and VS Code's Sessions view show the same sessions; a session started in VS Code appears here as *open in VS Code or a terminal* until VS Code pauses it.
@@ -150,11 +183,12 @@ For the agent itself (Claude Code, Codex), the app checks what the agent needs �
 
 - **Sessions on this machine**: `~/.datalayer/sessions/<uid>/entries.jsonl`, one store for every local runtime on the machine (the app's, your terminal's, VS Code's).
 - **The app's settings and keychain entries**: Desktop's user data folder — `~/.config/Datalayer Desktop` on Linux, `~/Library/Application Support/Datalayer Desktop` on macOS, `%APPDATA%\Datalayer Desktop` on Windows.
+- **Your decks, spreadsheets and documents**: the `.deck`, `.cells` and `.docs` files where you saved them; the app keeps only the list of the twelve opened last, in `recent-files.json` of its user data folder.
 - **An exported session**: the `<uid>.session.jsonl` file you chose; credentials never travel with it.
 
 ### The menu
 
-*File*: Work in a folder…, New session on Datalayer…, Import a session…, Stop the local runtime. *View*: Home, Profile, Settings…, the command palette, the developer tools. *Agent Ready*, *Agent Studio*, *Agent Server*: each product's sections and actions; *Agent Server* has Running agents, Sessions, Resume the last session, Export the session… and Show the session’s agent. *Help*: Datalayer docs, Report a problem. *Sign out* is in the app menu on macOS and under *File* elsewhere. The shortcuts are in the menu.
+*File*: Work in a folder…, New session on Datalayer…, Import a session…, Stop the local runtime; New deck file…, New spreadsheet…, New document…, Open a file…, Open recent, and Save and Save as… while a file is in front (the files' entries and Quit are the ones usable signed out). *View*: Home, Profile, Settings…, the command palette, the developer tools. *Agent Ready*, *Agent Studio*, *Agent Server*: each product's sections and actions; *Agent Server* has Running agents, Sessions, Resume the last session, Export the session… and Show the session’s agent. *Help*: Datalayer docs, Report a problem. *Sign out* is in the app menu on macOS and under *File* elsewhere. The shortcuts are in the menu.
 
 ## 🧑‍💻 Running from source
 
@@ -182,7 +216,7 @@ The e2e suite needs no Datalayer account, no Python and no model: `tests/mocks/a
 
 What is checked on a real machine, with Claude Code and a funded key, before the version is tagged:
 
-1. `uv tool install 'agent-runtimes[shield]'` at 1.10.11 or later; an older `agent` is refused in a sentence.
+1. `uv tool install 'agent-runtimes[shield]'` at 1.13.82 or later; an older `agent` is refused in a sentence.
 2. `npm start` on the branch, or the development build from the GitHub pre-release.
 3. *Sign in with GitHub* inside the app; the app lands on **Home**; *Agent Server → Sessions* shows the sessions Datalayer's Activity lists, and *No session on this machine yet*.
 4. *File → Work in a folder…* on a folder **with** its own `CLAUDE.md`, Claude Code, the blank harness agent: the session's first line says the file is kept.
@@ -195,7 +229,7 @@ What is checked on a real machine, with Claude Code and a funded key, before the
 
 ### A coding agent in your folder
 
-Datalayer Desktop runs a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, as a **session** on this machine. It needs `agent` from Agent Runtimes on your machine, at 1.10.11 or later, installed once:
+Datalayer Desktop runs a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, as a **session** on this machine. It needs `agent` from Agent Runtimes on your machine, at 1.13.82 or later, installed once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -203,7 +237,7 @@ uv tool install 'agent-runtimes[shield]'
 
 Desktop looks for `agent` on your `PATH`, then under `uv tool`'s and `pipx`'s folders; to point it elsewhere, put `{ "agentPath": "/path/to/agent" }` in `settings.json` in Desktop's user data folder (`~/.config/Datalayer Desktop` on Linux, `~/Library/Application Support/Datalayer Desktop` on macOS, `%APPDATA%\Datalayer Desktop` on Windows). When `agent` is missing or too old, Desktop says so and names the install line; nothing is bundled.
 
-- **One runtime per folder.** For each folder you work in, Desktop starts its own `agent serve local:` on a port of this machine and stops it when you quit or choose **File → Stop the local runtime**. At launch it starts the runtime of the last folder you worked in, so your sessions on this machine are listed right away; the last ten folders are remembered.
+- **One runtime per folder.** For each folder you work in, Desktop starts its own `agent run local:` on a port of this machine and stops it when you quit or choose **File → Stop the local runtime**. At launch it starts the runtime of the last folder you worked in, so your sessions on this machine are listed right away; the last ten folders are remembered.
 - **Where sessions live.** On this machine, in `~/.datalayer/sessions` — the same store `agent sessions …` in a terminal and the Datalayer VS Code extension use, so a session started there is listed here too (one that is still open elsewhere says so, and is resumed here once it is paused). On Datalayer, in your account; the list shows both places.
 - **What the agent gets.** A trimmed environment (your `PATH`, home and locale, never your whole shell), the folder as its workspace, and only the credential its harness declares — `ANTHROPIC_API_KEY` for Claude Code — taken from your environment first, else from the key you give Desktop once, kept encrypted in the OS keychain (never in settings, never shown, never logged). Desktop says which it used. A machine without an OS keychain keeps nothing: set the key in your environment instead. Signed in, the agent also gets your Datalayer token and IAM address so the Shield can read your organization's policy.
 - **Before the agent starts**, Desktop checks what the harness needs — Node and its version, git, the pinned adapter, the credential — and offers `agent-shield setup --harness <id>` for what is missing, the command shown whole before it runs.

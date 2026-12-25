@@ -7,12 +7,13 @@
  * The sessions' side of the main process, wired (the day-one
  * contract): the IPC handlers for `local-runtime:*`, `credentials:*`,
  * `sessions:*`, `approvals:*`, `dialog:*`, `shell:reveal` and
- * `attention:front`, each argument read through `ipc.types.ts`'s readers
+ * `attention:front`, Home's `home:*` and the decks servers' `decks:*`, each
+ * argument read through `ipc.types.ts`'s readers
  * (a wrong shape is refused in a sentence, never guessed); the events
  * `local-runtime:changed`, `sessions:changed`, `approvals:changed` and
- * `attention:focus` sent to the window; the runtime of the last folder
- * worked in started at launch; every runtime stopped when the app
- * quits. The `apps:*` channels are Apps' (`apps.ts`).
+ * `attention:focus` and `decks:changed` sent to the window; the runtime of
+ * the last folder worked in started at launch; every runtime and every
+ * decks server stopped when the app quits. The `apps:*` channels are Apps' (`apps.ts`).
  *
  * @module main/services/sessions-ipc
  */
@@ -23,9 +24,13 @@ import { app, dialog, ipcMain, shell } from 'electron';
 import log from 'electron-log/main';
 import {
   IPC,
+  readAgentsHomeAct,
   readCredential,
   readCredentialName,
   readDecision,
+  readDecksNew,
+  readDecksOpen,
+  readFilePath,
   readFilter,
   readFolder,
   readFront,
@@ -39,6 +44,8 @@ import { getMainWindow } from '../app/window-manager';
 import { approvals } from './approvals';
 import { attention } from './attention';
 import { credentials } from './credentials';
+import { decksServers } from './decks-server';
+import { homeAgents } from './home-agents';
 import { localRuntimes } from './local-runtime';
 import { sessionsSources } from './sessions-sources';
 
@@ -105,6 +112,29 @@ export function registerSessionsIpc(): void {
     attention.sessions(sessionsSources.lastRows());
     return listed;
   });
+
+  ipcMain.handle(IPC.homeAgents, async () => homeAgents.read());
+  ipcMain.handle(IPC.homeAgentsAct, async (_event, argument: unknown) => {
+    const said = await homeAgents.act(readAgentsHomeAct(argument));
+    send(IPC.sessionsChanged);
+    return homeAgents.read(said);
+  });
+
+  ipcMain.handle(IPC.decksOpen, async (_event, argument: unknown) => {
+    const { folder, deckId } = readDecksOpen(argument);
+    return decksServers.open(folder, deckId);
+  });
+  ipcMain.handle(IPC.decksNew, async (_event, argument: unknown) => {
+    const { folder, title } = readDecksNew(argument);
+    return decksServers.create(folder, title);
+  });
+  ipcMain.handle(IPC.decksStop, async (_event, argument: unknown) => {
+    await decksServers.stop(readOptionalFolder(argument, IPC.decksStop));
+  });
+  ipcMain.handle(IPC.decksList, async () => decksServers.list());
+  ipcMain.handle(IPC.decksOpenFile, async (_event, argument: unknown) =>
+    decksServers.openFile(readFilePath(argument, IPC.decksOpenFile))
+  );
 
   ipcMain.handle(IPC.approvalsPending, async () => approvals.pending());
   ipcMain.handle(IPC.approvalsDecide, async (_event, argument: unknown) =>
@@ -180,14 +210,18 @@ export async function startSessionsServices(): Promise<void> {
     send(IPC.approvalsChanged, pending);
     send(IPC.sessionsChanged);
   });
+  decksServers.onChange(() => send(IPC.decksChanged));
   approvals.start();
   app.on('will-quit', event => {
-    if (localRuntimes.list().length === 0) {
+    if (localRuntimes.list().length === 0 && !decksServers.busy()) {
       return;
     }
     event.preventDefault();
     approvals.stop();
-    void localRuntimes.stop().finally(() => app.quit());
+    void Promise.allSettled([
+      localRuntimes.stop(),
+      decksServers.stop(),
+    ]).finally(() => app.quit());
   });
   const started = await localRuntimes.startLastFolder();
   if (started) {

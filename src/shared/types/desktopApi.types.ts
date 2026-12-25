@@ -33,7 +33,16 @@ import type {
   SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 import type {
+  AgentsHomeAct,
+  AgentsHomeRead,
   ApprovalDecided,
+  DecksServerInfo,
+  FileChanged,
+  FileKind,
+  FileSave,
+  FileSaveResult,
+  LocalFile,
+  RecentFile,
   ApprovalDecision,
   FileOpened,
   FileSaved,
@@ -182,6 +191,62 @@ export interface DesktopAPI {
     setDeploymentState: (
       change: DeploymentStateChange
     ) => Promise<AppDeployment>;
+  };
+  home: {
+    /** `home:agents`: the person's agents and sessions, as Home lists them. */
+    agents: () => Promise<AgentsHomeRead>;
+    /** `home:agents-act`: a row's pause, resume or removal (confirmed first), then the lists read again. */
+    act: (act: AgentsHomeAct) => Promise<AgentsHomeRead>;
+  };
+  decks: {
+    /** `decks:open {folder, deckId?}`: the folder's decks server, started when it is not running; its window on the decks or one deck. */
+    open: (folder: string, deckId?: string) => Promise<DecksServerInfo>;
+    /** `decks:new {folder, title}`: a starter deck made from the title, opened. */
+    create: (folder: string, title: string) => Promise<DecksServerInfo>;
+    /** `decks:stop {folder?}`: that folder's decks server, or every one. */
+    stop: (folder?: string) => Promise<void>;
+    /** `decks:list`: the decks servers running now. */
+    list: () => Promise<DecksServerInfo[]>;
+    /** `decks:changed`: a decks server started or stopped. */
+    onChanged: (callback: () => void) => Unsubscribe;
+    /** `decks:open-file {path}`: the decks server of a `.deck` file's folder, that folder as its store; its window on that deck. */
+    openFile: (path: string) => Promise<DecksServerInfo>;
+  };
+  files: {
+    /** `files:open {path}`: a `.deck`, `.cells` or `.docs` file read, remembered as recent, watched. */
+    open: (path: string) => Promise<LocalFile>;
+    /** `files:pick {kind?}`: the OS open dialog; the file opened, or null when declined. */
+    pick: (kind?: FileKind) => Promise<LocalFile | null>;
+    /** `files:create {kind, name, text}`: the OS save dialog; the new file written and opened, or null when declined. */
+    create: (
+      kind: FileKind,
+      name: string,
+      text: string
+    ) => Promise<LocalFile | null>;
+    /** `files:save`: the text written, unless the file changed on disk since `mtimeMs`. */
+    save: (save: FileSave) => Promise<FileSaveResult>;
+    /** `files:pick-save-as {path}`: another place for the file, of the same kind; nothing written. */
+    pickSaveAs: (path: string) => Promise<{ path: string } | null>;
+    /** `files:close {path}`: the file is not shown any more. */
+    close: (path: string) => Promise<void>;
+    /** `files:recent`: the files opened or saved lately. */
+    recent: () => Promise<RecentFile[]>;
+    /** `files:forget-recent {path}`: one dropped from the recent files. */
+    forgetRecent: (path: string) => Promise<RecentFile[]>;
+    /** `files:unsaved {names}`: the files with unsaved changes now. */
+    unsaved: (names: string[]) => Promise<void>;
+    /** `files:asked`: the paths the OS asked for before the page listened; given once. */
+    asked: () => Promise<string[]>;
+    /** `files:saved-all {ok}`: the answer to `files:save-all`. */
+    savedAll: (ok: boolean) => Promise<void>;
+    /** `files:changed`: a file shown changed on disk, or is gone. */
+    onChanged: (callback: (change: FileChanged) => void) => Unsubscribe;
+    /** `files:open-asked {path}`: the OS asked the app to open a file. */
+    onOpenAsked: (callback: (path: string) => void) => Unsubscribe;
+    /** `files:save-all`: the window is closing and the person chose to save. */
+    onSaveAll: (callback: () => void) => Unsubscribe;
+    /** `files:recent-changed`: the recent files changed. */
+    onRecentChanged: (callback: () => void) => Unsubscribe;
   };
   attention: {
     /** `attention:front {uid}`: the session the chat shows now, or null — never notified. */

@@ -12,6 +12,13 @@
  * of its sections picked in its sidebar (`shared/navigation.ts`). The menu
  * bar, the command palette (⌘K / Ctrl+K), the tray and a notification all
  * lead to the same places, through the same commands (`shared/commands.ts`).
+ *
+ * The files of this machine (decks, spreadsheets, documents) need no
+ * account: with nobody signed in, a file opened is shown in its editor
+ * under a bar of the open files, in place of the Login page, and the
+ * commands on the files run. Signing in or out keeps them open, with
+ * their unsaved changes: their editors are mounted at the same place of
+ * the tree either way.
  */
 
 import React, {
@@ -38,9 +45,15 @@ import Home from './pages/Home';
 import type { ReadySection } from './pages/AgentReady';
 import type { ServerSection } from './pages/agentServerPage';
 import type { PageIntent } from './navigation/intent';
-import { type Command, commandOfAction, type Intent } from '../shared/commands';
+import {
+  type Command,
+  commandOfAction,
+  type Intent,
+  runsSignedOut,
+} from '../shared/commands';
 import {
   documentPlace,
+  filePlace,
   HOME_PLACE,
   notebookPlace,
   type PlaceId,
@@ -67,6 +80,13 @@ import { setupConsoleFiltering } from './utils/app';
 import { logger } from './utils/logger';
 import { useThemeStore } from './theme/themeStore';
 import { ViewErrorBoundary } from './components/app/ViewErrorBoundary';
+import LocalFiles from './components/home/LocalFiles';
+import LocalFilesDialogs from './components/files/LocalFilesDialogs';
+import {
+  SignedOutFilesBar,
+  SignedOutFilesNotice,
+} from './components/files/SignedOutFiles';
+import { useLocalFiles } from './hooks/useLocalFiles';
 
 /**
  * Lazy load heavy components that aren't needed on startup.
@@ -82,6 +102,7 @@ const AgentReady = lazy(() => import('./pages/AgentReady'));
 const AgentServer = lazy(() => import('./pages/AgentServer'));
 const Profile = lazy(() => import('./pages/Profile'));
 const Settings = lazy(() => import('./pages/Settings'));
+const FileEditor = lazy(() => import('./pages/FileEditor'));
 
 /**
  * Main application component.
@@ -129,6 +150,35 @@ const App: React.FC = () => {
       setIntent({ name: wanted, asked: asked.current });
     }
   }, []);
+
+  // The files of this machine open in the app: each one a place of Agent
+  // Studio; the last one closed in front leaves for the next, else Home.
+  const placeNow = useRef(place);
+  placeNow.current = place;
+  const frontFileId =
+    product === 'studio' && section.startsWith('file-')
+      ? section.slice('file-'.length)
+      : null;
+  const localFiles = useLocalFiles({
+    onFront: id => go(filePlace(id)),
+    onClosed: (id, remaining) => {
+      if (placeNow.current === filePlace(id)) {
+        go(remaining.length > 0 ? filePlace(remaining[0].id) : HOME_PLACE);
+      }
+    },
+    front: () => frontFileId,
+  });
+  // The file last in front: where *Back to your files* leads from the
+  // Login page.
+  const lastFileId = useRef<string | null>(null);
+  if (frontFileId) {
+    lastFileId.current = frontFileId;
+  }
+
+  // The menu offers Save and Save as… while a file is in front.
+  useEffect(() => {
+    void window.menuAPI?.setState({ fileInFront: frontFileId !== null });
+  }, [frontFileId]);
 
   // The notebook last in front: what an agent is given as the host's
   // page, when its spec lets it.
@@ -338,6 +388,9 @@ const App: React.FC = () => {
     if (name.startsWith('document-')) {
       return openDocuments.some(doc => at === documentPlace(doc.id));
     }
+    if (name.startsWith('file-')) {
+      return localFiles.files.some(one => at === filePlace(one.file.id));
+    }
     return true;
   };
 
@@ -362,6 +415,9 @@ const App: React.FC = () => {
           new CustomEvent(MENU_ACTION_EVENT, { detail: run.action })
         );
         break;
+      case 'files':
+        localFiles.run(run.action, frontFileId);
+        break;
       case 'web':
         if (landing) {
           window.electronAPI?.openExternal(webUrlOf(landing, run.path));
@@ -375,12 +431,16 @@ const App: React.FC = () => {
 
   // What the menu's entries do: a command run (`command:<id>`), the
   // palette opened, sign out; any other entry is the Sessions page's.
+  // Signed out, only what needs no account: the files of this machine.
   const menuAction = useRef<(action: string) => void>(() => undefined);
   menuAction.current = (action: string) => {
+    const command = commandOfAction(action);
     if (!isAuthenticated) {
+      if (command && runsSignedOut(command)) {
+        runCommand(command);
+      }
       return;
     }
-    const command = commandOfAction(action);
     if (command) {
       runCommand(command);
     } else if (action === 'command-palette') {
@@ -452,7 +512,19 @@ const App: React.FC = () => {
       setOpenNotebooks([]);
       setOpenDocuments([]);
       setPaletteOpen(false);
-      setPlace(HOME_PLACE);
+      // The files of this machine stay open: the one in front stays there,
+      // else the first one comes forward; with none, the Login page.
+      const [firstFile] = localFiles.files;
+      const fileShown = localFiles.files.some(
+        one => one.file.id === frontFileId
+      );
+      setPlace(
+        fileShown && frontFileId
+          ? filePlace(frontFileId)
+          : firstFile
+            ? filePlace(firstFile.file.id)
+            : HOME_PLACE
+      );
       setMemory({ home: HOME_PLACE });
     } catch (error) {
       logger.error('[Auth] Logout failed:', error);
@@ -550,6 +622,41 @@ const App: React.FC = () => {
           </Box>
         ))}
 
+        {/* The files of this machine: a deck, a spreadsheet or a
+            document, each in the editor of its kind */}
+        {localFiles.files.map(({ file, opened }) => (
+          <Box
+            key={`file-${file.id}`}
+            sx={{
+              flex: 1,
+              display: place === filePlace(file.id) ? 'flex' : 'none',
+              flexDirection: 'column',
+              minHeight: 0,
+              overflow: 'hidden',
+            }}
+          >
+            <ViewErrorBoundary view={file.name}>
+              <Suspense
+                fallback={
+                  <LoadingSpinner
+                    variant="inline"
+                    message={`Loading ${file.name}...`}
+                  />
+                }
+              >
+                <FileEditor
+                  ref={handle => localFiles.handle(file.id, handle)}
+                  file={file}
+                  opened={opened}
+                  onDirty={unsaved => localFiles.setUnsaved(file.id, unsaved)}
+                  onMoved={path => localFiles.moved(file.id, path)}
+                  taken={path => localFiles.holds(path, file.id)}
+                />
+              </Suspense>
+            </ViewErrorBoundary>
+          </Box>
+        ))}
+
         {/* Home: the score, the steps, the traffic, the three products */}
         <Box
           sx={{
@@ -565,6 +672,15 @@ const App: React.FC = () => {
               waiting={holds?.length}
               onPlace={go}
               onProduct={openProduct}
+              files={
+                <LocalFiles
+                  active={place === HOME_PLACE}
+                  said={localFiles.said}
+                  onNew={localFiles.ask}
+                  onPick={() => void localFiles.pick()}
+                  onOpen={path => void localFiles.openPath(path)}
+                />
+              }
             />
           </ViewErrorBoundary>
         </Box>
@@ -808,9 +924,28 @@ const App: React.FC = () => {
   }
 
   // Render both login and main app, control visibility based on auth state
-  // This enables instant switching without remounting components
-  const showLogin = !isAuthenticated;
-  const showMainApp = isAuthenticated;
+  // This enables instant switching without remounting components. Signed
+  // out, a file of this machine in front is shown in place of the Login
+  // page: its editor, under the bar of the open files.
+  const openFileRows = localFiles.files.map(({ file }) => ({
+    id: file.id,
+    name: file.name,
+    description: file.path,
+    kind: file.kind,
+    unsaved: localFiles.unsaved.has(file.id),
+  }));
+  const filesAlone =
+    !isAuthenticated && openFileRows.some(one => one.id === frontFileId);
+  const showLogin = !isAuthenticated && !filesAlone;
+  const showMainApp = isAuthenticated || filesAlone;
+  const backToFiles = () => {
+    const back =
+      localFiles.files.find(one => one.file.id === lastFileId.current) ??
+      localFiles.files[0];
+    if (back) {
+      go(filePlace(back.file.id));
+    }
+  };
 
   // App.tsx refactoring completed successfully - clean component composition achieved
   return (
@@ -829,6 +964,13 @@ const App: React.FC = () => {
       >
         <ThemedProvider useStore={useThemeStore}>
           <Login onUserDataFetched={handleUserDataFetched} />
+          {showLogin ? (
+            <SignedOutFilesNotice
+              open={openFileRows.length}
+              said={localFiles.said}
+              onBack={backToFiles}
+            />
+          ) : null}
         </ThemedProvider>
       </Box>
 
@@ -842,30 +984,49 @@ const App: React.FC = () => {
         }}
       >
         <AppLayout>
-          <AppHeader
-            product={product}
-            onProduct={openProduct}
-            onPalette={() => setPaletteOpen(true)}
-            mac={mac}
-            isAuthenticated={isAuthenticated}
-            user={user}
-            onProfile={() => go(PROFILE_PLACE)}
-            onSettings={() => go(SETTINGS_PLACE)}
-            onLogout={handleLogout}
-          />
+          {/* The header and the sidebar are the account's; the main area
+              below keeps its place in the tree signed in or out, so an
+              open file's editor is never mounted again. */}
+          {isAuthenticated ? (
+            <AppHeader
+              product={product}
+              onProduct={openProduct}
+              onPalette={() => setPaletteOpen(true)}
+              mac={mac}
+              isAuthenticated={isAuthenticated}
+              user={user}
+              onProfile={() => go(PROFILE_PLACE)}
+              onSettings={() => go(SETTINGS_PLACE)}
+              onLogout={handleLogout}
+            />
+          ) : (
+            <SignedOutFilesBar
+              files={openFileRows}
+              frontId={frontFileId}
+              said={localFiles.said}
+              onFront={id => go(filePlace(id))}
+              onClose={localFiles.close}
+              onPick={() => void localFiles.pick()}
+              onSignIn={() => go(HOME_PLACE)}
+            />
+          )}
 
           <Box sx={{ flex: 1, display: 'flex', minHeight: 0 }}>
-            <ProductSidebar
-              product={product}
-              place={place}
-              onPlace={go}
-              waiting={holds?.length ?? 0}
-              landing={landing}
-              openNotebooks={openNotebooks}
-              openDocuments={openDocuments}
-              onNotebookClose={handleNotebookClose}
-              onDocumentClose={handleDocumentClose}
-            />
+            {isAuthenticated ? (
+              <ProductSidebar
+                product={product}
+                place={place}
+                onPlace={go}
+                waiting={holds?.length ?? 0}
+                landing={landing}
+                openNotebooks={openNotebooks}
+                openDocuments={openDocuments}
+                openFiles={openFileRows}
+                onNotebookClose={handleNotebookClose}
+                onDocumentClose={handleDocumentClose}
+                onFileClose={localFiles.close}
+              />
+            ) : null}
             <Box
               as="main"
               aria-label={productOf(product).label}
@@ -891,6 +1052,7 @@ const App: React.FC = () => {
             }}
             mac={mac}
           />
+          <LocalFilesDialogs files={localFiles} />
         </AppLayout>
       </Box>
     </>

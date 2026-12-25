@@ -35,7 +35,7 @@ describe('the stub agent', () => {
   beforeAll(async () => {
     child = spawn(
       AGENT,
-      ['serve', 'local:', '--host', '127.0.0.1', '--port', '0'],
+      ['run', 'local:', '--host', '127.0.0.1', '--port', '0'],
       {
         env: { ...process.env, AGENT_RUNTIMES_WORKSPACE_ROOT: '/tmp/a-folder' },
       }
@@ -80,12 +80,12 @@ describe('the stub agent', () => {
   it('says its version as agent does', () => {
     const answered = spawnSync(AGENT, ['--version'], { encoding: 'utf8' });
     expect(answered.status).toBe(0);
-    expect(answered.stdout.trim()).toBe('agent_runtimes: 1.10.11');
+    expect(answered.stdout.trim()).toBe('agent_runtimes: 99.0.0');
     const older = spawnSync(AGENT, ['--version'], {
       encoding: 'utf8',
-      env: { ...process.env, AGENT_STUB_VERSION: '1.10.10' },
+      env: { ...process.env, AGENT_STUB_VERSION: '1.13.81' },
     });
-    expect(older.stdout.trim()).toBe('agent_runtimes: 1.10.10');
+    expect(older.stdout.trim()).toBe('agent_runtimes: 1.13.81');
   });
 
   it('is healthy and serves the harness catalogue', async () => {

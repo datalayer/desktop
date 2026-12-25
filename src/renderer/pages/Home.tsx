@@ -9,7 +9,10 @@
  * their website today beside the score with Agent Server, the steps to an
  * agent in service (the next one with its button), the traffic of their
  * published agents, and the three products, each with one line of the
- * person's own.
+ * person's own. Above them, the person's agents and sessions, each row
+ * paused, resumed, opened or removed there, and the decks
+ * (`components/home/AgentsAndSessions`); then the files of this machine,
+ * decks, spreadsheets and documents (`components/home/LocalFiles`).
  *
  * Every figure is read through the main process (`ready:*`, `server:*`,
  * `apps:*`), each on its own: one that is refused leaves its part saying
@@ -40,6 +43,7 @@ import {
   HOME_PLACE,
 } from '../../shared/navigation';
 import type { ServerTraffic } from '@datalayer/agent-server/client';
+import AgentsAndSessions from '../components/home/AgentsAndSessions';
 import AgentsRing from '../components/products/AgentsRing';
 import PageHeader from '../components/products/PageHeader';
 import TrafficBars from '../components/products/TrafficBars';
@@ -72,6 +76,8 @@ export interface HomeProps {
   onPlace: (place: PlaceId, intent?: Intent) => void;
   /** Opens a product where the person left it. */
   onProduct: (product: ProductKey) => void;
+  /** The files of this machine (`components/home/LocalFiles`), under the agents and sessions. */
+  files: React.ReactNode;
 }
 
 const STATE_ICONS: Record<
@@ -120,6 +126,7 @@ const Home: React.FC<HomeProps> = ({
   waiting,
   onPlace,
   onProduct,
+  files,
 }) => {
   const inks = useProductInks();
   const [read, setRead] = useState<HomeRead>({});
@@ -285,6 +292,14 @@ const Home: React.FC<HomeProps> = ({
               </Button>
             </Card>
           ) : null}
+
+          <AgentsAndSessions
+            isAuthenticated={isAuthenticated}
+            active={active}
+            onPlace={onPlace}
+          />
+
+          {files}
 
           <Box
             sx={{

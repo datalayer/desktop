@@ -25,8 +25,10 @@ const props: ProductSidebarProps = {
   landing: 'https://datalayer.ai',
   openNotebooks: [],
   openDocuments: [],
+  openFiles: [],
   onNotebookClose: vi.fn(),
   onDocumentClose: vi.fn(),
+  onFileClose: vi.fn(),
 };
 
 const places = (): Array<string | null> =>
@@ -139,6 +141,34 @@ describe('ProductSidebar', () => {
     expect(onPlace).toHaveBeenCalledWith('studio/document-d1');
     await user.click(screen.getByRole('button', { name: 'Close Sales' }));
     expect(onNotebookClose).toHaveBeenCalledWith('nb1');
+  });
+
+  it('lists the files of this machine open under Agent Studio, the unsaved ones marked', async () => {
+    const onPlace = vi.fn();
+    const onFileClose = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <ProductSidebar
+        {...props}
+        product="studio"
+        place="studio/file-f1"
+        onPlace={onPlace}
+        onFileClose={onFileClose}
+        openFiles={[
+          { id: 'f1', name: 'q4.deck', kind: 'deck', unsaved: false },
+          { id: 'f2', name: 'budget.cells', kind: 'cells', unsaved: true },
+        ]}
+      />
+    );
+    expect(places().slice(-2)).toEqual(['studio/file-f1', 'studio/file-f2']);
+    expect(screen.getByRole('link', { name: 'q4.deck' })).toHaveAttribute(
+      'aria-current',
+      'page'
+    );
+    await user.click(screen.getByRole('link', { name: 'budget.cells •' }));
+    expect(onPlace).toHaveBeenCalledWith('studio/file-f2');
+    await user.click(screen.getByRole('button', { name: 'Close q4.deck' }));
+    expect(onFileClose).toHaveBeenCalledWith('f1');
   });
 
   it('lists every product’s sections on Home', async () => {

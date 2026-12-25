@@ -18,6 +18,11 @@ import Home, { type HomeProps } from '../Home';
 import { productInksOf, RING_STEP_OF } from '../../navigation/ring';
 import { useThemeStore } from '../../theme/themeStore';
 
+// The agents and sessions block has its own test: Home's are the figures.
+vi.mock('../../components/home/AgentsAndSessions', () => ({
+  default: () => <section data-testid="home-agents" />,
+}));
+
 const api = {
   readySites: vi.fn(),
   deployments: vi.fn(),
@@ -62,6 +67,8 @@ const props: HomeProps = {
   waiting: 0,
   onPlace: vi.fn(),
   onProduct: vi.fn(),
+  // The files' card has its own test.
+  files: null,
 };
 
 beforeEach(() => {

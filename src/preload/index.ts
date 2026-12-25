@@ -371,6 +371,57 @@ const desktopAPI: DesktopAPI = {
     setDeploymentState: change =>
       ipcRenderer.invoke(IPC.appsDeploymentState, change),
   },
+  home: {
+    agents: () => ipcRenderer.invoke(IPC.homeAgents),
+    act: act => ipcRenderer.invoke(IPC.homeAgentsAct, act),
+  },
+  decks: {
+    open: (folder, deckId) =>
+      ipcRenderer.invoke(
+        IPC.decksOpen,
+        deckId ? { folder, deckId } : { folder }
+      ),
+    create: (folder, title) =>
+      ipcRenderer.invoke(IPC.decksNew, { folder, title }),
+    stop: folder => ipcRenderer.invoke(IPC.decksStop, folder ? { folder } : {}),
+    list: () => ipcRenderer.invoke(IPC.decksList),
+    onChanged: callback => on(IPC.decksChanged, () => callback()),
+    openFile: path => ipcRenderer.invoke(IPC.decksOpenFile, { path }),
+  },
+  files: {
+    open: path => ipcRenderer.invoke(IPC.filesOpen, { path }),
+    pick: kind => ipcRenderer.invoke(IPC.filesPick, kind ? { kind } : {}),
+    create: (kind, name, text) =>
+      ipcRenderer.invoke(IPC.filesCreate, { kind, name, text }),
+    save: save => ipcRenderer.invoke(IPC.filesSave, save),
+    pickSaveAs: path => ipcRenderer.invoke(IPC.filesPickSaveAs, { path }),
+    close: path => ipcRenderer.invoke(IPC.filesClose, { path }),
+    recent: () => ipcRenderer.invoke(IPC.filesRecent),
+    forgetRecent: path => ipcRenderer.invoke(IPC.filesForgetRecent, { path }),
+    unsaved: names => ipcRenderer.invoke(IPC.filesUnsaved, { names }),
+    asked: () => ipcRenderer.invoke(IPC.filesAsked),
+    savedAll: ok => ipcRenderer.invoke(IPC.filesSavedAll, { ok }),
+    onChanged: callback =>
+      on(IPC.filesChanged, payload => {
+        const change = payload as { path?: unknown; mtimeMs?: unknown };
+        if (
+          change &&
+          typeof change.path === 'string' &&
+          (change.mtimeMs === null || typeof change.mtimeMs === 'number')
+        ) {
+          callback({ path: change.path, mtimeMs: change.mtimeMs });
+        }
+      }),
+    onOpenAsked: callback =>
+      on(IPC.filesOpenAsked, payload => {
+        const path = (payload as { path?: unknown } | undefined)?.path;
+        if (typeof path === 'string') {
+          callback(path);
+        }
+      }),
+    onSaveAll: callback => on(IPC.filesSaveAll, () => callback()),
+    onRecentChanged: callback => on(IPC.filesRecentChanged, () => callback()),
+  },
   attention: {
     front: uid => ipcRenderer.invoke(IPC.attentionFront, { uid }),
     onFocus: callback =>

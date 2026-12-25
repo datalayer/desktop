@@ -1,0 +1,356 @@
+/*
+ * Copyright (c) 2023-2025 Datalayer, Inc.
+ * Distributed under the terms of the Modified BSD License.
+ */
+
+/**
+ * The editors of the three kinds of file over stand-ins for their
+ * packages' editors: a document is unsaved from the first key and a save
+ * writes what the editor holds then, not the content it told last; a
+ * change made while a file is being written keeps the file unsaved, said
+ * before the save answers, whatever the package's editor says after; a
+ * deck's "unsaved" is the editor's own measure.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { act, render } from '@testing-library/react';
+import { createRef } from 'react';
+
+/** What each stand-in editor was last given, and how its save is asked. */
+const seen = vi.hoisted(() => ({
+  cells: null as null | Record<string, (...given: never[]) => unknown>,
+  deck: null as null | Record<string, unknown>,
+  docs: null as null | Record<string, unknown>,
+}));
+
+vi.mock('@datalayer/cells/editor', async () => {
+  const { forwardRef, useImperativeHandle } = await import('react');
+  return {
+    parseCellsFile: (text: string) => JSON.parse(text),
+    serializeCellsFile: (workbook: unknown) => JSON.stringify(workbook),
+    SpreadsheetEditor: forwardRef<unknown, Record<string, never>>(
+      (props, ref) => {
+        seen.cells = props;
+        useImperativeHandle(ref, () => ({
+          // As the package's: the host's save, then "saved" whatever came meanwhile.
+          save: async () => {
+            await (seen.cells?.onSave as (workbook: unknown) => unknown)({
+              sheets: ['now'],
+            });
+            return true;
+          },
+        }));
+        return null;
+      }
+    ),
+  };
+});
+
+vi.mock('@datalayer/decks', async () => {
+  const { forwardRef, useImperativeHandle } = await import('react');
+  return {
+    YAML_SPEC_TEXT: { parse: (text: string) => ({ value: JSON.parse(text) }) },
+    deckSpecToYaml: (spec: unknown) => JSON.stringify(spec),
+    DeckEditor: forwardRef<unknown, Record<string, unknown>>((props, ref) => {
+      seen.deck = props;
+      useImperativeHandle(ref, () => ({
+        save: async () => {
+          await (seen.deck?.onSave as (spec: unknown) => unknown)({
+            slides: ['now'],
+          });
+          return true;
+        },
+      }));
+      return null;
+    }),
+  };
+});
+
+vi.mock('@datalayer/decks/plugin', () => ({
+  useDeckToolbarItems: () => [],
+  useContributedDeckComponents: () => undefined,
+}));
+
+vi.mock('@datalayer/docs/lib/embed', () => ({
+  parseDocsFile: (text: string) => JSON.parse(text),
+  serializeDocsFile: (file: unknown) => JSON.stringify(file),
+  DocEditor: (props: Record<string, unknown>) => {
+    seen.docs = props;
+    return null;
+  },
+}));
+
+vi.mock('@datalayer/docs/style/index.css', () => ({}));
+
+import CellsFileBody from '../CellsFileBody';
+import DeckFileBody from '../DeckFileBody';
+import DocsFileBody from '../DocsFileBody';
+import type { FileBodyHandle } from '../types';
+
+const onDirty = vi.fn();
+
+/** A write that ends when the test says. */
+const slowWrite = () => {
+  const texts: string[] = [];
+  const ends: (() => void)[] = [];
+  const write = vi.fn(
+    (text: string) =>
+      new Promise<void>(resolve => {
+        texts.push(text);
+        ends.push(resolve);
+      })
+  );
+  return { write, texts, end: () => ends.shift()?.() };
+};
+
+beforeEach(() => {
+  onDirty.mockReset();
+  seen.cells = null;
+  seen.deck = null;
+  seen.docs = null;
+});
+
+describe('a document', () => {
+  /** The editor as the extension sees it: its update listeners. */
+  const editorOf = (extensions: unknown) => {
+    const listeners: ((update: unknown) => void)[] = [];
+    const [extension] = extensions as [
+      { register: (editor: unknown) => () => void },
+    ];
+    extension.register({
+      registerUpdateListener: (listener: (update: unknown) => void) => {
+        listeners.push(listener);
+        return () => undefined;
+      },
+    });
+    const state = (content: unknown, empty = false) => ({
+      toJSON: () => content,
+      isEmpty: () => empty,
+    });
+    return {
+      /** A key: the content changed, from what it was. */
+      type: (content: unknown, before: unknown = {}) =>
+        listeners.forEach(listener =>
+          listener({
+            editorState: state(content),
+            prevEditorState: state(before),
+            dirtyElements: new Map([['root', true]]),
+            dirtyLeaves: new Set(),
+          })
+        ),
+      /** The caret moved: nothing of the content changed. */
+      select: (content: unknown) =>
+        listeners.forEach(listener =>
+          listener({
+            editorState: state(content),
+            prevEditorState: state(content),
+            dirtyElements: new Map(),
+            dirtyLeaves: new Set(),
+          })
+        ),
+      /** The file's content put in the editor as it is built. */
+      fill: (content: unknown) =>
+        listeners.forEach(listener =>
+          listener({
+            editorState: state(content),
+            prevEditorState: state(null, true),
+            dirtyElements: new Map([['root', true]]),
+            dirtyLeaves: new Set(),
+          })
+        ),
+    };
+  };
+
+  const shown = (write: (text: string) => Promise<void>) => {
+    const ref = createRef<FileBodyHandle>();
+    render(
+      <DocsFileBody
+        ref={ref}
+        text={JSON.stringify({ title: 'Notes', content: { v: 1 } })}
+        fileKey="d1"
+        stem="notes"
+        write={write}
+        onDirty={onDirty}
+      />
+    );
+    return { ref, editor: editorOf(seen.docs?.extensions) };
+  };
+
+  it('is unsaved from the first key, and saves what the editor holds, not what it told last', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const { ref, editor } = shown(write);
+    editor.fill({ v: 1 });
+    editor.select({ v: 1 });
+    expect(onDirty).not.toHaveBeenCalled();
+    // A key, then Save at once: the editor has told nothing yet.
+    editor.type({ v: 2 });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    let written = false;
+    await act(async () => {
+      written = (await ref.current?.save()) ?? false;
+    });
+    expect(written).toBe(true);
+    expect(write).toHaveBeenCalledWith(
+      JSON.stringify({ title: 'Notes', content: { v: 2 } })
+    );
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+    // The content told a moment later is the one saved: still nothing unsaved.
+    (seen.docs?.onChange as (content: unknown) => void)({ v: 2 });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('saves the file as it was read when nothing was typed', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const { ref } = shown(write);
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(write).toHaveBeenCalledWith(
+      JSON.stringify({ title: 'Notes', content: { v: 1 } })
+    );
+  });
+
+  it('stays unsaved for a key pressed while it is written', async () => {
+    const { write, texts, end } = slowWrite();
+    const { ref, editor } = shown(write);
+    editor.type({ v: 2 });
+    let saving: Promise<boolean> | undefined;
+    act(() => {
+      saving = ref.current?.save();
+    });
+    editor.type({ v: 3 });
+    end();
+    await act(async () => {
+      expect(await saving).toBe(true);
+    });
+    expect(texts).toEqual([
+      JSON.stringify({ title: 'Notes', content: { v: 2 } }),
+    ]);
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    // Typing paused: what is held is not what was saved.
+    (seen.docs?.onChange as (content: unknown) => void)({ v: 3 });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    // An undo back to what was saved settles it.
+    (seen.docs?.onChange as (content: unknown) => void)({ v: 2 });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('answers a write refused with false, the file still unsaved', async () => {
+    const write = vi.fn().mockRejectedValue(new Error('changed on disk'));
+    const { ref, editor } = shown(write);
+    editor.type({ v: 2 });
+    await act(async () => {
+      expect(await ref.current?.save()).toBe(false);
+    });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe('a spreadsheet', () => {
+  const shown = (write: (text: string) => Promise<void>) => {
+    const ref = createRef<FileBodyHandle>();
+    render(
+      <CellsFileBody
+        ref={ref}
+        text={JSON.stringify({ sheets: [] })}
+        fileKey="c1"
+        stem="budget"
+        write={write}
+        onDirty={onDirty}
+      />
+    );
+    return ref;
+  };
+  const said = (state: { dirty: boolean; saving: boolean }) =>
+    (seen.cells?.onStateChange as (state: unknown) => void)(state);
+  const edit = () => (seen.cells?.onChange as () => void)();
+
+  it('saves through the editor, and says nothing unsaved before it answers', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const ref = shown(write);
+    edit();
+    said({ dirty: true, saving: false });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    await act(async () => {
+      expect(await ref.current?.save()).toBe(true);
+    });
+    expect(write).toHaveBeenCalledWith(JSON.stringify({ sheets: ['now'] }));
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('stays unsaved for a cell changed while it is written, whatever the editor says after', async () => {
+    const { write, end } = slowWrite();
+    const ref = shown(write);
+    edit();
+    said({ dirty: true, saving: false });
+    let saving: Promise<boolean> | undefined;
+    act(() => {
+      saving = ref.current?.save();
+    });
+    edit();
+    end();
+    await act(async () => {
+      expect(await saving).toBe(true);
+    });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    // The package's editor says "saved" once its save is back.
+    said({ dirty: false, saving: false });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    // The next save, nothing changed meanwhile, settles it.
+    const again = ref.current?.save();
+    end();
+    await act(async () => {
+      expect(await again).toBe(true);
+    });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+    said({ dirty: false, saving: false });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('a deck', () => {
+  const shown = (write: (text: string) => Promise<void>) => {
+    const ref = createRef<FileBodyHandle>();
+    render(
+      <DeckFileBody
+        ref={ref}
+        text={JSON.stringify({ deck: {}, slides: [] })}
+        fileKey="k1"
+        stem="talk"
+        write={write}
+        onDirty={onDirty}
+      />
+    );
+    return ref;
+  };
+  const edit = () => (seen.deck?.onChange as () => void)();
+
+  it('leaves "unsaved" to the editor: the deck it started from, then each one it saved', () => {
+    shown(vi.fn());
+    expect(seen.deck?.defaultValue).toEqual({ deck: {}, slides: [] });
+    // A host's own "saved" deck would never follow the saves.
+    expect(seen.deck?.savedValue).toBeUndefined();
+    (seen.deck?.onStateChange as (state: unknown) => void)({ dirty: true });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+  });
+
+  it('says nothing unsaved before a save answers, or a change made while it was written', async () => {
+    const { write, end } = slowWrite();
+    const ref = shown(write);
+    edit();
+    let saving = ref.current?.save();
+    end();
+    await act(async () => {
+      expect(await saving).toBe(true);
+    });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+    edit();
+    saving = ref.current?.save();
+    edit();
+    end();
+    await act(async () => {
+      expect(await saving).toBe(true);
+    });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+  });
+});
