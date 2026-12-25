@@ -19,6 +19,7 @@ import { spawn } from 'child_process';
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
+import { AGENT_MIN_VERSION } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('electron', () => ({
@@ -69,7 +70,7 @@ const CLAUDE_CODE_SPEC = {
 const STUB = `#!${process.execPath}
 const http = require('http');
 if (process.argv[2] === '--version') {
-  console.log(process.env.STUB_AGENT_VERSION || 'Agent Runtimes Chat v1.13.83');
+  console.log(process.env.STUB_AGENT_VERSION || 'Agent Runtimes Chat v${AGENT_MIN_VERSION}');
   process.exit(0);
 }
 if (process.argv[2] !== 'run' || process.argv[3] !== 'local:') {
@@ -181,7 +182,7 @@ describe('the local runtime', () => {
     if (!old.ok) {
       expect(old.reason).toBe('too-old');
       expect(old.sentence).toBe(
-        `\`agent\` at ${agentPath} is agent-runtimes 1.13.81, and Datalayer Desktop needs 1.13.83 or later: ` +
+        `\`agent\` at ${agentPath} is agent-runtimes 1.13.81, and Datalayer Desktop needs ${AGENT_MIN_VERSION} or later: ` +
           "update it with `uv tool install 'agent-runtimes[shield]'`."
       );
     }
@@ -189,7 +190,7 @@ describe('the local runtime', () => {
     expect(await runtimes.detect()).toEqual({
       ok: true,
       path: agentPath,
-      version: '1.13.83',
+      version: AGENT_MIN_VERSION,
     });
   });
 
@@ -199,7 +200,7 @@ describe('the local runtime', () => {
     runtimes.onChange(() => changes.push(runtimes.list().length));
     const runtime = await runtimes.ensureRunning(folder);
     expect(runtime.url).toBe(`http://127.0.0.1:${runtime.port}`);
-    expect(runtime.version).toBe('1.13.83');
+    expect(runtime.version).toBe(AGENT_MIN_VERSION);
     expect(runtime.folderName).toBe('project');
     expect(runtimes.list()).toHaveLength(1);
     expect(await runtimes.ensureRunning(folder)).toBe(runtime);
