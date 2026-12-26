@@ -7,7 +7,9 @@
  * The list of artifacts Spaces shows on both its sides, the cloud spaces
  * and this machine: documents, notebooks, decks and spreadsheets grouped by
  * kind (one kind alone when filtered on), each with its kind's mark, its
- * name, where it is and when it last changed when that is known.
+ * name, where it is and when it last changed when that is known. A click
+ * anywhere on a row opens its artifact; a kind with nothing yet offers to
+ * create one.
  *
  * The actions are the same on both sides, under the same words: *New* (one
  * of the four kinds), *Open*, *Rename*, the side's own way of deleting
@@ -26,6 +28,7 @@ import React, { useState } from 'react';
 import {
   ActionList,
   ActionMenu,
+  CounterLabel,
   Heading,
   IconButton,
   Link,
@@ -33,7 +36,7 @@ import {
   Spinner,
   Text,
 } from '@primer/react';
-import { Box, Card, Notice } from '@datalayer/primer-addons';
+import { Box, Notice } from '@datalayer/primer-addons';
 import {
   AlertIcon,
   type Icon,
@@ -231,7 +234,7 @@ const ArtifactsManager: React.FC<ArtifactsManagerProps> = ({
           overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
-          gap: 3,
+          gap: 4,
           pr: 1,
         }}
       >
@@ -244,31 +247,68 @@ const ArtifactsManager: React.FC<ArtifactsManagerProps> = ({
           groupArtifacts(artifacts, filter).map(group => {
             const facts = ARTIFACT_FACTS[group.kind];
             const KindIcon = FILE_ICONS[facts.file];
+            const empty = group.artifacts.length === 0;
             return (
-              <Card
+              <Box
                 key={group.kind}
                 as="section"
-                border
-                shadow="none"
                 aria-label={facts.plural}
                 data-artifact-group={group.kind}
-                sx={{ p: 3, gap: 2 }}
+                sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}
               >
-                <Heading
-                  as="h3"
+                <Box
                   sx={{
-                    fontSize: 1,
-                    m: 0,
-                    color: 'fg.muted',
-                    fontWeight: 600,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 2,
+                    px: 2,
+                    pb: 1,
+                    borderBottom: '1px solid',
+                    borderColor: 'border.muted',
                   }}
                 >
-                  {`${facts.plural} (${group.artifacts.length})`}
-                </Heading>
-                {group.artifacts.length === 0 ? (
-                  <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
-                    {ARTIFACTS_WORDS.none(group.kind)}
-                  </Text>
+                  <Heading
+                    as="h3"
+                    sx={{
+                      fontSize: 0,
+                      m: 0,
+                      color: 'fg.muted',
+                      fontWeight: 600,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                    }}
+                  >
+                    {facts.plural}
+                  </Heading>
+                  <CounterLabel>{group.artifacts.length}</CounterLabel>
+                </Box>
+                {empty ? (
+                  <Box
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 2,
+                      px: 2,
+                      py: 2,
+                      color: 'fg.muted',
+                    }}
+                  >
+                    <KindIcon size={16} />
+                    <Text sx={{ fontSize: 1 }}>
+                      {ARTIFACTS_WORDS.none(group.kind)}
+                    </Text>
+                    {canCreate ? (
+                      <Link
+                        as="button"
+                        type="button"
+                        data-new-artifact-inline={group.kind}
+                        onClick={() => onNew(group.kind)}
+                        sx={{ fontSize: 1 }}
+                      >
+                        {facts.create}
+                      </Link>
+                    ) : null}
+                  </Box>
                 ) : (
                   <Box as="ul" sx={{ listStyle: 'none', m: 0, p: 0 }}>
                     {group.artifacts.map(artifact => {
@@ -280,13 +320,45 @@ const ArtifactsManager: React.FC<ArtifactsManagerProps> = ({
                           data-artifact={artifact.id}
                           data-artifact-kind={artifact.kind}
                           sx={{
+                            // The whole row opens the artifact: its name's
+                            // button is stretched over it, the row's other
+                            // buttons sit above.
+                            position: 'relative',
                             display: 'flex',
                             alignItems: 'center',
-                            gap: 2,
-                            py: 1,
+                            gap: 3,
+                            px: 2,
+                            py: 2,
+                            borderRadius: 2,
+                            cursor: 'pointer',
+                            transition: 'background-color 80ms ease',
+                            '& [data-artifact-actions]': { opacity: 0.45 },
+                            '&:hover, &:focus-within': {
+                              bg: 'canvas.subtle',
+                              '& [data-artifact-actions]': { opacity: 1 },
+                              '& [data-artifact-mark]': {
+                                color: 'accent.fg',
+                                borderColor: 'accent.muted',
+                              },
+                            },
                           }}
                         >
-                          <Box sx={{ color: 'fg.muted', display: 'flex' }}>
+                          <Box
+                            data-artifact-mark
+                            sx={{
+                              flexShrink: 0,
+                              width: 32,
+                              height: 32,
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              borderRadius: 2,
+                              border: '1px solid',
+                              borderColor: 'border.default',
+                              bg: 'canvas.default',
+                              color: 'fg.muted',
+                            }}
+                          >
                             <KindIcon size={16} aria-label={facts.label} />
                           </Box>
                           <Box sx={{ flex: 1, minWidth: 0 }}>
@@ -296,8 +368,21 @@ const ArtifactsManager: React.FC<ArtifactsManagerProps> = ({
                               title={`${ARTIFACTS_WORDS.open} ${artifact.name}`}
                               onClick={() => onOpen(artifact)}
                               sx={{
+                                display: 'block',
+                                maxWidth: '100%',
+                                textAlign: 'left',
                                 fontWeight: 'semibold',
                                 color: 'fg.default',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                '&:hover': { textDecoration: 'none' },
+                                '&::after': {
+                                  content: '""',
+                                  position: 'absolute',
+                                  inset: 0,
+                                  borderRadius: 2,
+                                },
                               }}
                             >
                               {artifact.name}
@@ -319,43 +404,56 @@ const ArtifactsManager: React.FC<ArtifactsManagerProps> = ({
                                 .join(' · ')}
                             </Text>
                           </Box>
-                          <IconButton
-                            icon={PencilIcon}
-                            aria-label={`${ARTIFACTS_WORDS.rename}: ${artifact.name}`}
-                            title={ARTIFACTS_WORDS.rename}
-                            size="small"
-                            variant="invisible"
-                            onClick={() => onRename(artifact)}
-                          />
-                          {more
-                            .filter(
-                              action => action.offered?.(artifact) ?? true
-                            )
-                            .map(action => (
-                              <IconButton
-                                key={action.key}
-                                icon={action.icon}
-                                aria-label={`${action.label}: ${artifact.name}`}
-                                title={action.label}
-                                size="small"
-                                variant="invisible"
-                                onClick={() => action.run(artifact)}
-                              />
-                            ))}
-                          <IconButton
-                            icon={TrashIcon}
-                            aria-label={`${deleteLabel}: ${artifact.name}`}
-                            title={deleteLabel}
-                            size="small"
-                            variant="invisible"
-                            onClick={() => onDelete(artifact)}
-                          />
+                          <Box
+                            data-artifact-actions
+                            sx={{
+                              position: 'relative',
+                              zIndex: 1,
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: 1,
+                              transition: 'opacity 80ms ease',
+                            }}
+                          >
+                            <IconButton
+                              icon={PencilIcon}
+                              aria-label={`${ARTIFACTS_WORDS.rename}: ${artifact.name}`}
+                              title={ARTIFACTS_WORDS.rename}
+                              size="small"
+                              variant="invisible"
+                              onClick={() => onRename(artifact)}
+                            />
+                            {more
+                              .filter(
+                                action => action.offered?.(artifact) ?? true
+                              )
+                              .map(action => (
+                                <IconButton
+                                  key={action.key}
+                                  icon={action.icon}
+                                  aria-label={`${action.label}: ${artifact.name}`}
+                                  title={action.label}
+                                  size="small"
+                                  variant="invisible"
+                                  onClick={() => action.run(artifact)}
+                                />
+                              ))}
+                            <IconButton
+                              icon={TrashIcon}
+                              aria-label={`${deleteLabel}: ${artifact.name}`}
+                              title={deleteLabel}
+                              size="small"
+                              variant="invisible"
+                              onClick={() => onDelete(artifact)}
+                              sx={{ '&:hover': { color: 'danger.fg' } }}
+                            />
+                          </Box>
                         </Box>
                       );
                     })}
                   </Box>
                 )}
-              </Card>
+              </Box>
             );
           })
         )}

@@ -64,8 +64,11 @@ test('signed out, the menu lists Spaces between Agent Server and Help, usable wi
 
   const spaces = await menuOf(app, 'Spaces');
   expect(spaces?.enabled).toBe(true);
-  // Every entry is of the files of this machine or leads to their list.
-  expect(spaces?.entries.filter(entry => !entry.enabled)).toEqual([]);
+  // The files of this machine and their list need no account; the cloud
+  // spaces are the account's.
+  expect(spaces?.entries.map(entry => [entry.label, entry.enabled])).toEqual(
+    SPACES_MENU.map(label => [label, label !== 'Cloud spaces'])
+  );
   // What needs the account waits for it.
   for (const label of ['Agent Ready', 'Agent Studio', 'Agent Server']) {
     expect((await menuOf(app, label))?.enabled, label).toBe(false);

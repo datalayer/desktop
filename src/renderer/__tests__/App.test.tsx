@@ -480,19 +480,12 @@ describe('Spaces with nobody signed in', () => {
     expect(screen.queryByTestId('product-sidebar')).toBeNull();
   });
 
-  it('shows Cloud spaces when asked, signed out, and its Sign in leads to the Login page', async () => {
-    const user = userEvent.setup();
+  it('does not go to Cloud spaces, signed out: they are the account’s', async () => {
     await started();
     act(() => menuAction('command:go-spaces-cloud'));
-    await waitFor(() => expect(spaces().section).toBe('cloud'));
-    expect(spaces().signedIn).toBe('false');
-    expect(screen.getByTestId('spaces')).toBeVisible();
-    await user.click(
-      screen.getByRole('button', { name: 'sign in from Spaces' })
-    );
-    expect(spaces().active).toBe('false');
     expect(screen.getByTestId('login')).toBeVisible();
     expect(screen.getByTestId('signed-out-files')).not.toBeVisible();
+    expect(spaces().active).toBe('false');
   });
 
   it('goes nowhere else: a command of another product waits for the sign-in', async () => {

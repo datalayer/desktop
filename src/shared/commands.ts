@@ -20,11 +20,11 @@
 
 import {
   ACCOUNT_PLACES,
+  LOCAL_FILES_PLACE,
   type PlaceId,
   PRODUCT_KEYS,
   type ProductKey,
   productOf,
-  productOfPlace,
   SECTIONS,
   SETTINGS_PLACE,
   WEB_LINKS,
@@ -279,19 +279,22 @@ export const commandAction = (id: string): `command:${string}` =>
 /**
  * Whether a command runs with nobody signed in: the files of this machine
  * are the machine's, not the account's — created, opened and saved without
- * one — and Spaces lists them, so Spaces and its sections are gone to as
- * well. Every other command waits for the sign-in.
+ * one — and Spaces lists them under *This machine*, so Spaces is opened
+ * and that section gone to as well. Every other command waits for the
+ * sign-in, the cloud spaces among them: they are the account's. The menu
+ * bar greys out what this refuses, and the page runs nothing it refuses.
  *
  * @param command - The command.
  *
- * @returns True for a command on the files, and for one that opens Spaces.
+ * @returns True for a command on the files, for the one that opens Spaces
+ *   and for the one that goes to the files of this machine.
  */
 export function runsSignedOut(command: Command): boolean {
   const run = command.run;
   return (
     run.kind === 'files' ||
     (run.kind === 'product' && run.product === 'spaces') ||
-    (run.kind === 'go' && productOfPlace(run.place) === 'spaces')
+    (run.kind === 'go' && run.place === LOCAL_FILES_PLACE)
   );
 }
 

@@ -28,8 +28,11 @@ import { AlertIcon } from '@primer/octicons-react';
 import {
   DeckEditor,
   type DeckEditorHandle,
+  DecksHostProvider,
   type DeckSpec,
+  type DecksTheme,
   deckSpecToYaml,
+  useDeckThemeOverride,
   YAML_SPEC_TEXT,
 } from '@datalayer/decks';
 import {
@@ -37,6 +40,25 @@ import {
   useDeckToolbarItems,
 } from '@datalayer/decks/plugin';
 import type { FileBodyHandle, FileBodyProps } from './types';
+import { useThemeStore } from '../../theme/themeStore';
+
+/**
+ * The theme a deck is drawn in here: the app's own theme and colour mode
+ * (the deck's *Follow the host*), with what the deck asks for itself laid
+ * over. Without it the deck would wear the decks package's default theme,
+ * not the one the app around it wears.
+ */
+export function useDesktopDeckTheme(): DecksTheme {
+  const theme = useThemeStore(state => state.theme);
+  const colorMode = useThemeStore(state => state.colorMode);
+  const asked = useDeckThemeOverride();
+  return {
+    theme: asked.variant ?? theme,
+    colorMode: asked.colorMode ?? colorMode,
+  };
+}
+
+const DECKS_HOST = { useTheme: useDesktopDeckTheme };
 
 /** The deck a `.deck` file's text holds, or why it is none. */
 export function deckOfText(
@@ -99,23 +121,29 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
       );
     }
     return (
-      <DeckEditor
-        ref={editor}
-        defaultValue={read.spec}
-        specText={YAML_SPEC_TEXT}
-        toolbar={toolbar}
-        deckKey={fileKey}
-        hideSave
-        editText
-        onChange={() => {
-          changes.current += 1;
-        }}
-        onSave={spec => {
-          written.current = changes.current;
-          return write(deckSpecToYaml(spec));
-        }}
-        onStateChange={state => onDirty(state.dirty)}
-      />
+      <DecksHostProvider host={DECKS_HOST}>
+        <DeckEditor
+          ref={editor}
+          defaultValue={read.spec}
+          specText={YAML_SPEC_TEXT}
+          toolbar={toolbar}
+          deckKey={fileKey}
+          hideSave
+          // The slide takes the width (no thumbnails until asked for) and
+          // the buttons show their mark alone, each named by its tooltip.
+          thumbnailsOpen={false}
+          markControls
+          editText
+          onChange={() => {
+            changes.current += 1;
+          }}
+          onSave={spec => {
+            written.current = changes.current;
+            return write(deckSpecToYaml(spec));
+          }}
+          onStateChange={state => onDirty(state.dirty)}
+        />
+      </DecksHostProvider>
     );
   }
 );

@@ -18,6 +18,7 @@ import {
   launchApp,
   loginHeading,
   menuLabels,
+  menuOf,
   signInWithToken,
   windowUrls,
   sidebar,
@@ -56,11 +57,21 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
     await window.getByRole('button', { name: /User menu for/ }).click();
     await window.getByRole('menuitem', { name: 'Sign out' }).click();
     await expect(loginHeading(window)).toBeVisible({ timeout: 30_000 });
-    expect((await menuLabels(app)).File).toEqual([
-      'Work in a folder…',
-      'Import a session…',
-      'Quit',
-    ]);
+    // Signed out, File lists the same entries: only Quit needs no account.
+    await expect
+      .poll(async () =>
+        (await menuOf(app, 'File'))?.entries.map(entry => [
+          entry.label,
+          entry.enabled,
+        ])
+      )
+      .toEqual([
+        ['Work in a folder…', false],
+        ['New session on Datalayer…', false],
+        ['Import a session…', false],
+        ['Sign out', false],
+        ['Quit', true],
+      ]);
   } finally {
     await launched.close();
   }

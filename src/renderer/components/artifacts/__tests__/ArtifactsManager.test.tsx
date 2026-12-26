@@ -57,6 +57,9 @@ const groups = (): Array<string | null> =>
     group.getAttribute('data-artifact-group')
   );
 
+const group = (kind: string): HTMLElement =>
+  document.querySelector(`[data-artifact-group="${kind}"]`) as HTMLElement;
+
 const row = (id: string): HTMLElement =>
   document.querySelector(`[data-artifact="${id}"]`) as HTMLElement;
 
@@ -65,14 +68,46 @@ describe('ArtifactsManager', () => {
     shown(<ArtifactsManager {...props()} />);
     expect(groups()).toEqual(['document', 'notebook', 'deck', 'spreadsheet']);
     expect(
-      screen.getByRole('heading', { name: 'Documents (1)' })
+      screen.getByRole('heading', { name: 'Documents' })
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { name: 'Spreadsheets (0)' })
-    ).toBeInTheDocument();
+    expect(group('document').textContent).toContain('Documents1');
+    expect(group('spreadsheet').textContent).toContain('Spreadsheets0');
     expect(screen.getByText('No spreadsheet yet.')).toBeInTheDocument();
     expect(row('d1').getAttribute('data-artifact-kind')).toBe('deck');
     expect(within(row('d1')).getByLabelText('Deck')).toBeInTheDocument();
+  });
+
+  it('offers to create one where a kind has none, when one can be', async () => {
+    const user = userEvent.setup();
+    const given = props();
+    const { unmount } = shown(<ArtifactsManager {...given} />);
+    await user.click(
+      within(group('spreadsheet')).getByRole('button', {
+        name: 'New spreadsheet',
+      })
+    );
+    expect(given.onNew).toHaveBeenCalledWith('spreadsheet');
+    unmount();
+    shown(<ArtifactsManager {...given} canCreate={false} />);
+    expect(
+      within(group('spreadsheet')).queryByRole('button', {
+        name: 'New spreadsheet',
+      })
+    ).toBeNull();
+  });
+
+  it('opens an artifact from anywhere on its row: its name is stretched over it', () => {
+    shown(<ArtifactsManager {...props()} />);
+    const name = within(row('d1')).getByRole('button', { name: 'Roadmap' });
+    expect(row('d1').contains(name)).toBe(true);
+    // The row's other buttons sit above the stretched name.
+    const actions = row('d1').querySelector('[data-artifact-actions]');
+    expect(
+      within(actions as HTMLElement).getByRole('button', {
+        name: 'Rename: Roadmap',
+      })
+    ).toBeInTheDocument();
+    expect((actions as HTMLElement).contains(name)).toBe(false);
   });
 
   it('says where each is, and when it last changed when that is known', () => {

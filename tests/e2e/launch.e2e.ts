@@ -15,6 +15,7 @@ import {
   launchApp,
   loginHeading,
   menuLabels,
+  menuOf,
   windowUrls,
   type LaunchedApp,
 } from './app';
@@ -54,7 +55,7 @@ test('embeds no web page: one window, no child view', async () => {
   expect(seen.childViews).toBe(0);
 });
 
-test('the menu, signed out: no session on Datalayer, no sign-out, no stop', async () => {
+test('the menu, signed out: every entry listed, what needs the account greyed out', async () => {
   const menu = await menuLabels(launched.app);
   expect(Object.keys(menu)).toEqual([
     'File',
@@ -67,7 +68,39 @@ test('the menu, signed out: no session on Datalayer, no sign-out, no stop', asyn
     'Help',
   ]);
   // The files of this machine are under Spaces.
-  expect(menu.File).toEqual(['Work in a folder…', 'Import a session…', 'Quit']);
+  // What needs the account is listed too, greyed out.
+  expect(menu.File).toEqual([
+    'Work in a folder…',
+    'New session on Datalayer…',
+    'Import a session…',
+    'Sign out',
+    'Quit',
+  ]);
+  expect((await menuOf(launched.app, 'File'))?.entries).toMatchObject([
+    { label: 'Work in a folder…', enabled: false },
+    { label: 'New session on Datalayer…', enabled: false },
+    { label: 'Import a session…', enabled: false },
+    { label: 'Sign out', enabled: false },
+    { label: 'Quit', enabled: true },
+  ]);
+  // The window and the clipboard need no account; the pages of the account do.
+  expect((await menuOf(launched.app, 'Edit'))?.enabled).toBe(true);
+  const view = await menuOf(launched.app, 'View');
+  expect(view?.enabled).toBe(true);
+  expect(view?.entries.slice(0, 6)).toMatchObject([
+    { label: 'Home', enabled: false },
+    { label: 'Profile', enabled: false },
+    { label: 'Settings…', enabled: false },
+    { label: 'Command palette…', enabled: false },
+    { label: 'Reload', enabled: true },
+    { label: 'Force Reload', enabled: true },
+  ]);
+  for (const label of ['Agent Ready', 'Agent Studio', 'Agent Server']) {
+    expect((await menuOf(launched.app, label))?.enabled, label).toBe(false);
+  }
+  const help = await menuOf(launched.app, 'Help');
+  expect(help?.enabled).toBe(true);
+  expect(help?.entries.filter(entry => !entry.enabled)).toEqual([]);
   expect(menu.View.slice(0, 4)).toEqual([
     'Home',
     'Profile',

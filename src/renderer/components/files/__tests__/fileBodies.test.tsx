@@ -15,13 +15,15 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render } from '@testing-library/react';
+import { act, render, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
 
 /** What each stand-in editor was last given, and how its save is asked. */
 const seen = vi.hoisted(() => ({
   cells: null as null | Record<string, (...given: never[]) => unknown>,
   deck: null as null | Record<string, unknown>,
+  deckHost: null as null | Record<string, unknown>,
+  deckAsks: {} as { variant?: string; colorMode?: string },
   docs: null as null | Record<string, unknown>,
   /** The app's Jupyter service manager, as jupyter-react's store holds it. */
   manager: undefined as unknown,
@@ -69,6 +71,17 @@ vi.mock('@datalayer/decks', async () => {
   return {
     YAML_SPEC_TEXT: { parse: (text: string) => ({ value: JSON.parse(text) }) },
     deckSpecToYaml: (spec: unknown) => JSON.stringify(spec),
+    DecksHostProvider: ({
+      host,
+      children,
+    }: {
+      host: Record<string, unknown>;
+      children: React.ReactNode;
+    }) => {
+      seen.deckHost = host;
+      return children;
+    },
+    useDeckThemeOverride: () => seen.deckAsks,
     DeckEditor: forwardRef<unknown, Record<string, unknown>>((props, ref) => {
       seen.deck = props;
       useImperativeHandle(ref, () => ({
@@ -101,7 +114,8 @@ vi.mock('@datalayer/docs/lib/embed', () => ({
 vi.mock('@datalayer/docs/style/index.css', () => ({}));
 
 import CellsFileBody from '../CellsFileBody';
-import DeckFileBody from '../DeckFileBody';
+import DeckFileBody, { useDesktopDeckTheme } from '../DeckFileBody';
+import { useThemeStore } from '../../../theme/themeStore';
 import DocsFileBody from '../DocsFileBody';
 import type { FileBodyHandle } from '../types';
 
@@ -125,6 +139,8 @@ beforeEach(() => {
   onDirty.mockReset();
   seen.cells = null;
   seen.deck = null;
+  seen.deckHost = null;
+  seen.deckAsks = {};
   seen.docs = null;
   seen.manager = undefined;
 });
@@ -451,5 +467,47 @@ describe('a deck', () => {
       expect(await saving).toBe(true);
     });
     expect(onDirty).toHaveBeenLastCalledWith(true);
+  });
+});
+
+describe('the theme a deck wears', () => {
+  it("follows its host: the app's theme and colour mode", () => {
+    useThemeStore.setState({ theme: 'agent', colorMode: 'dark' });
+    const { result } = renderHook(() => useDesktopDeckTheme());
+    expect(result.current).toEqual({ theme: 'agent', colorMode: 'dark' });
+  });
+
+  it("is the deck's own where the deck asks for one", () => {
+    useThemeStore.setState({ theme: 'agent', colorMode: 'dark' });
+    seen.deckAsks = { variant: 'matrix', colorMode: 'light' };
+    const { result } = renderHook(() => useDesktopDeckTheme());
+    expect(result.current).toEqual({ theme: 'matrix', colorMode: 'light' });
+  });
+
+  it("is given to the deck editor as its host's theme", () => {
+    render(
+      <DeckFileBody
+        fileKey="a.deck"
+        stem="a"
+        text={JSON.stringify({ deck: {}, slides: [] })}
+        write={async () => undefined}
+        onDirty={() => undefined}
+      />
+    );
+    expect(seen.deckHost?.useTheme).toBe(useDesktopDeckTheme);
+  });
+
+  it('opens with the thumbnails closed and the buttons as their marks alone', () => {
+    render(
+      <DeckFileBody
+        fileKey="a.deck"
+        stem="a"
+        text={JSON.stringify({ deck: {}, slides: [] })}
+        write={async () => undefined}
+        onDirty={() => undefined}
+      />
+    );
+    expect(seen.deck?.thumbnailsOpen).toBe(false);
+    expect(seen.deck?.markControls).toBe(true);
   });
 });

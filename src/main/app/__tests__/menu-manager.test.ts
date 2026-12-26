@@ -7,13 +7,12 @@
 
 /**
  * The menu: the template built from one pure function, asserted entry by
- * entry with the `when` of each — signed out: no session on Datalayer and
- * no sign-out; no local runtime: no stop; no session in front: no export
+ * entry with the `when` of each — no local runtime: no stop; no session in front: no export
  * and no agent of the session; the developer tools only when allowed;
  * macOS and the others; File, Edit and View, then a menu a product (Agent
  * Ready, Agent Studio, Agent Server) whose entries are the palette's own
- * commands; signed out, File left with the files of this machine and
- * every other menu but Help disabled — and the wiring: an entry's action
+ * commands; signed out, the same entries, each one usable or greyed out
+ * by whether it needs the account — and the wiring: an entry's action
  * sent to the renderer as `menu-action`, the menu rebuilt on sign-in.
  */
 
@@ -112,6 +111,27 @@ const enabledOf = (template: MenuEntry[]): Record<string, boolean> =>
       'type' in e ? [] : [[e.label, e.enabled !== false] as const]
     )
   );
+/** A state with every entry the menu can list: a file and a session in front, a runtime, a recent file, the developer tools. */
+const EVERYTHING: MenuState = {
+  ...base,
+  fileInFront: true,
+  localRuntimeRunning: true,
+  sessionInFront: true,
+  recentFiles: [{ path: '/home/ada/talk.deck', name: 'talk.deck' }],
+  devTools: true,
+};
+
+/** Every menu and entry of a template, `on` when usable and `off` when greyed out, a menu's entries indented under it. */
+const signedOutTable = (entries: MenuEntry[], indent = ''): string[] =>
+  entries.flatMap(entry =>
+    'type' in entry
+      ? []
+      : [
+          `${entry.enabled === false ? 'off' : 'on '} ${indent}${entry.label}`,
+          ...signedOutTable(entry.submenu || [], `${indent}  `),
+        ]
+  );
+
 const menu = (template: MenuEntry[], label: string): MenuEntry[] => {
   const found = template.find(e => !('type' in e) && e.label === label);
   return found && !('type' in found) ? found.submenu || [] : [];
@@ -132,8 +152,10 @@ describe('menuTemplate', () => {
     ]);
     expect(labels(menu(template, 'File'))).toEqual([
       'Work in a folder…',
+      'New session on Datalayer…',
       'Import a session…',
       '—',
+      'Sign out',
       'Quit',
     ]);
     expect(labels(menu(template, 'Spaces'))).toEqual([
@@ -211,7 +233,9 @@ describe('menuTemplate', () => {
     ]);
     expect(actionsOf(template)).toEqual([
       'work-in-folder',
+      'new-datalayer-session',
       'import-session',
+      'sign-out',
       'command:open-home',
       'command:go-home-profile',
       'command:go-home-settings',
@@ -303,13 +327,21 @@ describe('menuTemplate', () => {
     expect(actionsOf(template)).toContain('open-in-apps');
   });
 
-  it('a session in front while signed out: export, but no agent for it', () => {
+  it('a session in front while signed out: its export and its agent are listed, as signed in', () => {
     const template = menuTemplate({ ...base, sessionInFront: true });
-    expect(labels(menu(template, 'Agent Server')).slice(12, 14)).toEqual([
+    expect(labels(menu(template, 'Agent Server')).slice(12, 15)).toEqual([
       'Resume the last session',
       'Export the session…',
+      'Show the session’s agent',
     ]);
-    expect(actionsOf(template)).not.toContain('open-in-apps');
+    expect(labels(menu(template, 'Agent Server'))).toEqual(
+      labels(
+        menu(
+          menuTemplate({ ...base, signedIn: true, sessionInFront: true }),
+          'Agent Server'
+        )
+      )
+    );
   });
 
   it('the developer tools only when allowed', () => {
@@ -362,66 +394,239 @@ describe('menuTemplate', () => {
       'Report a problem',
       'GitHub',
     ]);
+    // Signed out, the same entries.
     const signedOut = menuTemplate({ ...base, platform: 'darwin' });
-    expect(labels(menu(signedOut, 'Datalayer Desktop'))).not.toContain(
-      'Sign out'
+    expect(labels(signedOut)).toEqual(labels(template));
+    expect(labels(menu(signedOut, 'Datalayer Desktop'))).toEqual(
+      labels(menu(template, 'Datalayer Desktop'))
     );
   });
 
-  it('signed out, File and Spaces keep the files of this machine and Quit, and every other menu but Help is disabled', () => {
-    const template = menuTemplate({
-      ...base,
-      fileInFront: true,
-      localRuntimeRunning: true,
-      recentFiles: [{ path: '/home/ada/talk.deck', name: 'talk.deck' }],
-    });
-    const usable = (entries: MenuEntry[]): string[] =>
-      entries.flatMap(e =>
-        'type' in e || e.enabled === false ? [] : [e.label]
-      );
-    // Spaces is listed, created in and opened from with no account.
-    expect(usable(menu(template, 'Spaces'))).toEqual([
-      'Open Spaces',
-      'Cloud spaces',
-      'This machine',
-      'New document…',
-      'New notebook…',
-      'New deck…',
-      'New spreadsheet…',
-      'Open a file…',
-      'Open recent',
+  it('signed out, every entry is listed and only what needs no account is usable', () => {
+    // `on`: usable signed out. `off`: listed, greyed out until the sign-in.
+    expect(signedOutTable(menuTemplate(EVERYTHING))).toEqual([
+      'on  File',
+      'off   Work in a folder…',
+      'off   New session on Datalayer…',
+      'off   Import a session…',
+      'on    Save the file',
+      'on    Save the file as…',
+      'on    Rename the file…',
+      'on    Move the file to the trash',
+      'off   Stop the local runtime',
+      'off   Sign out',
+      'on    Quit',
+      'on  Edit',
+      'on    Undo',
+      'on    Redo',
+      'on    Cut',
+      'on    Copy',
+      'on    Paste',
+      'on    Delete',
+      'on    Select All',
+      'on  View',
+      'off   Home',
+      'off   Profile',
+      'off   Settings…',
+      'off   Command palette…',
+      'on    Reload',
+      'on    Force Reload',
+      'on    Toggle Developer Tools',
+      'on    Actual Size',
+      'on    Zoom In',
+      'on    Zoom Out',
+      'on    Toggle Fullscreen',
+      'off Agent Ready',
+      'off   Open Agent Ready',
+      'off   Audit a website…',
+      'off   Past audits',
+      'off   On datalayer.ai',
+      'off     Files',
+      'off     Journeys',
+      'off     Evaluations',
+      'off     Compare',
+      'off     Monitoring',
+      'off Agent Studio',
+      'off   Open Agent Studio',
+      'off   Your agents',
+      'off   Environments',
+      'off   New agent on datalayer.ai',
+      'off Agent Server',
+      'off   Open Agent Server',
+      'off   Open approvals',
+      'off   Add a website…',
+      'off   Traffic',
+      'off   Running agents',
+      'off   Sessions',
+      'off   Websites',
+      'off   Actions',
+      'off   Permissions',
+      'off   Resume the last session',
+      'off   Export the session…',
+      'off   Show the session’s agent',
+      'off   On datalayer.ai',
+      'off     Pages',
+      'off     Activity',
+      'off     Playground',
+      'off     Sources',
+      'off     API',
+      'off     Connect',
+      'on  Spaces',
+      'on    Open Spaces',
+      'off   Cloud spaces',
+      'on    This machine',
+      'on    New document…',
+      'on    New notebook…',
+      'on    New deck…',
+      'on    New spreadsheet…',
+      'on    Open a file…',
+      'on    Open recent',
+      'on      talk.deck',
+      'on  Help',
+      'on    Datalayer docs',
+      'on    Report a problem',
+      'on    GitHub',
+      'on    About Datalayer Desktop',
     ]);
-    expect(usable(menu(template, 'File'))).toEqual([
-      'Save the file',
-      'Save the file as…',
-      'Rename the file…',
-      'Move the file to the trash',
-      'Quit',
-    ]);
-    // What needs the account is listed, and waits for it.
+  });
+
+  it('signed out on macOS, the app menu, Edit and Window are usable too, but for Sign out', () => {
     expect(
-      menu(template, 'File').flatMap(e =>
-        !('type' in e) && e.enabled === false ? [e.label] : []
-      )
+      signedOutTable(menuTemplate({ ...EVERYTHING, platform: 'darwin' }))
     ).toEqual([
-      'Work in a folder…',
-      'Import a session…',
-      'Stop the local runtime',
+      'on  Datalayer Desktop',
+      'on    About Datalayer Desktop',
+      'off   Sign out',
+      'on    Services',
+      'on    Hide Datalayer Desktop',
+      'on    Hide Others',
+      'on    Show All',
+      'on    Quit',
+      'on  File',
+      'off   Work in a folder…',
+      'off   New session on Datalayer…',
+      'off   Import a session…',
+      'on    Save the file',
+      'on    Save the file as…',
+      'on    Rename the file…',
+      'on    Move the file to the trash',
+      'off   Stop the local runtime',
+      'on  Edit',
+      'on    Undo',
+      'on    Redo',
+      'on    Cut',
+      'on    Copy',
+      'on    Paste',
+      'on    Paste and Match Style',
+      'on    Delete',
+      'on    Select All',
+      'on    Speech',
+      'on      Start Speaking',
+      'on      Stop Speaking',
+      'on  View',
+      'off   Home',
+      'off   Profile',
+      'off   Settings…',
+      'off   Command palette…',
+      'on    Reload',
+      'on    Force Reload',
+      'on    Toggle Developer Tools',
+      'on    Actual Size',
+      'on    Zoom In',
+      'on    Zoom Out',
+      'on    Toggle Fullscreen',
+      'off Agent Ready',
+      'off   Open Agent Ready',
+      'off   Audit a website…',
+      'off   Past audits',
+      'off   On datalayer.ai',
+      'off     Files',
+      'off     Journeys',
+      'off     Evaluations',
+      'off     Compare',
+      'off     Monitoring',
+      'off Agent Studio',
+      'off   Open Agent Studio',
+      'off   Your agents',
+      'off   Environments',
+      'off   New agent on datalayer.ai',
+      'off Agent Server',
+      'off   Open Agent Server',
+      'off   Open approvals',
+      'off   Add a website…',
+      'off   Traffic',
+      'off   Running agents',
+      'off   Sessions',
+      'off   Websites',
+      'off   Actions',
+      'off   Permissions',
+      'off   Resume the last session',
+      'off   Export the session…',
+      'off   Show the session’s agent',
+      'off   On datalayer.ai',
+      'off     Pages',
+      'off     Activity',
+      'off     Playground',
+      'off     Sources',
+      'off     API',
+      'off     Connect',
+      'on  Spaces',
+      'on    Open Spaces',
+      'off   Cloud spaces',
+      'on    This machine',
+      'on    New document…',
+      'on    New notebook…',
+      'on    New deck…',
+      'on    New spreadsheet…',
+      'on    Open a file…',
+      'on    Open recent',
+      'on      talk.deck',
+      'on  Window',
+      'on    Minimize',
+      'on    Close',
+      'on    Bring All to Front',
+      'on  Help',
+      'on    Datalayer docs',
+      'on    Report a problem',
+      'on    GitHub',
     ]);
-    expect(enabledOf(template)).toEqual({
-      File: true,
-      Edit: false,
-      View: false,
-      'Agent Ready': false,
-      'Agent Studio': false,
-      'Agent Server': false,
-      Spaces: true,
-      Help: true,
-    });
-    // Help's entries are all usable.
-    expect(
-      menu(template, 'Help').every(e => 'type' in e || e.enabled !== false)
-    ).toBe(true);
+  });
+
+  it('signed out, the menu lists what it lists signed in', () => {
+    const listed = (template: MenuEntry[]): string[] =>
+      signedOutTable(template).map(row => row.slice(4));
+    for (const platform of ['linux', 'darwin'] as const) {
+      expect(listed(menuTemplate({ ...EVERYTHING, platform }))).toEqual(
+        listed(menuTemplate({ ...EVERYTHING, platform, signedIn: true }))
+      );
+    }
+  });
+
+  it('signed out, an entry is usable only when the page runs it signed out', () => {
+    // What the menu leaves usable and sends to the page is a command the
+    // page runs with nobody signed in: no entry is clicked for nothing.
+    const usableActions = (entries: MenuEntry[]): string[] =>
+      entries.flatMap(entry =>
+        'type' in entry || entry.enabled === false
+          ? []
+          : [
+              ...(entry.action ? [entry.action] : []),
+              ...usableActions(entry.submenu || []),
+            ]
+      );
+    expect(usableActions(menuTemplate(EVERYTHING))).toEqual([
+      'command:save-file',
+      'command:save-file-as',
+      'command:rename-file',
+      'command:trash-file',
+      'command:open-spaces',
+      'command:go-spaces-local',
+      'command:new-docs-file',
+      'command:new-ipynb-file',
+      'command:new-deck-file',
+      'command:new-cells-file',
+      'command:open-file',
+    ]);
   });
 
   it('signed in, every menu is enabled', () => {
@@ -434,26 +639,6 @@ describe('menuTemplate', () => {
         e => 'type' in e || e.enabled !== false
       )
     ).toBe(true);
-  });
-
-  it('signed out on macOS, the app menu keeps About and Quit, Edit keeps paste, File and Spaces their files, the rest but Help is disabled', () => {
-    const template = menuTemplate({ ...base, platform: 'darwin' });
-    expect(enabledOf(template)).toEqual({
-      'Datalayer Desktop': true,
-      File: true,
-      Edit: true,
-      View: false,
-      'Agent Ready': false,
-      'Agent Studio': false,
-      'Agent Server': false,
-      Spaces: true,
-      Window: false,
-      Help: true,
-    });
-    const usable = menu(template, 'Datalayer Desktop')
-      .filter(e => !('type' in e) && e.enabled !== false)
-      .map(e => ('type' in e ? '—' : e.label));
-    expect(usable).toEqual(['About Datalayer Desktop', 'Quit']);
   });
 
   it('the shortcuts are in the menu', () => {
@@ -537,8 +722,16 @@ describe('the wiring', () => {
     ]);
     expect(enabledLabels(electron.built as Built[])).toEqual(
       onMac
-        ? ['Datalayer Desktop', 'File', 'Edit', 'Spaces', 'Help']
-        : ['File', 'Spaces', 'Help']
+        ? [
+            'Datalayer Desktop',
+            'File',
+            'Edit',
+            'View',
+            'Spaces',
+            'Window',
+            'Help',
+          ]
+        : ['File', 'Edit', 'View', 'Spaces', 'Help']
     );
     file.submenu!.find(e => e.label === 'Work in a folder…')!.click!();
     expect(electron.send).toHaveBeenCalledWith('menu-action', 'work-in-folder');
@@ -581,14 +774,22 @@ describe('the wiring', () => {
 });
 
 describe('signing out rebuilds the menu disabled', () => {
-  it('refreshMenu with signedIn false greys all but File, Spaces and Help again', () => {
+  it('refreshMenu with signedIn false greys the products’ menus again', () => {
     refreshMenu({ signedIn: true });
     refreshMenu({ signedIn: false });
     type Built = { label?: string; enabled?: boolean };
     expect(enabledLabels(electron.built as Built[])).toEqual(
       onMac
-        ? ['Datalayer Desktop', 'File', 'Edit', 'Spaces', 'Help']
-        : ['File', 'Spaces', 'Help']
+        ? [
+            'Datalayer Desktop',
+            'File',
+            'Edit',
+            'View',
+            'Spaces',
+            'Window',
+            'Help',
+          ]
+        : ['File', 'Edit', 'View', 'Spaces', 'Help']
     );
   });
 });
