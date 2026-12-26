@@ -15,7 +15,10 @@
  * - A source that did not start says why in `error`, and the editor is back
  *   to no source.
  * - Picking another source, or leaving the page, ends what was made for the
- *   one before.
+ *   one before; a manager ended is never handed out again, so a source
+ *   picked again waits for its own new connection.
+ * - Signing out leaves a cloud runtime: the editor is back to no source,
+ *   and says so. Pyodide and this machine need no account and stay.
  *
  * @module renderer/hooks/useKernelSource
  */
@@ -83,9 +86,10 @@ export function useKernelSource(
   const { folder, deps = KERNEL_SOURCE_DEPS } = options;
   const [source, setSource] = useState<KernelSource | null>(null);
   // What was made, and for which source: a manager is never handed to the
-  // editor of another source.
+  // editor of another source. A key of null: what was made was ended, and
+  // nothing is handed out until the next one started.
   const [service, setService] = useState<{
-    key: string;
+    key: string | null;
     manager: ServiceManager.IManager | null;
     ready: boolean;
   }>(() => ({
@@ -135,9 +139,34 @@ export function useKernelSource(
     );
     return () => {
       live = false;
-      made?.dispose();
+      if (made) {
+        const ended = made.manager;
+        made.dispose();
+        // Not this source's manager any more, also when the same source is
+        // picked again before the next one started.
+        setService(before =>
+          before.manager === ended
+            ? { key: null, manager: null, ready: false }
+            : before
+        );
+      }
     };
   }, [key, deps]);
+
+  // Signed out: a cloud runtime is the account's, and is left.
+  const authService = useService('authService');
+  useEffect(() => {
+    if (!authService) {
+      return;
+    }
+    return authService.onAuthStateChanged(change => {
+      const picked = sourceNow.current;
+      if (!change.current.isAuthenticated && picked?.type === 'cloud') {
+        setError(KERNEL_SOURCE_WORDS.signedOutLeft(picked.runtimeName));
+        setSource(null);
+      }
+    });
+  }, [authService]);
 
   const pick = useCallback((next: KernelSource | null) => {
     setError(null);
@@ -160,7 +189,9 @@ export function useKernelSource(
  * The kernel source of an editor of a space: with none picked it starts on
  * the live cloud runtime started last, when there is one; a cloud runtime
  * that ends leaves the editor with no source, and the next one is taken.
- * Pyodide and this machine are picked in the toolbar.
+ * Pyodide and this machine are picked in the toolbar. Nothing is taken
+ * while signed out, and a list asked before the account signed in or out
+ * is not taken from: its runtimes carry the tokens of the account before.
  *
  * @param options - As {@link useKernelSource}.
  *
@@ -171,6 +202,7 @@ export function useSpaceKernelSource(
 ): KernelSourceState {
   const state = useKernelSource(options);
   const runtimeService = useService('runtimeService');
+  const authService = useService('authService');
   const { source, pick, error } = state;
   const sourceRef = useRef(source);
   sourceRef.current = source;
@@ -190,13 +222,36 @@ export function useSpaceKernelSource(
     });
   }, [runtimeService, pick]);
 
-  // With no source: the live cloud runtime started last. A source that did
-  // not start keeps its sentence shown: nothing is picked over it.
+  // Counts what the account was told to be: a list asked before the last
+  // count is not taken from, with or without a source picked. The ref is
+  // read when a list comes back, the state asks the list again.
+  const account = useRef(0);
+  const [accountSeen, setAccountSeen] = useState(0);
   useEffect(() => {
-    if (!runtimeService || source || error) {
+    if (!authService) {
+      return;
+    }
+    return authService.onAuthStateChanged(() => {
+      account.current += 1;
+      setAccountSeen(account.current);
+    });
+  }, [authService]);
+
+  // With no source, signed in: the live cloud runtime started last. A
+  // source that did not start keeps its sentence shown: nothing is picked
+  // over it.
+  useEffect(() => {
+    if (
+      !runtimeService ||
+      !authService ||
+      source ||
+      error ||
+      !authService.isAuthenticated()
+    ) {
       return;
     }
     let live = true;
+    const asked = account.current;
     void (async () => {
       try {
         if (runtimeService.state === 'uninitialized') {
@@ -204,7 +259,13 @@ export function useSpaceKernelSource(
         }
         const runtimes = await runtimeService.listAllRuntimes();
         const first = defaultCloudSource(runtimes, Date.now());
-        if (live && first && !sourceRef.current) {
+        if (
+          live &&
+          first &&
+          !sourceRef.current &&
+          asked === account.current &&
+          authService.isAuthenticated()
+        ) {
           pick(first);
         }
       } catch (error) {
@@ -217,7 +278,7 @@ export function useSpaceKernelSource(
     return () => {
       live = false;
     };
-  }, [runtimeService, source, error, pick]);
+  }, [runtimeService, authService, source, error, pick, accountSeen]);
 
   return state;
 }

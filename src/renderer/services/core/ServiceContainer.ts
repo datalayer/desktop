@@ -112,7 +112,8 @@ export class ServiceContainer implements IServiceContainer {
       this.logger.debug('Lazily initializing RuntimeService');
       this._runtimeService = new RuntimeService(
         this.sdk,
-        this.loggerManager.createLogger('Runtime')
+        this.loggerManager.createLogger('Runtime'),
+        this.authService
       );
     }
     return this._runtimeService;

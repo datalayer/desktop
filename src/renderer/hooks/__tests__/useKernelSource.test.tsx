@@ -18,7 +18,11 @@ import type { KernelSourceDeps } from '../../services/kernelSources';
 
 const runtimes = vi.hoisted(() => ({
   listed: [] as unknown[],
+  // How the list is read, when a test holds it back.
+  list: null as (() => Promise<unknown[]>) | null,
+  signedIn: true,
   expired: [] as ((name: string) => void)[],
+  auth: [] as ((change: { current: { isAuthenticated: boolean } }) => void)[],
 }));
 
 vi.mock('../../contexts/ServiceContext', () => {
@@ -26,13 +30,28 @@ vi.mock('../../contexts/ServiceContext', () => {
   const service = {
     state: 'ready',
     initialize: async () => undefined,
-    listAllRuntimes: async () => runtimes.listed,
+    listAllRuntimes: async () =>
+      runtimes.list ? runtimes.list() : runtimes.listed,
     onRuntimeExpired: (callback: (name: string) => void) => {
       runtimes.expired.push(callback);
       return () => undefined;
     },
   };
-  return { useService: () => service };
+  const authService = {
+    isAuthenticated: () => runtimes.signedIn,
+    onAuthStateChanged: (
+      callback: (change: { current: { isAuthenticated: boolean } }) => void
+    ) => {
+      runtimes.auth.push(callback);
+      return () => {
+        runtimes.auth.splice(runtimes.auth.indexOf(callback), 1);
+      };
+    },
+  };
+  return {
+    useService: (name: string) =>
+      name === 'authService' ? authService : service,
+  };
 });
 
 import { useKernelSource, useSpaceKernelSource } from '../useKernelSource';
@@ -68,8 +87,23 @@ beforeEach(() => {
     proxy: vi.fn(async (url: string) => manager(url)),
   };
   runtimes.listed = [];
+  runtimes.list = null;
+  runtimes.signedIn = true;
   runtimes.expired = [];
+  runtimes.auth = [];
 });
+
+/** The account signs in or out: its state, then the change told. */
+const account = (signedIn: boolean) => {
+  runtimes.signedIn = signedIn;
+  act(() =>
+    [...runtimes.auth].forEach(callback =>
+      callback({ current: { isAuthenticated: signedIn } })
+    )
+  );
+};
+
+const signedOut = () => account(false);
 
 describe('the kernel source of an editor', () => {
   it('is none at first: a manager nothing runs on, and nothing started', () => {
@@ -130,6 +164,60 @@ describe('the kernel source of an editor', () => {
     expect(result.current.error).toBeNull();
   });
 
+  it('never hands out a manager it ended: a source picked again waits for its new connection', async () => {
+    const starts: ((made: ServiceManager.IManager) => void)[] = [];
+    deps.proxy = vi.fn(
+      () =>
+        new Promise<ServiceManager.IManager>(resolve => {
+          starts.push(resolve);
+        })
+    );
+    const { result } = renderHook(() => useKernelSource({ deps }));
+    act(() => result.current.pick(CLOUD));
+    const first = manager('first');
+    await waitFor(() => expect(starts).toHaveLength(1));
+    await act(async () => starts[0](first));
+    expect(result.current.manager).toBe(first);
+
+    // Another source, then the first one again before the other started.
+    act(() => result.current.pick({ type: 'local' }));
+    expect(first.isDisposed).toBe(true);
+    act(() => result.current.pick(CLOUD));
+    expect(result.current.key).toBe('cloud:r1');
+    expect(result.current.manager).toBeNull();
+    expect(result.current.ready).toBe(false);
+    expect(result.current.connecting).toBe(true);
+
+    const second = manager('second');
+    await waitFor(() => expect(starts).toHaveLength(2));
+    await act(async () => starts[1](second));
+    expect(result.current.manager).toBe(second);
+    expect(result.current.ready).toBe(true);
+    expect(second.isDisposed).toBe(false);
+  });
+
+  it('leaves a cloud runtime at sign-out and says so; Pyodide and this machine stay', async () => {
+    const { result } = renderHook(() => useKernelSource({ deps }));
+    act(() => result.current.pick(CLOUD));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const cloud = result.current.manager;
+    signedOut();
+    await waitFor(() => expect(result.current.source).toBeNull());
+    expect(result.current.error).toBe(
+      'You signed out: the cloud runtime r1 is not used any more. Pick where the code runs again.'
+    );
+    expect(cloud?.isDisposed).toBe(true);
+    await waitFor(() => expect(result.current.manager).not.toBeNull());
+    expect(result.current.ready).toBe(false);
+
+    act(() => result.current.pick({ type: 'pyodide' }));
+    await waitFor(() => expect(result.current.manager).toBe(lite));
+    signedOut();
+    expect(result.current.source).toEqual({ type: 'pyodide' });
+    expect(result.current.error).toBeNull();
+    expect(result.current.manager).toBe(lite);
+  });
+
   it('ends what it made when the editor leaves', async () => {
     const { result, unmount } = renderHook(() => useKernelSource({ deps }));
     act(() => result.current.pick(CLOUD));
@@ -185,5 +273,92 @@ describe('the kernel source of an editor of a space', () => {
     expect(result.current.key).toBe('cloud:r1');
     act(() => runtimes.expired.forEach(callback => callback('r1')));
     await waitFor(() => expect(result.current.source).toBeNull());
+  });
+
+  it('takes nothing from a list asked before the account signed out, with no source picked yet', async () => {
+    const R1 = {
+      uid: 'u1',
+      runtimeName: 'r1',
+      ingress: 'https://run.example/r1',
+      token: 't1',
+      startedAt: '2030-01-01T11:00:00Z',
+    };
+    const answers: ((listed: unknown[]) => void)[] = [];
+    runtimes.list = () =>
+      new Promise(resolve => {
+        answers.push(resolve);
+      });
+    const { result } = renderHook(() => useSpaceKernelSource({ deps }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+
+    // Signed out while the first account's list is read: no source yet.
+    signedOut();
+    expect(result.current.source).toBeNull();
+    await act(async () => answers[0]([R1]));
+    expect(result.current.source).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(deps.proxy).not.toHaveBeenCalled();
+    // Signed out, no list is asked.
+    expect(answers).toHaveLength(1);
+
+    // Signed in as another account: its list is asked, its runtime taken.
+    account(true);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () =>
+      answers[1]([{ ...R1, uid: 'u9', runtimeName: 'r9', token: 't9' }])
+    );
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.key).toBe('cloud:r9');
+    expect(deps.proxy).toHaveBeenCalledTimes(1);
+    expect(deps.proxy).toHaveBeenCalledWith(
+      'https://run.example/r1',
+      't9',
+      'u9'
+    );
+  });
+
+  it('takes nothing from a list asked under one account and back under the next', async () => {
+    const answers: ((listed: unknown[]) => void)[] = [];
+    runtimes.list = () =>
+      new Promise(resolve => {
+        answers.push(resolve);
+      });
+    const { result } = renderHook(() => useSpaceKernelSource({ deps }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    signedOut();
+    account(true);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    // The first account's list comes back once the second is signed in.
+    await act(async () =>
+      answers[0]([
+        {
+          uid: 'u1',
+          runtimeName: 'r1',
+          ingress: 'https://run.example/r1',
+          token: 't1',
+        },
+      ])
+    );
+    expect(result.current.source).toBeNull();
+    expect(deps.proxy).not.toHaveBeenCalled();
+    await act(async () => answers[1]([]));
+    expect(result.current.source).toBeNull();
+  });
+
+  it('takes no cloud runtime while signed out', async () => {
+    runtimes.signedIn = false;
+    runtimes.listed = [
+      {
+        uid: 'u1',
+        runtimeName: 'r1',
+        ingress: 'https://run.example/r1',
+        token: 't1',
+      },
+    ];
+    const { result } = renderHook(() => useSpaceKernelSource({ deps }));
+    await waitFor(() => expect(runtimes.expired).toHaveLength(1));
+    await act(async () => undefined);
+    expect(result.current.source).toBeNull();
+    expect(deps.proxy).not.toHaveBeenCalled();
   });
 });

@@ -71,6 +71,14 @@ describe('a file’s name', () => {
     expect(fileNameOf('C:\\talks\\q4.deck')).toBe('q4.deck');
     expect(fileFolderOf('/home/ada/talks/q4.deck')).toBe('/home/ada/talks');
     expect(fileFolderOf('/q4.deck')).toBe('/');
+    expect(fileFolderOf('q4.deck')).toBe('');
+    expect(fileFolderOf('C:\\talks\\q4.deck')).toBe('C:\\talks');
+    // A file at a drive's root: the root, not the drive's current folder.
+    expect(fileFolderOf('C:\\analysis.ipynb')).toBe('C:\\');
+    expect(fileFolderOf('d:/analysis.ipynb')).toBe('d:/');
+    expect(fileFolderOf('\\\\server\\share\\q4.deck')).toBe(
+      '\\\\server\\share'
+    );
     expect(fileStemOf('/home/ada/talks/q4.review.deck')).toBe('q4.review');
     expect(fileStemOf('readme.txt')).toBe('readme.txt');
   });

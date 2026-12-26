@@ -314,12 +314,10 @@ export class ProxyWebSocket extends EventTarget {
         }
       };
 
-      window.proxyAPI.onWebSocketEvent(eventHandler);
-
-      // Store cleanup function
-      this._eventListenerCleanup = () => {
-        window.proxyAPI.removeWebSocketEventListener();
-      };
+      // This socket's own listener: its end leaves the listeners of the
+      // other sockets open (another notebook's kernel) in place.
+      this._eventListenerCleanup =
+        window.proxyAPI.onWebSocketEvent(eventHandler);
     } catch (error) {
       // Only log as error if it's not a terminated runtime error
       const errorStr = String(error);

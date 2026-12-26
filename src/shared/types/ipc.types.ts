@@ -393,6 +393,12 @@ export interface FileRenamed {
   path: string;
   name: string;
   mtimeMs: number;
+  /**
+   * What the disk said of the file just before it was moved: another time
+   * than the one a page read the file at means another program wrote the
+   * file since, and the page does not hold what was renamed.
+   */
+  mtimeMsBefore: number;
 }
 
 /** A file shown changed on disk (`mtimeMs`), or is gone (null). */

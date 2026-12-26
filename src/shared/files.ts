@@ -111,10 +111,17 @@ export function fileNameOf(path: string): string {
   return path.slice(cut + 1);
 }
 
-/** The folder a file is in, from its path; empty for a bare name. */
+/**
+ * The folder a file is in, from its path; empty for a bare name. A root
+ * keeps its separator (`/`, `C:\`): `C:` alone is the drive's current
+ * folder, not its root.
+ */
 export function fileFolderOf(path: string): string {
   const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  return cut <= 0 ? path.slice(0, cut + 1) : path.slice(0, cut);
+  const folder = path.slice(0, cut);
+  return cut <= 0 || /^[A-Za-z]:$/.test(folder)
+    ? path.slice(0, cut + 1)
+    : folder;
 }
 
 const extensionOf = (name: string): string => {
@@ -375,6 +382,8 @@ export const FILES_WORDS = {
     why === 'gone'
       ? `${name} was not saved: it is not on disk any more. Save again to write it where it was.`
       : `${name} was not saved: it changed on disk since it was read. Reload it, or keep your changes and save again.`,
+  renamedMeanwhile: (name: string): string =>
+    `${name} was not saved: the file was renamed while it was being saved. Save again to write it under its new name.`,
   openElsewhere: (name: string): string =>
     `${name} is open in the app: nothing was written over it. Close it first, or save under another name.`,
   signedOutSays: 'The files of this machine need no account.',

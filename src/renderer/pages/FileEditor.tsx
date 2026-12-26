@@ -27,7 +27,9 @@
  *   files (`hooks/useLocalFiles`) ends the watch, not this page's unmount.
  * - **Rename…** and **Move to the trash** ask the app (`hooks/useLocalFiles`),
  *   which renames the file in its folder or moves it to the OS's trash; a
- *   file renamed stays open, its unsaved changes kept.
+ *   file renamed stays open, its unsaved changes kept. A rename is no
+ *   read: a file another program wrote before it was renamed is still a
+ *   change on disk at its new name, asked about as any other.
  * - A deck is also opened **with the deck agent**: the managed decks server
  *   of the file's folder, in its own window.
  *
@@ -200,8 +202,24 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
       [markDirty]
     );
 
-    // The file changed on disk: read again when nothing here is unsaved,
-    // else the person chooses.
+    /**
+     * The disk holds another text than the page read: read again when
+     * nothing here is unsaved, else the person chooses.
+     */
+    const changedOnDisk = useCallback(() => {
+      if (dirtyNow.current) {
+        setDisk('changed');
+        return;
+      }
+      const name = fileNameOf(target.current.path);
+      void reload(true).then(done => {
+        if (done === 'read') {
+          setSaid({ tone: 'accent', text: FILES_WORDS.reloaded(name) });
+        }
+      });
+    }, [reload]);
+
+    // The file changed on disk, or is gone.
     useEffect(
       () =>
         window.desktopAPI.files.onChanged(change => {
@@ -215,20 +233,9 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
             setDisk('gone');
             return;
           }
-          if (dirtyNow.current) {
-            setDisk('changed');
-            return;
-          }
-          void reload(true).then(done => {
-            if (done === 'read') {
-              setSaid({
-                tone: 'accent',
-                text: FILES_WORDS.reloaded(fileNameOf(at.path)),
-              });
-            }
-          });
+          changedOnDisk();
         }),
-      [reload]
+      [changedOnDisk]
     );
 
     const write = useCallback(async (text: string): Promise<void> => {
@@ -239,6 +246,17 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
       } catch (error) {
         setSaid({ tone: 'danger', text: message(error) });
         throw new Error(message(error));
+      }
+      const now = target.current.path;
+      if (now !== path) {
+        // The page moved to another path while the save was out (a rename,
+        // a *Save as…*): the answer is about a file the page left, and is
+        // neither where the next save goes nor what the disk is said to
+        // hold. The body keeps its changes unsaved, for a save at the path
+        // of now.
+        const sentence = FILES_WORDS.renamedMeanwhile(fileNameOf(now));
+        setSaid({ tone: 'danger', text: sentence });
+        throw new Error(sentence);
       }
       if (!result.saved) {
         if (result.why === 'gone') {
@@ -305,12 +323,31 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
       return true;
     }, [save]);
 
-    const renamed = useCallback((to: FileRenamed) => {
-      const before = fileNameOf(target.current.path);
-      target.current = { path: to.path, mtimeMs: to.mtimeMs };
-      setDisk('same');
-      setSaid({ tone: 'success', text: FILES_WORDS.renamed(before, to.name) });
-    }, []);
+    const renamed = useCallback(
+      (to: FileRenamed) => {
+        const at = target.current;
+        setSaid({
+          tone: 'success',
+          text: FILES_WORDS.renamed(fileNameOf(at.path), to.name),
+        });
+        if (at.mtimeMs === null) {
+          // The person chose to write whatever is there: still so.
+          target.current = { path: to.path, mtimeMs: null };
+          return;
+        }
+        if (to.mtimeMsBefore === at.mtimeMs) {
+          // The file renamed is the one the page read.
+          target.current = { path: to.path, mtimeMs: to.mtimeMs };
+          return;
+        }
+        // Another program wrote the file before it was renamed: the page
+        // keeps the time it read, so a save is refused until the person
+        // chose, and a change on disk shown stays shown.
+        target.current = { path: to.path, mtimeMs: at.mtimeMs };
+        changedOnDisk();
+      },
+      [changedOnDisk]
+    );
 
     const refused = useCallback((sentence: string) => {
       setSaid({ tone: 'danger', text: sentence });

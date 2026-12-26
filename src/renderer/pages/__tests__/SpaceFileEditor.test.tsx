@@ -8,11 +8,18 @@
  * process and for the editors: the item read from the platform and drawn
  * in the editor of its kind; a read refused said; Save sends what the
  * editor holds; a save the platform refuses is said in its sentence and
- * the changes stay unsaved; leaving over unsaved changes asks first.
+ * the changes stay unsaved; leaving over unsaved changes asks first; the
+ * page joins the guard of unsaved changes while it is shown, so the window
+ * does not close over its changes unasked.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import {
+  act,
+  render as renderBare,
+  screen,
+  waitFor,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SpaceFile } from '../../../shared/spaceFiles';
 
@@ -67,7 +74,32 @@ vi.mock('../../components/files/NotebookFileBody', () => stubBody('ipynb'));
 const installDeckPlugins = vi.hoisted(() => vi.fn());
 vi.mock('../../plugins/desktopReactor', () => ({ installDeckPlugins }));
 
+import { UnsavedGuardContext } from '../../contexts/UnsavedGuardContext';
+import type { UnsavedGuest } from '../../hooks/useLocalFiles';
 import SpaceFileEditor from '../SpaceFileEditor';
+
+/** The guard as the app holds it: who joined, and what each last said. */
+const joined = new Map<string, UnsavedGuest>();
+const unsaved = new Map<string, boolean>();
+const guard = {
+  join: vi.fn((id: string, guest: UnsavedGuest) => {
+    joined.set(id, guest);
+    return () => {
+      joined.delete(id);
+      unsaved.delete(id);
+    };
+  }),
+  setUnsaved: vi.fn((id: string, dirty: boolean) => {
+    unsaved.set(id, dirty);
+  }),
+};
+
+const render = (page: React.ReactElement) =>
+  renderBare(
+    <UnsavedGuardContext.Provider value={guard}>
+      {page}
+    </UnsavedGuardContext.Provider>
+  );
 
 const DECK: SpaceFile = {
   uid: 'd1',
@@ -89,6 +121,10 @@ beforeEach(() => {
   api.read.mockReset();
   api.save.mockReset();
   onClose.mockReset();
+  joined.clear();
+  unsaved.clear();
+  guard.join.mockClear();
+  guard.setUnsaved.mockClear();
   installDeckPlugins.mockReset();
   installDeckPlugins.mockResolvedValue(undefined);
   api.read.mockResolvedValue('v1');
@@ -219,5 +255,54 @@ describe('SpaceFileEditor', () => {
     );
     expect(onClose).toHaveBeenCalledTimes(2);
     expect(api.save).toHaveBeenCalledTimes(2);
+  });
+
+  it('joins the guard of unsaved changes while it is shown: the window asks before it closes, and Save all saves it', async () => {
+    const user = userEvent.setup();
+    const { unmount } = render(
+      <SpaceFileEditor file={DECK} onClose={onClose} />
+    );
+    await screen.findByTestId('body');
+    expect([...joined.keys()]).toEqual(['space-deck-d1']);
+    expect(joined.get('space-deck-d1')?.name).toBe('Roadmap');
+    expect(unsaved.get('space-deck-d1') ?? false).toBe(false);
+
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    expect(unsaved.get('space-deck-d1')).toBe(true);
+
+    // Save all, asked as the window closes: a save refused keeps it unsaved.
+    api.save.mockRejectedValueOnce(new Error('The deck has no slides.'));
+    let written: boolean | undefined;
+    await act(async () => {
+      written = await joined.get('space-deck-d1')?.save();
+    });
+    expect(written).toBe(false);
+    expect(unsaved.get('space-deck-d1')).toBe(true);
+    await act(async () => {
+      written = await joined.get('space-deck-d1')?.save();
+    });
+    expect(written).toBe(true);
+    expect(api.save).toHaveBeenLastCalledWith({
+      kind: 'deck',
+      uid: 'd1',
+      text: 'v1+',
+    });
+    expect(unsaved.get('space-deck-d1')).toBe(false);
+
+    // The page left: nothing of it is asked about any more.
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    unmount();
+    expect(joined.size).toBe(0);
+    expect(unsaved.has('space-deck-d1')).toBe(false);
+  });
+
+  it('is not drawn outside the guard: its changes would be lost unasked', () => {
+    const error = vi
+      .spyOn(console, 'error')
+      .mockImplementation(() => undefined);
+    expect(() =>
+      renderBare(<SpaceFileEditor file={DECK} onClose={onClose} />)
+    ).toThrow('No unsaved guard is given');
+    error.mockRestore();
   });
 });

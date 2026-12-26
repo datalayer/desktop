@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.11
+
+- **A save made while a file is renamed or moved to the trash is not lost**: saves, renames and the trash take their turn per file, so a rename never deletes a version saved meanwhile.
+- **This machine finds Python on Windows**: Python is asked for Jupyter without a shell, so the question arrives whole and a Python in a folder with a space is found.
+- **Switching where the code runs back and forth waits for the new connection**: a place left is never handed back as ready.
+- **A rename keeps a change made on disk**: a file another program changed before it was renamed still says so, and Save does not overwrite it.
+- **A deck or a spreadsheet of a space with unsaved changes is asked about when the window closes**, like a file of this machine.
+- **A Jupyter server that stalls while starting fails at its minute**, and is stopped.
+- **Cloud runtimes leave the list at sign-out**: a document or a notebook that was using one says so and asks where the code runs again; they come back at sign-in.
+- **A notebook at the root of a drive (`C:\analysis.ipynb`) runs on this machine.**
+- **Two notebooks on kernels of this machine or the cloud keep their connections** when one of them closes.
+
 ## 0.1.10
 
 - **Decks and spreadsheets of a space**: *Agent Studio → Spaces* lists the decks and the spreadsheets of a space in their own sections, beside its notebooks and documents, with *New deck* and *New spreadsheet*. Each opens in the editor of a `.deck` or `.cells` file and is saved to Datalayer with *Save* (<kbd>⌘S</kbd> / <kbd>Ctrl</kbd>+<kbd>S</kbd>); changes not saved are marked, a save Datalayer refuses is said with its reason, and leaving over unsaved changes asks first. They are renamed, downloaded and deleted from their row, as a notebook or a document is.

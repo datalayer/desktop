@@ -13,7 +13,7 @@
  */
 
 import { spawn } from 'child_process';
-import { chmodSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -43,8 +43,9 @@ import {
   type LocalJupyterDeps,
   LocalJupyterRefused,
   PROBE_ARGUMENTS,
+  runPython,
 } from '../local-jupyter';
-import { pathExists, runCommand } from '../local-runtime';
+import { pathExists } from '../local-runtime';
 
 // The stubs run with this Node, whatever PATH the service hands them.
 
@@ -92,7 +93,7 @@ const depsOf = (over: Partial<LocalJupyterDeps> = {}): LocalJupyterDeps => ({
   configured: () => '',
   agentPath: async () => null,
   spawn,
-  run: runCommand,
+  run: runPython,
   exists: pathExists,
   freePort: freeLoopbackPort,
   token: () => 'secret-token-of-this-launch',
@@ -176,7 +177,9 @@ describe('the Python the kernels run with', () => {
   it('is the first candidate that imports jupyter_server and ipykernel', async () => {
     python('python3', WITHOUT_JUPYTER);
     const configured = python('configured-python', WITH_JUPYTER);
-    const run = vi.fn(runCommand);
+    const run = vi.fn((command: string, args: string[]) =>
+      runPython(command, args)
+    );
     const service = createLocalJupyters(
       depsOf({
         env: () => ({ PATH: folder }),
@@ -293,5 +296,90 @@ process.exit(1);
     expect(refused.message).toContain('did not start (1)');
     expect(refused.message).toContain('The port is already in use');
     expect(service.busy()).toBe(false);
+  });
+
+  it('gives up a server that takes the connection and never answers, at the limit, and ends it', async () => {
+    python('python3', WITH_JUPYTER);
+    const signals: (AbortSignal | undefined)[] = [];
+    const service = createLocalJupyters(
+      depsOf({
+        env: () => ({ PATH: folder }),
+        startTimeoutMs: 400,
+        // The request is taken and never answered: it ends only when it is given up.
+        fetch: (_input, init) => {
+          const signal = init?.signal ?? undefined;
+          signals.push(signal);
+          return new Promise<Response>((_resolve, reject) => {
+            signal?.addEventListener('abort', () => reject(signal.reason));
+          });
+        },
+      })
+    );
+    const started = Date.now();
+    const refused = await service.ensureRunning(folder).catch(error => error);
+    expect(refused).toBeInstanceOf(LocalJupyterRefused);
+    expect(refused.reason).toBe('failed');
+    expect(refused.message).toContain('did not answer at http://127.0.0.1:');
+    expect(refused.message).toContain('within 0.4 s');
+    expect(Date.now() - started).toBeLessThan(5_000);
+    // One request, given up by its signal; the process is ended.
+    expect(signals).toHaveLength(1);
+    expect(signals[0]?.aborted).toBe(true);
+    expect(service.busy()).toBe(false);
+    expect(service.list()).toEqual([]);
+  });
+});
+
+describe('running a Python', () => {
+  it('starts it with no shell: each argument reaches it whole', async () => {
+    const calls: { command: string; args: string[]; shell: unknown }[] = [];
+    const start = ((
+      command: string,
+      args: string[],
+      options: { shell?: unknown },
+      done: (error: Error | null, stdout: string, stderr: string) => void
+    ) => {
+      calls.push({ command, args, shell: options.shell });
+      done(null, '2.14.2\n', '');
+    }) as unknown as Parameters<typeof runPython>[2];
+    const answer = await runPython(
+      'C:\\Program Files\\Python312\\python.exe',
+      [...PROBE_ARGUMENTS],
+      start
+    );
+    expect(answer).toEqual({ ok: true, output: '2.14.2\n' });
+    expect(calls).toEqual([
+      {
+        command: 'C:\\Program Files\\Python312\\python.exe',
+        args: [
+          '-c',
+          'import ipykernel, jupyter_server; print(jupyter_server.__version__)',
+        ],
+        shell: false,
+      },
+    ]);
+  });
+
+  it('hands the code of the probe as one argument, from a folder with spaces', async () => {
+    const spaced = join(folder, 'Program Files');
+    mkdirSync(spaced);
+    const path = join(spaced, 'python3');
+    // Prints what it was given after `-c`, as one argument.
+    writeFileSync(
+      path,
+      `#!${process.execPath}\nconsole.log(JSON.stringify(process.argv.slice(2)));\n`
+    );
+    chmodSync(path, 0o755);
+    const answer = await runPython(path, [...PROBE_ARGUMENTS]);
+    expect(answer.ok).toBe(true);
+    expect(JSON.parse(answer.output)).toEqual(PROBE_ARGUMENTS);
+  });
+
+  it('says a Python that fails, with what it wrote', async () => {
+    const answer = await runPython(python('python3', WITHOUT_JUPYTER), [
+      ...PROBE_ARGUMENTS,
+    ]);
+    expect(answer.ok).toBe(false);
+    expect(answer.output).toContain('No module named');
   });
 });

@@ -19,7 +19,9 @@
  *   and `python` on `PATH`. The first that imports `jupyter_server` and
  *   `ipykernel` is used, and kept for the launch. None found, or none with
  *   Jupyter, is refused in a sentence with the `pip` line — never bundled,
- *   never installed by the app.
+ *   never installed by the app. A Python is an executable: it is run with
+ *   no shell, the probe and the server alike, so each argument reaches it
+ *   whole (the probe's code, a path with spaces) on every OS.
  * - **Starting.** `python -m jupyter_server` on `127.0.0.1`, a free port,
  *   no browser, the folder as its root (a kernel starts in it), a random
  *   token of this launch handed through the environment (never on the
@@ -34,7 +36,7 @@
  * @module main/services/local-jupyter
  */
 
-import { type ChildProcess, spawn } from 'child_process';
+import { type ChildProcess, execFile, spawn } from 'child_process';
 import { randomBytes } from 'crypto';
 import { realpath } from 'fs/promises';
 import { createServer } from 'net';
@@ -49,15 +51,13 @@ import {
 } from '../../shared/kernelSources';
 import { IPC, readLocalJupyterEnsure } from '../../shared/types/ipc.types';
 import { settingText } from './desktop-settings';
-import {
-  localRuntimes,
-  pathExists,
-  runCommand,
-  terminate,
-} from './local-runtime';
+import { localRuntimes, pathExists, terminate } from './local-runtime';
 
 /** How long the server has to answer `/api/status`. */
 export const START_TIMEOUT_MS = 60_000;
+
+/** How long a Python has to answer the probe. */
+export const PROBE_TIMEOUT_MS = 30_000;
 
 /** How many Pythons a refusal names. */
 const NAMED_PYTHONS = 3;
@@ -247,7 +247,7 @@ export function createLocalJupyters(deps: LocalJupyterDeps): LocalJupyters {
     child.on('error', error => {
       failure = error;
     });
-    while (Date.now() < until) {
+    for (let left = timeout; left > 0; left = until - Date.now()) {
       if (failure || child.exitCode !== null || child.signalCode !== null) {
         throw new LocalJupyterRefused(
           'failed',
@@ -259,8 +259,11 @@ export function createLocalJupyters(deps: LocalJupyterDeps): LocalJupyters {
         );
       }
       try {
+        // A server that takes the connection and does not answer is given
+        // up at the limit, as one that takes none.
         const response = await deps.fetch(`${info.url}/api/status`, {
           headers: { Authorization: `token ${info.token}` },
+          signal: AbortSignal.timeout(left),
         });
         if (response.ok) {
           return;
@@ -315,6 +318,9 @@ export function createLocalJupyters(deps: LocalJupyterDeps): LocalJupyters {
         // and the token: on no command line.
         env: { ...deps.env(), JUPYTER_TOKEN: token },
         stdio: ['ignore', 'pipe', 'pipe'],
+        // The folder is one argument, whatever its name holds.
+        shell: false,
+        windowsHide: true,
       }
     );
     spawned.add(child);
@@ -394,6 +400,42 @@ export function createLocalJupyters(deps: LocalJupyterDeps): LocalJupyters {
   };
 }
 
+/**
+ * Runs a Python to completion with no shell, stdout and stderr together:
+ * the executable is started with the arguments as they are, each one whole.
+ *
+ * @param command - The Python's path.
+ * @param args - Its arguments.
+ * @param start - What starts the process; `execFile` by default.
+ *
+ * @returns Whether it exited 0, and what it wrote.
+ */
+export function runPython(
+  command: string,
+  args: string[],
+  start: typeof execFile = execFile
+): Promise<{ ok: boolean; output: string }> {
+  return new Promise(resolve => {
+    start(
+      command,
+      args,
+      {
+        timeout: PROBE_TIMEOUT_MS,
+        shell: false,
+        windowsHide: true,
+        maxBuffer: 4 * 1024 * 1024,
+      },
+      (error, stdout, stderr) => {
+        const output = `${stdout}${stderr ? `\n${stderr}` : ''}`;
+        resolve({
+          ok: !error,
+          output: error && !output.trim() ? error.message : output,
+        });
+      }
+    );
+  });
+}
+
 /** A port of loopback nothing listens on: asked of the OS, then given back. */
 export function freeLoopbackPort(): Promise<number> {
   return new Promise((resolve, reject) => {
@@ -427,7 +469,7 @@ export const localJupyters: LocalJupyters = createLocalJupyters({
     }
   },
   spawn,
-  run: runCommand,
+  run: runPython,
   exists: pathExists,
   freePort: freeLoopbackPort,
   token: () => randomBytes(24).toString('hex'),

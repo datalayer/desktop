@@ -52,6 +52,7 @@ import {
   readFilesSavedAll,
   readFilesUnsaved,
 } from '../types/ipc.types';
+import { fileFolderOf } from '../files';
 import { readMenuState } from '../types/shell.types';
 
 describe('the folders', () => {
@@ -638,6 +639,14 @@ describe('the kernels of this machine', () => {
     expect(readLocalJupyterEnsure({ folder: '/home/ada/work' })).toEqual({
       folder: '/home/ada/work',
     });
+    // The folder of a file at a root, as `fileFolderOf` cuts it.
+    for (const file of ['C:\\analysis.ipynb', '/analysis.ipynb']) {
+      const folder = fileFolderOf(file);
+      expect(readLocalJupyterEnsure({ folder })).toEqual({ folder });
+    }
+    expect(() => readLocalJupyterEnsure({ folder: 'C:' })).toThrow(
+      'jupyter:ensure takes an absolute folder, not "C:".'
+    );
     expect(() => readLocalJupyterEnsure({ folder: 'work' })).toThrow(
       'jupyter:ensure takes an absolute folder, not "work".'
     );
