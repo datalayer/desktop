@@ -4,50 +4,60 @@
  */
 
 /**
- * Where a person is in the app: the four products in the switch's order,
+ * Where a person is in the app: the five products in the switch's order,
  * each with its one shortcut and its sections; a place named
  * `<product>/<section>`; what is a place and what is not; the section a
  * product was left on, found again by the switch — unless it was a
- * notebook since closed.
+ * notebook since closed; Spaces, its two sections, its open artifacts and
+ * where it opens signed out.
  */
 
 import { describe, expect, it } from 'vitest';
 import {
+  AGENT_PRODUCT_KEYS,
   APPROVALS_PLACE,
+  CLOUD_SPACES_PLACE,
   documentPlace,
   filePlace,
   firstPlaceOf,
   HOME_PLACE,
   isPlace,
+  LOCAL_FILES_PLACE,
   notebookPlace,
   type PlaceMemory,
   placeOfProduct,
+  placeOfSpaces,
   PRODUCT_KEYS,
+  productOf,
   productOfPlace,
   PRODUCTS,
   rememberPlace,
   RUNTIMES_PLACE,
   sectionAt,
+  sectionOfArtifact,
   sectionOfPlace,
   SECTIONS,
   SESSIONS_PLACE,
+  spaceFilePlace,
   WEB_LINKS,
   webUrlOf,
 } from '../navigation';
 
 describe('the products', () => {
-  it('are Home, Agent Ready, Agent Studio and Agent Server, one shortcut each', () => {
+  it('are Home, Agent Ready, Agent Studio, Agent Server and Spaces, one shortcut each', () => {
     expect(PRODUCTS.map(product => product.label)).toEqual([
       'Home',
       'Agent Ready',
       'Agent Studio',
       'Agent Server',
+      'Spaces',
     ]);
     expect(PRODUCTS.map(product => product.accelerator)).toEqual([
       'CmdOrCtrl+1',
       'CmdOrCtrl+2',
       'CmdOrCtrl+3',
       'CmdOrCtrl+4',
+      'CmdOrCtrl+5',
     ]);
   });
 
@@ -56,7 +66,8 @@ describe('the products', () => {
       SECTIONS[key].map(section => section.label);
     expect(labels('home')).toEqual(['Overview', 'Profile', 'Settings']);
     expect(labels('ready')).toEqual(['Audit', 'Past audits']);
-    expect(labels('studio')).toEqual(['Your agents', 'Spaces', 'Environments']);
+    expect(labels('studio')).toEqual(['Your agents', 'Environments']);
+    expect(labels('spaces')).toEqual(['Cloud spaces', 'This machine']);
     expect(labels('server')).toEqual([
       'Traffic',
       'Running agents',
@@ -119,12 +130,19 @@ describe('a place', () => {
     expect(firstPlaceOf('studio')).toBe('studio/agents');
   });
 
-  it('is a listed section, or an open notebook or document of Agent Studio', () => {
+  it('is a listed section, or an artifact of Spaces open in its editor', () => {
     expect(isPlace('ready/past')).toBe(true);
     expect(isPlace(notebookPlace('nb1'))).toBe(true);
     expect(isPlace(documentPlace('d1'))).toBe(true);
-    expect(filePlace('f1')).toBe('studio/file-f1');
+    expect(notebookPlace('nb1')).toBe('spaces/notebook-nb1');
+    expect(documentPlace('d1')).toBe('spaces/document-d1');
+    expect(filePlace('f1')).toBe('spaces/file-f1');
     expect(isPlace(filePlace('f1'))).toBe(true);
+    expect(spaceFilePlace('deck', 'k1')).toBe('spaces/deck-k1');
+    expect(isPlace(spaceFilePlace('spreadsheet', 's1'))).toBe(true);
+    expect(isPlace('studio/spaces')).toBe(false);
+    expect(isPlace('studio/notebook-nb1')).toBe(false);
+    expect(isPlace('studio/file-f1')).toBe(false);
     expect(isPlace('home/file-f1')).toBe(false);
     expect(sectionAt(notebookPlace('nb1'))).toBeUndefined();
     expect(isPlace('server/nowhere')).toBe(false);
@@ -141,10 +159,12 @@ describe('the switch', () => {
 
   it('takes the person back to the section they left a product on', () => {
     let memory = rememberPlace({}, 'server/approvals');
-    memory = rememberPlace(memory, 'studio/spaces');
+    memory = rememberPlace(memory, 'studio/environments');
+    memory = rememberPlace(memory, LOCAL_FILES_PLACE);
     memory = rememberPlace(memory, 'ready/past');
     expect(placeOfProduct(memory, 'server')).toBe('server/approvals');
-    expect(placeOfProduct(memory, 'studio')).toBe('studio/spaces');
+    expect(placeOfProduct(memory, 'studio')).toBe('studio/environments');
+    expect(placeOfProduct(memory, 'spaces')).toBe('spaces/local');
     expect(placeOfProduct(memory, 'ready')).toBe('ready/past');
   });
 
@@ -185,9 +205,61 @@ describe('the switch', () => {
 
   it('forgets a notebook closed since', () => {
     const memory = rememberPlace({}, notebookPlace('nb1'));
-    expect(placeOfProduct(memory, 'studio', () => true)).toBe(
-      'studio/notebook-nb1'
+    expect(placeOfProduct(memory, 'spaces', () => true)).toBe(
+      'spaces/notebook-nb1'
     );
-    expect(placeOfProduct(memory, 'studio', () => false)).toBe('studio/agents');
+    expect(placeOfProduct(memory, 'spaces', () => false)).toBe('spaces/cloud');
+  });
+});
+
+describe('Spaces', () => {
+  it('is the fifth product, after Agent Server, on ⌘5', () => {
+    expect(PRODUCT_KEYS).toEqual([
+      'home',
+      'ready',
+      'studio',
+      'server',
+      'spaces',
+    ]);
+    expect(productOf('spaces').label).toBe('Spaces');
+    expect(productOf('spaces').accelerator).toBe('CmdOrCtrl+5');
+    expect(AGENT_PRODUCT_KEYS).toEqual(['ready', 'studio', 'server']);
+    expect(CLOUD_SPACES_PLACE).toBe('spaces/cloud');
+    expect(LOCAL_FILES_PLACE).toBe('spaces/local');
+    expect(firstPlaceOf('spaces')).toBe(CLOUD_SPACES_PLACE);
+  });
+
+  it('leads an open artifact back to its section: a file to This machine, a space’s to Cloud spaces', () => {
+    expect(sectionOfArtifact(filePlace('f1'))).toBe(LOCAL_FILES_PLACE);
+    expect(sectionOfArtifact(notebookPlace('nb1'))).toBe(CLOUD_SPACES_PLACE);
+    expect(sectionOfArtifact(documentPlace('d1'))).toBe(CLOUD_SPACES_PLACE);
+    expect(sectionOfArtifact(spaceFilePlace('deck', 'k1'))).toBe(
+      CLOUD_SPACES_PLACE
+    );
+    expect(sectionOfArtifact(LOCAL_FILES_PLACE)).toBeUndefined();
+    expect(sectionOfArtifact('server/approvals')).toBeUndefined();
+  });
+
+  it('opens where it was left when signed in, on Cloud spaces the first time', () => {
+    expect(placeOfSpaces({}, true)).toBe(CLOUD_SPACES_PLACE);
+    expect(placeOfSpaces(rememberPlace({}, LOCAL_FILES_PLACE), true)).toBe(
+      LOCAL_FILES_PLACE
+    );
+    expect(placeOfSpaces(rememberPlace({}, notebookPlace('nb1')), true)).toBe(
+      notebookPlace('nb1')
+    );
+  });
+
+  it('opens on This machine signed out, or on a file of this machine left in front', () => {
+    expect(placeOfSpaces({}, false)).toBe(LOCAL_FILES_PLACE);
+    expect(placeOfSpaces(rememberPlace({}, CLOUD_SPACES_PLACE), false)).toBe(
+      LOCAL_FILES_PLACE
+    );
+    expect(placeOfSpaces(rememberPlace({}, notebookPlace('nb1')), false)).toBe(
+      LOCAL_FILES_PLACE
+    );
+    const file = rememberPlace({}, filePlace('f1'));
+    expect(placeOfSpaces(file, false)).toBe(filePlace('f1'));
+    expect(placeOfSpaces(file, false, () => false)).toBe(LOCAL_FILES_PLACE);
   });
 });

@@ -13,6 +13,7 @@
  * does not close over its changes unasked.
  */
 
+import { createRef } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   act,
@@ -76,7 +77,9 @@ vi.mock('../../plugins/desktopReactor', () => ({ installDeckPlugins }));
 
 import { UnsavedGuardContext } from '../../contexts/UnsavedGuardContext';
 import type { UnsavedGuest } from '../../hooks/useLocalFiles';
-import SpaceFileEditor from '../SpaceFileEditor';
+import SpaceFileEditor, {
+  type SpaceFileEditorHandle,
+} from '../SpaceFileEditor';
 
 /** The guard as the app holds it: who joined, and what each last said. */
 const joined = new Map<string, UnsavedGuest>();
@@ -215,7 +218,24 @@ describe('SpaceFileEditor', () => {
     const user = userEvent.setup();
     render(<SpaceFileEditor file={DECK} onClose={onClose} />);
     await screen.findByTestId('body');
-    await user.click(screen.getByRole('button', { name: 'Back to the space' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Back to Cloud spaces' })
+    );
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('is left from outside as its Back leaves it: at once when saved, asked first over unsaved changes', async () => {
+    const user = userEvent.setup();
+    const page = createRef<SpaceFileEditorHandle>();
+    render(<SpaceFileEditor ref={page} file={DECK} onClose={onClose} />);
+    await screen.findByTestId('body');
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    act(() => page.current?.leave());
+    expect(screen.getByTestId('space-file-leave-confirm')).toBeInTheDocument();
+    expect(onClose).not.toHaveBeenCalled();
+    await user.click(
+      screen.getByRole('button', { name: 'Leave without saving' })
+    );
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
@@ -225,7 +245,9 @@ describe('SpaceFileEditor', () => {
     await screen.findByTestId('body');
     await user.click(screen.getByRole('button', { name: 'type something' }));
 
-    await user.click(screen.getByRole('button', { name: 'Back to the space' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Back to Cloud spaces' })
+    );
     expect(screen.getByTestId('space-file-leave-confirm').textContent).toBe(
       'Roadmap has changes that are not saved on Datalayer.'
     );
@@ -234,7 +256,9 @@ describe('SpaceFileEditor', () => {
 
     // A save refused keeps the page.
     api.save.mockRejectedValueOnce(new Error('The deck has no slides.'));
-    await user.click(screen.getByRole('button', { name: 'Back to the space' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Back to Cloud spaces' })
+    );
     await user.click(screen.getByRole('button', { name: 'Save and leave' }));
     await waitFor(() =>
       expect(screen.getByTestId('space-file-said').textContent).toContain(
@@ -243,13 +267,17 @@ describe('SpaceFileEditor', () => {
     );
     expect(onClose).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole('button', { name: 'Back to the space' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Back to Cloud spaces' })
+    );
     await user.click(screen.getByRole('button', { name: 'Save and leave' }));
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
     expect(api.save).toHaveBeenCalledTimes(2);
 
     await user.click(screen.getByRole('button', { name: 'type something' }));
-    await user.click(screen.getByRole('button', { name: 'Back to the space' }));
+    await user.click(
+      screen.getByRole('button', { name: 'Back to Cloud spaces' })
+    );
     await user.click(
       screen.getByRole('button', { name: 'Leave without saving' })
     );

@@ -17,7 +17,7 @@
 
 import type { AppDeployment } from '../../shared/apps';
 import type { Intent } from '../../shared/commands';
-import type { PlaceId, ProductKey } from '../../shared/navigation';
+import type { AgentProductKey, PlaceId } from '../../shared/navigation';
 import type { ReadySite } from '@datalayer/agent-ready/client';
 import type { ServerTraffic, Site } from '@datalayer/agent-server/client';
 import { dayOf } from './agentReadyPage';
@@ -79,7 +79,7 @@ export const HOME_RING = {
 } as const satisfies {
   title: string;
   steps: readonly {
-    product: Exclude<ProductKey, 'home'>;
+    product: AgentProductKey;
     word: string;
     says: string;
   }[];
@@ -259,7 +259,7 @@ export function productLinesOf(
   read: HomeRead,
   traffic: ServerTraffic | undefined,
   waiting: number | undefined
-): Record<Exclude<ProductKey, 'home'>, string> {
+): Record<AgentProductKey, string> {
   const websites = read.sites ? own(read.sites).length : undefined;
   const published = read.deployments?.filter(
     one => one.target === 'hosted' || one.target === 'embedded'

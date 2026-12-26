@@ -55,6 +55,7 @@ import {
   pathOfKind,
   writeBesideThenRename,
 } from '../local-files';
+import { FILES_WORDS } from '../../../shared/files';
 import type { FileChanged } from '../../../shared/types/ipc.types';
 
 interface Disk {
@@ -323,6 +324,95 @@ describe('the recent files', () => {
     expect(files.forget('/home/ada/talk.deck')).toEqual([]);
     expect(files.recent()).toEqual([]);
     expect(changed).toHaveBeenCalledTimes(1);
+  });
+
+  it('are listed with when each was last written; one not there any more without', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    await files.open('/home/ada/talk.deck');
+    expect(await files.listed()).toEqual([
+      {
+        path: '/home/ada/talk.deck',
+        name: 'talk.deck',
+        kind: 'deck',
+        openedAt: '2026-01-01T00:00:00.000Z',
+        changedAt: new Date(100).toISOString(),
+      },
+    ]);
+    disk.files.delete('/home/ada/talk.deck');
+    expect(await files.listed()).toEqual([
+      {
+        path: '/home/ada/talk.deck',
+        name: 'talk.deck',
+        kind: 'deck',
+        openedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+  });
+
+  it('lists a file that cannot be looked at, without when it changed', async () => {
+    const { deps, disk } = given();
+    disk.files.set('/home/ada/closed/notes.docs', { text: '{}', mtimeMs: 50 });
+    const files = createLocalFiles(deps);
+    await files.open('/home/ada/closed/notes.docs');
+    await files.open('/home/ada/talk.deck');
+    const facts = deps.facts;
+    deps.facts = async path => {
+      if (path.startsWith('/home/ada/closed/')) {
+        throw new Error('EACCES: permission denied');
+      }
+      return facts(path);
+    };
+
+    const listed = await files.listed();
+
+    expect(listed.map(one => [one.name, one.changedAt])).toEqual([
+      ['talk.deck', new Date(100).toISOString()],
+      ['notes.docs', undefined],
+    ]);
+  });
+});
+
+describe('reading a file and nothing else', () => {
+  it('answers the file, remembers nothing and watches nothing', async () => {
+    const { deps } = given();
+    const files = createLocalFiles(deps);
+
+    const read = await files.read('/home/ada/talk.deck');
+
+    expect(read).toMatchObject({
+      path: '/home/ada/talk.deck',
+      name: 'talk.deck',
+      kind: 'deck',
+      mtimeMs: 100,
+    });
+    expect(files.recent()).toEqual([]);
+    expect(files.watched()).toEqual([]);
+  });
+
+  it('leaves a change of an open file to be told', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    const changes: FileChanged[] = [];
+    files.onChanged(change => changes.push(change));
+    const open = await files.open('/home/ada/talk.deck');
+    // Another program writes the file; it is read before the watch looks.
+    disk.files.set(open.path, { text: 'theirs', mtimeMs: 300 });
+
+    const read = await files.read(open.path);
+    disk.watchers.get(open.path)?.();
+    await settled();
+
+    expect(read.text).toBe('theirs');
+    expect(changes).toEqual([{ path: open.path, mtimeMs: 300 }]);
+  });
+
+  it('refuses a file that is not there', async () => {
+    const { deps } = given();
+    const files = createLocalFiles(deps);
+    await expect(files.read('/home/ada/none.deck')).rejects.toThrow(
+      FILES_WORDS.missing('none.deck')
+    );
   });
 });
 

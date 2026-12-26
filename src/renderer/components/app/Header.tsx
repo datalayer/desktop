@@ -119,7 +119,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
       </Header.Item>
 
       <Header.Item sx={{ mr: 2 }}>
-        <AppearanceMenuWithStore useStore={useThemeStore} />
+        <AppearanceMenuWithStore useStore={useThemeStore} themesPerLine={5} />
       </Header.Item>
 
       {isAuthenticated && user && (

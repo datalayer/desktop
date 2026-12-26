@@ -109,6 +109,9 @@ export async function launchApp(
       PATH: `${STUB_BIN}${delimiter}${process.env.PATH || ''}`,
       DATALAYER_IAM_URL: iam.url,
       DATALAYER_LANDING_URL: iam.url,
+      // The spaces are asked of the stub, never of Datalayer: it serves
+      // none, and Cloud spaces says so.
+      DATALAYER_SPACER_URL: iam.url,
       ...(options.appsServices
         ? { DATALAYER_RUNTIMES_URL: iam.url, DATALAYER_AI_AGENTS_URL: iam.url }
         : {}),
@@ -299,6 +302,47 @@ export async function windowUrls(
       childViews: main ? main.contentView.children.length : 0,
     };
   });
+}
+
+/** An entry of the application menu, as the OS has it. */
+export interface MenuEntrySeen {
+  label: string;
+  enabled: boolean;
+  /** Its shortcut, as the menu names it; `''` for none. */
+  accelerator: string;
+}
+
+/**
+ * One top-level menu of the application menu: whether it is enabled, and
+ * its entries (separators left out) with whether each is.
+ *
+ * @param app - The app.
+ * @param label - The menu's label (`Spaces`).
+ *
+ * @returns The menu, or null when the application menu has none of that label.
+ */
+export async function menuOf(
+  app: ElectronApplication,
+  label: string
+): Promise<{ enabled: boolean; entries: MenuEntrySeen[] } | null> {
+  return app.evaluate(({ Menu }, wanted) => {
+    const found = Menu.getApplicationMenu()?.items.find(
+      item => item.label === wanted
+    );
+    if (!found) {
+      return null;
+    }
+    return {
+      enabled: found.enabled,
+      entries: (found.submenu?.items || [])
+        .filter(entry => entry.type !== 'separator')
+        .map(entry => ({
+          label: entry.label,
+          enabled: entry.enabled,
+          accelerator: entry.accelerator ? String(entry.accelerator) : '',
+        })),
+    };
+  }, label);
 }
 
 /**

@@ -141,11 +141,15 @@ export interface LocalFilesDeps {
 export interface LocalFiles {
   /** The file read, remembered and watched. */
   open(path: string): Promise<LocalFile>;
+  /** The file read and nothing else: not remembered, not watched, what is known of an open file left as it is. */
+  read(path: string): Promise<LocalFile>;
   /** The text written, unless the disk does not say what the page read. */
   save(save: FileSave): Promise<FileSaveResult>;
   /** The file is not shown any more: not watched. */
   close(path: string): void;
   recent(): RecentFile[];
+  /** The recent files, each with when it was last written as the file system says it now; none for a file not there or not looked at. */
+  listed(): Promise<RecentFile[]>;
   forget(path: string): RecentFile[];
   /** The file renamed in its folder, its kind kept; refused over another file. */
   rename(path: string, name: string): Promise<FileRenamed>;
@@ -287,28 +291,35 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
     return kind;
   };
 
+  /** The file as text; refused when it is not there, a folder, or too large. */
+  const readFile = async (path: string): Promise<LocalFile> => {
+    const kind = checkedKind(path);
+    const name = fileNameOf(path);
+    const facts = await deps.facts(path);
+    if (!facts) {
+      throw new LocalFileRefused(FILES_WORDS.missing(name));
+    }
+    if (!facts.isFile) {
+      throw new LocalFileRefused(`${name} is a folder, not a file.`);
+    }
+    if (facts.size > MAX_FILE_BYTES) {
+      throw new LocalFileRefused(
+        `${name} is ${Math.round(facts.size / (1024 * 1024))} MB: a ${FILE_KIND_FACTS[kind].noun} file of more than ${MAX_FILE_BYTES / (1024 * 1024)} MB is not opened.`
+      );
+    }
+    const text = await deps.readText(path);
+    return { path, name, kind, text, mtimeMs: facts.mtimeMs };
+  };
+
   return {
     async open(path) {
-      const kind = checkedKind(path);
-      const name = fileNameOf(path);
-      const facts = await deps.facts(path);
-      if (!facts) {
-        throw new LocalFileRefused(FILES_WORDS.missing(name));
-      }
-      if (!facts.isFile) {
-        throw new LocalFileRefused(`${name} is a folder, not a file.`);
-      }
-      if (facts.size > MAX_FILE_BYTES) {
-        throw new LocalFileRefused(
-          `${name} is ${Math.round(facts.size / (1024 * 1024))} MB: a ${FILE_KIND_FACTS[kind].noun} file of more than ${MAX_FILE_BYTES / (1024 * 1024)} MB is not opened.`
-        );
-      }
-      const text = await deps.readText(path);
-      known.set(path, facts.mtimeMs);
+      const file = await readFile(path);
+      known.set(path, file.mtimeMs);
       watch(path);
       remember(path);
-      return { path, name, kind, text, mtimeMs: facts.mtimeMs };
+      return file;
     },
+    read: readFile,
     async save({ path, text, mtimeMs }) {
       checkedKind(path);
       // One save of a file at a time: the second is judged after the first is written.
@@ -341,6 +352,21 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
       known.delete(path);
     },
     recent,
+    async listed() {
+      return Promise.all(
+        recent().map(async one => {
+          // A file that cannot be looked at (its folder closed to this
+          // account) stays in the list, without when it changed.
+          const facts = await deps.facts(one.path).catch(error => {
+            deps.log(`${one.path} was not looked at: ${message(error)}`);
+            return null;
+          });
+          return facts && facts.isFile
+            ? { ...one, changedAt: new Date(facts.mtimeMs).toISOString() }
+            : one;
+        })
+      );
+    },
     forget(path) {
       const kept = recent().filter(one => one.path !== path);
       deps.writeRecent({ files: kept });
@@ -776,7 +802,10 @@ export function registerLocalFilesIpc(): void {
   ipcMain.handle(IPC.filesClose, async (_event, argument: unknown) => {
     localFiles.close(readFilePath(argument, IPC.filesClose));
   });
-  ipcMain.handle(IPC.filesRecent, async () => localFiles.recent());
+  ipcMain.handle(IPC.filesRead, async (_event, argument: unknown) =>
+    localFiles.read(readFilePath(argument, IPC.filesRead))
+  );
+  ipcMain.handle(IPC.filesRecent, async () => localFiles.listed());
   ipcMain.handle(IPC.filesForgetRecent, async (_event, argument: unknown) =>
     localFiles.forget(readFilePath(argument, IPC.filesForgetRecent))
   );

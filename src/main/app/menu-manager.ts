@@ -5,32 +5,35 @@
 
 /**
  * The app menu: it says what the app can do. *File → Work
- * in a folder…*, *New session on Datalayer…*, *Import a session…*, the
- * files of this machine (*New deck file…*, *New spreadsheet…*, *New
- * document…*, *Open a file…*, *Open recent*, and *Save* and *Save as…*
- * while one is in front), *Stop the local runtime*; *View → Home*, *Command palette…* and the developer
- * tools; then one menu per product, as the header's switch has them —
- * *Agent Ready* (open it, *Audit a website…*, its sections), *Agent
- * Studio* (open it, its sections, *New agent on datalayer.ai*) and
- * *Agent Server* (open it, *Open approvals*, *Add a website…*, its
- * sections — the running agents and Sessions among them — *Resume the
- * last session*, *Export the session…*, *Show the session's agent*) —
- * each ending with what it keeps *On datalayer.ai*; *Help →
- * Datalayer docs*, *Report a problem*; *Sign out*.
+ * in a folder…*, *New session on Datalayer…*, *Import a session…*, *Save*,
+ * *Save as…*, *Rename…* and *Move to the trash* while a file of this
+ * machine is in front, *Stop the local runtime*; *View → Home*, *Command
+ * palette…* and the developer tools; then one menu per product, as the
+ * header's switch has them — *Agent Ready* (open it, *Audit a website…*,
+ * its sections), *Agent Studio* (open it, its sections, *New agent on
+ * datalayer.ai*), *Agent Server* (open it, *Open approvals*, *Add a
+ * website…*, its sections — the running agents and Sessions among them —
+ * *Resume the last session*, *Export the session…*, *Show the session's
+ * agent*) and *Spaces* (open it, *Cloud spaces*, *This machine*, a new
+ * document, notebook, deck or spreadsheet on this machine, *Open a
+ * file…*, *Open recent*) — each ending with what it keeps *On
+ * datalayer.ai*; *Help → Datalayer docs*, *Report a problem*; *Sign out*.
  *
  * One shortcut per product (⌘1 Home, ⌘2 Agent Ready, ⌘3 Agent Studio, ⌘4
- * Agent Server) and one for the palette (⌘K): a section is reached through
- * its menu or the palette. The products' entries are the commands of
- * `shared/commands.ts` — the same list the palette shows — each sent to
- * the renderer as `command:<id>`.
+ * Agent Server, ⌘5 Spaces) and one for the palette (⌘K): a section is
+ * reached through its menu or the palette. The products' entries are the
+ * commands of `shared/commands.ts` — the same list the palette shows —
+ * each sent to the renderer as `command:<id>`.
  *
  * `menuTemplate` is pure: the entries from the state, each with its
- * `when` applied (signed out: no session on Datalayer and no sign-out; no
- * local runtime: no stop; no session in front: no export, no agent shown
- * for it). File, Edit, View, the three products (and Window on macOS),
- * Help; on macOS the app's own menu stays first, as the OS puts it. Signed
- * out, File keeps what it does with the files of this machine (and Quit),
- * and every other menu but Help is disabled (see `signedOutTemplate`).
+ * `when` applied (no local runtime: no stop; no file in front: no save;
+ * no session in front: no export, no agent shown for it). File, Edit,
+ * View, the four products (and Window on macOS), Help; on macOS the app's
+ * own menu stays first, as the OS puts it. Signed out, the menu lists the
+ * same entries, and the ones that need the account are greyed out: what
+ * stays usable is what the app does with no account — the files of this
+ * machine, Spaces on them, the window, the clipboard, Help, Quit (see
+ * `signedOutTemplate`).
  * `createMenu` and `refreshMenu` build Electron's menu from it; an entry
  * with an `action` sends it to the renderer as `menu-action`, which
  * already listens.
@@ -45,7 +48,7 @@ import { getMainWindow } from './window-manager';
 import { EXTERNAL_URLS } from '../config/constants';
 import { anyLocalRuntime, localRuntimes } from '../services/local-runtime';
 import { askOpenFile, localFiles } from '../services/local-files';
-import { FILE_KINDS } from '../../shared/files';
+import { ARTIFACT_FACTS, ARTIFACT_KINDS } from '../../shared/artifacts';
 import type { MenuActionId } from '../../shared/types/shell.types';
 import {
   commandAction,
@@ -118,30 +121,17 @@ function fileMenu(state: MenuState): MenuEntry {
       accelerator: 'CmdOrCtrl+O',
     },
   ];
-  if (state.signedIn) {
-    entries.push({
+  entries.push(
+    {
       label: 'New session on Datalayer…',
       action: 'new-datalayer-session',
       accelerator: 'CmdOrCtrl+N',
-    });
-  }
-  entries.push({ label: 'Import a session…', action: 'import-session' });
-  entries.push(
-    { type: 'separator' },
-    ...FILE_KINDS.map(kind => commandEntry(`new-${kind}-file`)),
-    commandEntry('open-file')
+    },
+    { label: 'Import a session…', action: 'import-session' }
   );
-  if (state.recentFiles.length > 0) {
-    entries.push({
-      label: 'Open recent',
-      submenu: state.recentFiles.map(file => ({
-        label: file.name,
-        openFile: file.path,
-      })),
-    });
-  }
   if (state.fileInFront) {
     entries.push(
+      { type: 'separator' },
       commandEntry('save-file'),
       commandEntry('save-file-as'),
       commandEntry('rename-file'),
@@ -155,11 +145,11 @@ function fileMenu(state: MenuState): MenuEntry {
     );
   }
   if (state.platform !== 'darwin') {
-    entries.push({ type: 'separator' });
-    if (state.signedIn) {
-      entries.push({ label: 'Sign out', action: 'sign-out' });
-    }
-    entries.push({ label: 'Quit', click: 'quit', accelerator: 'Ctrl+Q' });
+    entries.push(
+      { type: 'separator' },
+      { label: 'Sign out', action: 'sign-out' },
+      { label: 'Quit', click: 'quit', accelerator: 'Ctrl+Q' }
+    );
   }
   return { label: 'File', submenu: entries };
 }
@@ -279,15 +269,37 @@ function agentServerMenu(state: MenuState): MenuEntry {
       action: 'export-session',
       accelerator: 'CmdOrCtrl+Shift+E',
     });
-    if (state.signedIn) {
-      entries.push({
-        label: 'Show the session’s agent',
-        action: 'open-in-apps',
-      });
-    }
+    entries.push({
+      label: 'Show the session’s agent',
+      action: 'open-in-apps',
+    });
   }
   entries.push(...webEntry('server'));
   return { label: productOf('server').label, submenu: entries };
+}
+
+function spacesMenu(state: MenuState): MenuEntry {
+  const entries: MenuEntry[] = [
+    commandEntry('open-spaces'),
+    { type: 'separator' },
+    ...sectionEntries('spaces'),
+    { type: 'separator' },
+    // A new file of this machine, of each kind Spaces lists.
+    ...ARTIFACT_KINDS.map(kind =>
+      commandEntry(`new-${ARTIFACT_FACTS[kind].file}-file`)
+    ),
+    commandEntry('open-file'),
+  ];
+  if (state.recentFiles.length > 0) {
+    entries.push({
+      label: 'Open recent',
+      submenu: state.recentFiles.map(file => ({
+        label: file.name,
+        openFile: file.path,
+      })),
+    });
+  }
+  return { label: productOf('spaces').label, submenu: entries };
 }
 
 function viewMenu(state: MenuState): MenuEntry {
@@ -346,26 +358,22 @@ function helpMenu(state: MenuState): MenuEntry {
 }
 
 function appMenu(state: MenuState): MenuEntry {
-  const entries: MenuEntry[] = [
-    { label: `About ${state.appName}`, click: 'about' },
-    { type: 'separator' },
-  ];
-  if (state.signedIn) {
-    entries.push(
+  return {
+    label: state.appName,
+    submenu: [
+      { label: `About ${state.appName}`, click: 'about' },
+      { type: 'separator' },
       { label: 'Sign out', action: 'sign-out' },
-      { type: 'separator' }
-    );
-  }
-  entries.push(
-    { label: 'Services', role: 'services', submenu: [] },
-    { type: 'separator' },
-    { label: `Hide ${state.appName}`, role: 'hide' },
-    { label: 'Hide Others', role: 'hideOthers' },
-    { label: 'Show All', role: 'unhide' },
-    { type: 'separator' },
-    { label: 'Quit', click: 'quit', accelerator: 'Command+Q' }
-  );
-  return { label: state.appName, submenu: entries };
+      { type: 'separator' },
+      { label: 'Services', role: 'services', submenu: [] },
+      { type: 'separator' },
+      { label: `Hide ${state.appName}`, role: 'hide' },
+      { label: 'Hide Others', role: 'hideOthers' },
+      { label: 'Show All', role: 'unhide' },
+      { type: 'separator' },
+      { label: 'Quit', click: 'quit', accelerator: 'Command+Q' },
+    ],
+  };
 }
 
 /**
@@ -386,6 +394,7 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),
+          spacesMenu(state),
           windowMenu(),
           helpMenu(state),
         ]
@@ -396,78 +405,50 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),
+          spacesMenu(state),
           helpMenu(state),
         ];
-  return state.signedIn ? template : signedOutTemplate(template, state);
+  return state.signedIn ? template : signedOutTemplate(template);
 }
 
-/** The app menu's entries that stay enabled when signed out on macOS. */
-const SIGNED_OUT_APP_CLICKS: ReadonlySet<MenuClick> = new Set([
-  'about',
-  'quit',
-]);
-
 /**
- * Whether an entry of File is usable signed out: a command on the files of
- * this machine, the recent files, Quit.
+ * Whether an entry does what it says with nobody signed in: what Electron
+ * or the main process does itself (a role — the clipboard, the window, the
+ * zoom; About, Quit, the Help pages), a recent file opened, and a command
+ * the page runs signed out (`runsSignedOut`: the files of this machine and
+ * Spaces on them). Any other action is the page's and waits for the
+ * sign-in.
  */
 function usableSignedOut(item: MenuEntry): boolean {
-  if ('type' in item) {
-    return true;
-  }
-  if (item.submenu) {
-    return item.submenu.every(usableSignedOut);
-  }
-  if (item.openFile || item.click === 'quit') {
+  if ('type' in item || item.role || item.click || item.openFile) {
     return true;
   }
   const command = item.action ? commandOfAction(item.action) : undefined;
   return command !== undefined && runsSignedOut(command);
 }
 
+/** An entry as it is signed out; a menu with nothing usable in it is greyed out whole. */
+function signedOutEntry(item: MenuEntry): MenuEntry {
+  if ('type' in item) {
+    return item;
+  }
+  if (!item.submenu || item.role) {
+    return usableSignedOut(item) ? item : { ...item, enabled: false };
+  }
+  const submenu = item.submenu.map(signedOutEntry);
+  return submenu.some(one => !('type' in one) && one.enabled !== false)
+    ? { ...item, submenu }
+    : { ...item, submenu, enabled: false };
+}
+
 /**
- * Signed out, Help is enabled, and File for what needs no account: the
- * files of this machine are created, opened and saved (its other entries
- * are disabled one by one). The app does nothing else for the person
- * before they sign in. Two exceptions the OS asks for on macOS: the app
- * menu keeps About and Quit (the OS needs Quit there, and Command+Q only
- * works through it), and Edit stays enabled, because macOS routes
- * Command+C / Command+V through the Edit menu, and the Login page's fields
- * need paste.
+ * Signed out, every menu and entry is still listed, and the ones that need
+ * the account are greyed out, one by one (`usableSignedOut`): a greyed out
+ * entry is not run by its shortcut either. A menu left with nothing usable
+ * — Agent Ready, Agent Studio, Agent Server — is greyed out whole.
  */
-function signedOutTemplate(
-  template: MenuEntry[],
-  state: MenuState
-): MenuEntry[] {
-  const darwin = state.platform === 'darwin';
-  return template.map(entry => {
-    if ('type' in entry || entry.label === 'Help') {
-      return entry;
-    }
-    if (darwin && entry.label === state.appName) {
-      return {
-        ...entry,
-        submenu: (entry.submenu || []).map(item =>
-          'type' in item ||
-          (item.click && SIGNED_OUT_APP_CLICKS.has(item.click))
-            ? item
-            : { ...item, enabled: false }
-        ),
-      };
-    }
-    if (darwin && entry.label === 'Edit') {
-      return entry;
-    }
-    if (entry.label === 'File') {
-      return {
-        ...entry,
-        submenu: (entry.submenu || []).map(item =>
-          usableSignedOut(item) ? item : { ...item, enabled: false }
-        ),
-      };
-    }
-    return { ...entry, enabled: false };
-  });
+function signedOutTemplate(template: MenuEntry[]): MenuEntry[] {
+  return template.map(signedOutEntry);
 }
 
 /**

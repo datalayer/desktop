@@ -48,7 +48,7 @@ beforeEach(() => {
 describe('SignedOutFilesBar', () => {
   it('lists the open files, the one in front and the unsaved one marked', () => {
     render(<SignedOutFilesBar files={files} frontId="b" said="" {...on} />);
-    const bar = screen.getByRole('navigation', { name: 'Your files' });
+    const bar = screen.getByRole('navigation', { name: 'Open files' });
     const deck = within(bar).getByRole('button', { name: 'q4.deck' });
     const cells = within(bar).getByRole('button', { name: 'budget.cells •' });
     expect(deck.getAttribute('aria-current')).toBeNull();

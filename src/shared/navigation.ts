@@ -5,11 +5,16 @@
 
 /**
  * Where a person is in the app, the same as on the web: a **product** —
- * Home, Agent Ready, Agent Studio, Agent Server — picked in the header's
- * switch, and one of its **sections**, picked in its sidebar. A place is
- * named `<product>/<section>` (`server/approvals`); a notebook or a document
- * opened from Spaces is a place of Agent Studio (`studio/notebook-<id>`), and
- * so is a file of this machine (`studio/file-<id>`).
+ * Home, Agent Ready, Agent Studio, Agent Server, Spaces — picked in the
+ * header's switch, and one of its **sections**, picked in its sidebar. A
+ * place is named `<product>/<section>` (`server/approvals`). Spaces holds
+ * the artifacts — documents, notebooks, decks and spreadsheets — of the
+ * account's cloud spaces (`spaces/cloud`) and of this machine
+ * (`spaces/local`); an artifact open in its editor is a place of Spaces
+ * too: a notebook, a document, a deck or a spreadsheet of a space
+ * (`spaces/notebook-<id>`, `spaces/document-<id>`, `spaces/deck-<id>`,
+ * `spaces/spreadsheet-<id>`) and a file of this machine
+ * (`spaces/file-<id>`).
  *
  * Switching products takes the person back to the section they left that
  * product on, not to its first one: a glance sideways, not a fresh start.
@@ -24,10 +29,22 @@
  */
 
 /** The products, in the order of the header's switch. */
-export const PRODUCT_KEYS = ['home', 'ready', 'studio', 'server'] as const;
+export const PRODUCT_KEYS = [
+  'home',
+  'ready',
+  'studio',
+  'server',
+  'spaces',
+] as const;
 
 /** One of the products. */
 export type ProductKey = (typeof PRODUCT_KEYS)[number];
+
+/** The products an agent goes through: the three steps of the ring, in its order. */
+export const AGENT_PRODUCT_KEYS = ['ready', 'studio', 'server'] as const;
+
+/** One of the three products of the ring. */
+export type AgentProductKey = (typeof AGENT_PRODUCT_KEYS)[number];
 
 /** A place: `<product>/<section>`. */
 export type PlaceId = `${ProductKey}/${string}`;
@@ -42,7 +59,7 @@ export interface Product {
   accelerator: string;
 }
 
-/** The products: Home, then the three in the order a business meets them. */
+/** The products: Home, the three in the order a business meets them, then Spaces. */
 export const PRODUCTS: readonly Product[] = [
   {
     key: 'home',
@@ -67,6 +84,12 @@ export const PRODUCTS: readonly Product[] = [
     label: 'Agent Server',
     says: 'Your agents in service, behind their Shield: what runs, what is said to them and what they may do.',
     accelerator: 'CmdOrCtrl+4',
+  },
+  {
+    key: 'spaces',
+    label: 'Spaces',
+    says: 'Your documents, notebooks, decks and spreadsheets: in your cloud spaces and on this machine.',
+    accelerator: 'CmdOrCtrl+5',
   },
 ];
 
@@ -131,12 +154,6 @@ export const SECTIONS: Record<ProductKey, readonly NavSection[]> = {
       purpose: 'Each agent’s spec, its chat, its sessions and its deployments.',
     },
     {
-      place: 'studio/spaces',
-      label: 'Spaces',
-      purpose:
-        'Your spaces and the artifacts they hold: notebooks and documents.',
-    },
-    {
       place: 'studio/environments',
       label: 'Environments',
       purpose: 'The environments an agent or a notebook runs in.',
@@ -182,6 +199,20 @@ export const SECTIONS: Record<ProductKey, readonly NavSection[]> = {
       purpose: 'The calls that wait for you to say yes or no.',
     },
   ],
+  spaces: [
+    {
+      place: 'spaces/cloud',
+      label: 'Cloud spaces',
+      purpose:
+        'The spaces of your account and the documents, notebooks, decks and spreadsheets they hold.',
+    },
+    {
+      place: 'spaces/local',
+      label: 'This machine',
+      purpose:
+        'The documents, notebooks, decks and spreadsheets that are files of this machine.',
+    },
+  ],
 };
 
 /** What each product keeps on the web, listed under its sections. */
@@ -211,6 +242,7 @@ export const WEB_LINKS: Record<ProductKey, readonly WebLink[]> = {
     { key: 'api', label: 'API', path: '/agent-server/api' },
     { key: 'connect', label: 'Connect', path: '/agent-server/connect' },
   ],
+  spaces: [],
 };
 
 /** Where the app opens after sign-in. */
@@ -237,14 +269,46 @@ export const RUNTIMES_PLACE: PlaceId = 'server/runtimes';
 /** The Approvals of Agent Server: where a notification and the tray open. */
 export const APPROVALS_PLACE: PlaceId = 'server/approvals';
 
-/** The place of an open notebook. */
-export const notebookPlace = (id: string): PlaceId => `studio/notebook-${id}`;
+/** Spaces' cloud side: the spaces of the signed-in account. */
+export const CLOUD_SPACES_PLACE: PlaceId = 'spaces/cloud';
 
-/** The place of an open document. */
-export const documentPlace = (id: string): PlaceId => `studio/document-${id}`;
+/** Spaces' local side: the files of this machine. */
+export const LOCAL_FILES_PLACE: PlaceId = 'spaces/local';
 
-/** The place of an open file of this machine: a deck, a spreadsheet, a document. */
-export const filePlace = (id: string): PlaceId => `studio/file-${id}`;
+/** The place of an open notebook of a space. */
+export const notebookPlace = (id: string): PlaceId => `spaces/notebook-${id}`;
+
+/** The place of an open document of a space. */
+export const documentPlace = (id: string): PlaceId => `spaces/document-${id}`;
+
+/** The place of an open deck or spreadsheet of a space. */
+export const spaceFilePlace = (
+  kind: 'deck' | 'spreadsheet',
+  id: string
+): PlaceId => `spaces/${kind}-${id}`;
+
+/** The place of an open file of this machine: a deck, a spreadsheet, a document, a notebook. */
+export const filePlace = (id: string): PlaceId => `spaces/file-${id}`;
+
+/** What an open artifact's place is named with, by what it is. */
+const ARTIFACT_PLACE =
+  /^spaces\/(notebook|document|deck|spreadsheet|file)-[^/]+$/;
+
+/**
+ * The section of Spaces an open artifact belongs to, where its *Back*
+ * leads: This machine for a file, Cloud spaces for an artifact of a space.
+ *
+ * @param place - A place.
+ *
+ * @returns The section; undefined when the place is no open artifact.
+ */
+export function sectionOfArtifact(place: PlaceId): PlaceId | undefined {
+  const found = ARTIFACT_PLACE.exec(place);
+  if (!found) {
+    return undefined;
+  }
+  return found[1] === 'file' ? LOCAL_FILES_PLACE : CLOUD_SPACES_PLACE;
+}
 
 /** The product a place is in. */
 export function productOfPlace(place: PlaceId): ProductKey {
@@ -261,8 +325,8 @@ export const firstPlaceOf = (product: ProductKey): PlaceId =>
   SECTIONS[product][0].place;
 
 /**
- * Whether a string names a place the app has: a listed section, or an open
- * notebook, document or file of Agent Studio.
+ * Whether a string names a place the app has: a listed section, or an
+ * artifact of Spaces open in its editor.
  *
  * @param value - What was sent (a menu action, a notification's target).
  *
@@ -275,11 +339,11 @@ export function isPlace(value: unknown): value is PlaceId {
   return (
     PRODUCT_KEYS.some(product =>
       SECTIONS[product].some(section => section.place === value)
-    ) || /^studio\/(notebook|document|file)-[^/]+$/.test(value)
+    ) || ARTIFACT_PLACE.test(value)
   );
 }
 
-/** The section of a place, as its sidebar lists it; none for a notebook or a document. */
+/** The section of a place, as its sidebar lists it; none for an open artifact. */
 export function sectionAt(place: PlaceId): NavSection | undefined {
   return SECTIONS[productOfPlace(place)].find(
     section => section.place === place
@@ -334,6 +398,31 @@ export function placeOfProduct(
     exists(left)
     ? left
     : firstPlaceOf(product);
+}
+
+/**
+ * Where the switch takes the person for Spaces: as any product, but never
+ * to Cloud spaces with nobody signed in — the files of this machine need
+ * no account, so Spaces opens on them.
+ *
+ * @param memory - The places remembered.
+ * @param signedIn - Whether somebody is signed in.
+ * @param exists - Whether a remembered place is still there.
+ *
+ * @returns The place.
+ */
+export function placeOfSpaces(
+  memory: PlaceMemory,
+  signedIn: boolean,
+  exists: (place: PlaceId) => boolean = () => true
+): PlaceId {
+  const place = placeOfProduct(memory, 'spaces', exists);
+  if (signedIn) {
+    return place;
+  }
+  return sectionOfArtifact(place) === LOCAL_FILES_PLACE
+    ? place
+    : LOCAL_FILES_PLACE;
 }
 
 /** A product's web page, or one of its links', on the landing. */

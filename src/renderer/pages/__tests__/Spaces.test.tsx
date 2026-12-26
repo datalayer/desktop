@@ -4,193 +4,125 @@
  */
 
 /**
- * The Spaces page over a stand-in for the main process: a space's decks
- * and spreadsheets listed as their own kinds beside its notebooks and
- * documents; a deck created from the platform's starter and a spreadsheet
- * from its first workbook; each renamed through the route of its kind, a
- * document still through its own; a deck opened in the page of a space
- * file.
+ * Spaces: its two sections, the one shown in front and the other mounted
+ * out of sight; signed out, Cloud spaces says so with a Sign in button and
+ * nothing of the account is mounted, while This machine lists its files.
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
-vi.mock('../../contexts/ServiceContext', () => ({ useService: () => null }));
-vi.mock('../../components/lexical/LexicalDocument', () => ({
-  default: () => null,
-}));
-vi.mock('../../files/starters', () => ({
-  starterTextOf: vi.fn(async (kind: string) => `starter of ${kind}`),
-}));
-vi.mock('../SpaceFileEditor', async () => {
+const mounted = { cloud: vi.fn(), local: vi.fn() };
+
+vi.mock('../../components/artifacts/CloudArtifacts', async () => {
   const { createElement } = await import('react');
   return {
-    default: (props: {
-      file: { uid: string; kind: string; name: string };
-      onClose: () => void;
-    }) =>
-      createElement(
-        'button',
-        {
-          type: 'button',
-          'data-testid': 'space-file-editor',
-          'data-uid': props.file.uid,
-          'data-kind': props.file.kind,
-          onClick: props.onClose,
-        },
-        `editing ${props.file.name}`
-      ),
+    default: (props: { active: boolean }) => {
+      mounted.cloud(props);
+      return createElement('div', {
+        'data-testid': 'cloud-artifacts',
+        'data-active': String(props.active),
+      });
+    },
+  };
+});
+vi.mock('../../components/artifacts/LocalArtifacts', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: (props: { active: boolean; signedIn: boolean }) => {
+      mounted.local(props);
+      return createElement('div', {
+        'data-testid': 'local-artifacts',
+        'data-active': String(props.active),
+        'data-signed-in': String(props.signedIn),
+      });
+    },
   };
 });
 
-import Spaces from '../Spaces';
+import Spaces, { type SpacesProps } from '../Spaces';
 
-const client = {
-  getMySpaces: vi.fn(),
-  getSpaceItems: vi.fn(),
-  createNotebook: vi.fn(),
-  createLexical: vi.fn(),
-  updateNotebook: vi.fn(),
-  updateLexical: vi.fn(),
-  deleteSpaceItem: vi.fn(),
-  getContent: vi.fn(),
-};
-const spaceFiles = {
-  list: vi.fn(),
-  create: vi.fn(),
-  read: vi.fn(),
-  rename: vi.fn(),
-};
+const props = (): SpacesProps => ({
+  section: 'cloud',
+  active: true,
+  isAuthenticated: true,
+  files: {
+    files: [],
+    said: '',
+    ask: vi.fn(),
+    pick: vi.fn(async () => undefined),
+    openPath: vi.fn(async () => undefined),
+    askRename: vi.fn(),
+    askTrash: vi.fn(),
+  },
+  onNotebook: vi.fn(),
+  onDocument: vi.fn(),
+  onSpaceFile: vi.fn(),
+  onCopyToMachine: vi.fn(async () => undefined),
+  onGone: vi.fn(),
+  onRenamed: vi.fn(),
+  onSignIn: vi.fn(),
+});
+
+const sectionShown = (name: string): boolean =>
+  document
+    .querySelector(`[data-spaces-section="${name}"]`)
+    ?.getAttribute('data-shown') === 'true';
 
 beforeEach(() => {
-  Object.values(client).forEach(mock => mock.mockReset());
-  Object.values(spaceFiles).forEach(mock => mock.mockReset());
-  client.getMySpaces.mockResolvedValue([
-    { uid: 'sp', name: 'Library', handle: 'library', variant: 'default' },
-  ]);
-  client.getSpaceItems.mockResolvedValue([
-    { id: 'n1', uid: 'n1', name: 'Analysis', type: 'notebook' },
-    { id: 'l1', uid: 'l1', name: 'Notes', type: 'lexical' },
-  ]);
-  spaceFiles.list.mockResolvedValue([
-    { uid: 'd1', kind: 'deck', name: 'Roadmap', description: 'Q1' },
-    { uid: 's1', kind: 'spreadsheet', name: 'Budget', description: '' },
-  ]);
-  spaceFiles.create.mockResolvedValue({});
-  spaceFiles.rename.mockResolvedValue(undefined);
-  const page = window as unknown as {
-    datalayerClient: unknown;
-    desktopAPI: unknown;
-  };
-  page.datalayerClient = client;
-  page.desktopAPI = { spaceFiles };
+  mounted.cloud.mockReset();
+  mounted.local.mockReset();
 });
 
-/** The section of a kind: its heading's block, with its list and its create button. */
-const section = async (title: RegExp): Promise<HTMLElement> => {
-  const heading = await screen.findByRole('heading', { name: title });
-  return heading.parentElement?.parentElement?.parentElement as HTMLElement;
-};
-
 describe('Spaces', () => {
-  it('lists decks and spreadsheets as their own kinds, beside notebooks and documents', async () => {
-    render(<Spaces isAuthenticated />);
-    const decks = await section(/^Decks \(1\)$/);
-    expect(within(decks).getByText('Roadmap')).toBeInTheDocument();
-    const sheets = await section(/^Spreadsheets \(1\)$/);
-    expect(within(sheets).getByText('Budget')).toBeInTheDocument();
-    const documents = await section(/^Documents \(1\)$/);
-    expect(within(documents).getByText('Notes')).toBeInTheDocument();
-    expect(within(documents).queryByText('Roadmap')).toBeNull();
-    expect(await section(/^Notebooks \(1\)$/)).toBeTruthy();
-    expect(spaceFiles.list).toHaveBeenCalledWith('sp');
+  it('shows the cloud spaces of the account, This machine mounted out of sight', () => {
+    render(<Spaces {...props()} />);
+    expect(sectionShown('cloud')).toBe(true);
+    expect(sectionShown('local')).toBe(false);
+    expect(screen.getByTestId('cloud-artifacts').dataset.active).toBe('true');
+    expect(screen.getByTestId('local-artifacts').dataset.active).toBe('false');
   });
 
-  it('creates a deck from the platform’s starter, a spreadsheet from its first workbook', async () => {
-    const user = userEvent.setup();
-    render(<Spaces isAuthenticated />);
-    await section(/^Decks \(1\)$/);
-
-    await user.click(screen.getByRole('button', { name: 'New deck' }));
-    const name = screen.getByPlaceholderText('Enter deck name');
-    await user.clear(name);
-    await user.type(name, 'Launch');
-    await user.click(screen.getByRole('button', { name: 'Create' }));
-    await waitFor(() =>
-      expect(spaceFiles.create).toHaveBeenCalledWith({
-        kind: 'deck',
-        spaceUid: 'sp',
-        name: 'Launch',
-        description: '',
-      })
-    );
-    await waitFor(() => expect(spaceFiles.list).toHaveBeenCalledTimes(2));
-
-    await user.click(screen.getByRole('button', { name: 'New spreadsheet' }));
-    const sheet = screen.getByPlaceholderText('Enter spreadsheet name');
-    await user.clear(sheet);
-    await user.type(sheet, 'Costs');
-    await user.click(screen.getByRole('button', { name: 'Create' }));
-    await waitFor(() =>
-      expect(spaceFiles.create).toHaveBeenLastCalledWith({
-        kind: 'spreadsheet',
-        spaceUid: 'sp',
-        name: 'Costs',
-        description: '',
-        workbook: 'starter of cells',
-      })
-    );
-    expect(client.createLexical).not.toHaveBeenCalled();
-    expect(client.createNotebook).not.toHaveBeenCalled();
+  it('shows This machine when it is the section, the cloud spaces not read out of sight', () => {
+    render(<Spaces {...props()} section="local" />);
+    expect(sectionShown('local')).toBe(true);
+    expect(sectionShown('cloud')).toBe(false);
+    expect(screen.getByTestId('local-artifacts').dataset.active).toBe('true');
+    expect(screen.getByTestId('local-artifacts').dataset.signedIn).toBe('true');
+    expect(screen.getByTestId('cloud-artifacts').dataset.active).toBe('false');
   });
 
-  it('renames a deck through its own route, a document through the documents’', async () => {
-    const user = userEvent.setup();
-    render(<Spaces isAuthenticated />);
-    const decks = await section(/^Decks \(1\)$/);
-
-    await user.click(
-      within(decks).getByRole('button', { name: 'Edit details' })
-    );
-    expect(screen.getByText('Edit Deck')).toBeInTheDocument();
-    const name = screen.getByPlaceholderText('Enter name');
-    await user.clear(name);
-    await user.type(name, 'Plan');
-    await user.click(screen.getByRole('button', { name: 'Update' }));
-    await waitFor(() =>
-      expect(spaceFiles.rename).toHaveBeenCalledWith({
-        kind: 'deck',
-        uid: 'd1',
-        name: 'Plan',
-        description: 'Q1',
-      })
-    );
-    expect(client.updateLexical).not.toHaveBeenCalled();
-
-    const documents = await section(/^Documents \(1\)$/);
-    await user.click(
-      within(documents).getByRole('button', { name: 'Edit details' })
-    );
-    const other = screen.getByPlaceholderText('Enter name');
-    await user.clear(other);
-    await user.type(other, 'Minutes');
-    await user.click(screen.getByRole('button', { name: 'Update' }));
-    await waitFor(() =>
-      expect(client.updateLexical).toHaveBeenCalledWith('l1', 'Minutes', '')
-    );
-    expect(spaceFiles.rename).toHaveBeenCalledTimes(1);
+  it('reads nothing while another product is in front', () => {
+    render(<Spaces {...props()} active={false} />);
+    expect(screen.getByTestId('cloud-artifacts').dataset.active).toBe('false');
+    expect(screen.getByTestId('local-artifacts').dataset.active).toBe('false');
   });
 
-  it('opens a spreadsheet in the page of a space file, and comes back to the space', async () => {
+  it('signed out, Cloud spaces says so with a Sign in button and mounts nothing of the account', async () => {
     const user = userEvent.setup();
-    render(<Spaces isAuthenticated />);
-    const sheets = await section(/^Spreadsheets \(1\)$/);
-    await user.click(within(sheets).getByRole('button', { name: 'Open' }));
-    const editor = screen.getByTestId('space-file-editor');
-    expect(editor.getAttribute('data-uid')).toBe('s1');
-    expect(editor.getAttribute('data-kind')).toBe('spreadsheet');
-    await user.click(editor);
-    expect(await section(/^Spreadsheets \(1\)$/)).toBeTruthy();
+    const given = { ...props(), isAuthenticated: false };
+    render(<Spaces {...given} />);
+    const notice = screen.getByTestId('cloud-signed-out');
+    expect(notice.textContent).toContain(
+      'Sign in to Datalayer to see your cloud spaces.'
+    );
+    expect(screen.queryByTestId('cloud-artifacts')).toBeNull();
+    expect(mounted.cloud).not.toHaveBeenCalled();
+    expect(
+      Array.from(notice.querySelectorAll('button')).map(
+        button => button.textContent
+      )
+    ).toEqual(['Sign in']);
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(given.onSignIn).toHaveBeenCalledTimes(1);
+  });
+
+  it('signed out, This machine lists its files all the same', () => {
+    render(<Spaces {...props()} isAuthenticated={false} section="local" />);
+    expect(sectionShown('local')).toBe(true);
+    expect(screen.getByTestId('local-artifacts').dataset.signedIn).toBe(
+      'false'
+    );
   });
 });

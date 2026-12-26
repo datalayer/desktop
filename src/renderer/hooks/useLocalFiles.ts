@@ -6,8 +6,9 @@
 /**
  * The files of this machine open in the app: decks, spreadsheets and
  * documents, each on its own page (`pages/FileEditor`). The hook holds the
- * list and what every way in shares — Home's card, the menu bar, the
- * command palette, a file the OS asked for:
+ * list and what every way in shares — Spaces' *This machine*, Home's
+ * recent files, the menu bar, the command palette, a file the OS asked
+ * for:
  *
  * - a file opened by its path, picked in the OS dialog, or created from a
  *   title (its text from its package's starter, written where the person
@@ -140,6 +141,12 @@ export interface LocalFilesState {
   ask: (kind: FileKind) => void;
   /** The title asked: the file created; undefined declines. */
   answer: (title: string | undefined) => Promise<void>;
+  /**
+   * A new file written with a given text (a copy of an artifact of a
+   * space): the person chooses where, and the file opens. A refusal is
+   * thrown to the one who asked.
+   */
+  createWith: (kind: FileKind, title: string, text: string) => Promise<void>;
   /** Closes a file; asks first when it holds unsaved changes. */
   close: (id: string) => void;
   /** The close asked about: saved then closed, closed as it is, or kept open. */
@@ -281,6 +288,20 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       }
     },
     [asking, show]
+  );
+
+  const createWith = useCallback(
+    async (kind: FileKind, title: string, text: string) => {
+      const read = await window.desktopAPI.files.create(
+        kind,
+        fileNameFromTitle(title, kind),
+        text
+      );
+      if (read) {
+        show(read);
+      }
+    },
+    [show]
   );
 
   const remove = useCallback((id: string) => {
@@ -628,6 +649,7 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       pick,
       ask: setAsking,
       answer,
+      createWith,
       close,
       confirmClose,
       askRename,
@@ -652,6 +674,7 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       openPath,
       pick,
       answer,
+      createWith,
       close,
       confirmClose,
       askRename,

@@ -8,7 +8,8 @@
  * lists and what the product menus of the menu bar offer, from one list —
  * a section to go to, a product action (*Audit a website*, *Add a
  * website*, *Open approvals*, *New agent*), a session started, a file of
- * this machine created, opened or saved, a page that stays on the web. An entry of the menu bar sends `command:<id>`; the
+ * this machine created, opened or saved (Spaces' commands), a page that
+ * stays on the web. An entry of the menu bar sends `command:<id>`; the
  * palette runs the same command.
  *
  * Pure: no Electron, no React. What a command does is one of a few things
@@ -19,6 +20,7 @@
 
 import {
   ACCOUNT_PLACES,
+  LOCAL_FILES_PLACE,
   type PlaceId,
   PRODUCT_KEYS,
   type ProductKey,
@@ -27,12 +29,8 @@ import {
   SETTINGS_PLACE,
   WEB_LINKS,
 } from './navigation';
-import {
-  FILE_KIND_FACTS,
-  FILE_KINDS,
-  type FileKind,
-  FILES_WORDS,
-} from './files';
+import { ARTIFACT_FACTS, ARTIFACT_KINDS } from './artifacts';
+import { FILE_KIND_FACTS, type FileKind, FILES_WORDS } from './files';
 
 /** What a page is asked to do once it shows: put the caret where the person types. */
 export type Intent = 'audit-website' | 'add-website';
@@ -97,17 +95,21 @@ const ACTIONS: readonly Command[] = [
     keywords: 'create build make spec',
     run: { kind: 'web', path: '/studio' },
   },
-  ...FILE_KINDS.map((kind): Command => ({
-    id: `new-${kind}-file`,
-    title: FILE_KIND_FACTS[kind].create,
-    product: 'studio',
-    keywords: `create ${FILE_KIND_FACTS[kind].noun} ${FILE_KIND_FACTS[kind].extension} local machine`,
-    run: { kind: 'files', action: { act: 'new', file: kind } },
-  })),
+  // A new file of this machine, in the order Spaces lists the kinds.
+  ...ARTIFACT_KINDS.map((artifact): Command => {
+    const kind = ARTIFACT_FACTS[artifact].file;
+    return {
+      id: `new-${kind}-file`,
+      title: FILE_KIND_FACTS[kind].create,
+      product: 'spaces',
+      keywords: `create ${FILE_KIND_FACTS[kind].noun} ${FILE_KIND_FACTS[kind].extension} file local machine`,
+      run: { kind: 'files', action: { act: 'new', file: kind } },
+    };
+  }),
   {
     id: 'open-file',
     title: FILES_WORDS.open,
-    product: 'studio',
+    product: 'spaces',
     keywords:
       'deck spreadsheet document notebook cells docs ipynb jupyter local machine edit',
     accelerator: 'CmdOrCtrl+Shift+O',
@@ -116,7 +118,7 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'save-file',
     title: 'Save the file',
-    product: 'studio',
+    product: 'spaces',
     keywords: 'write deck spreadsheet document notebook',
     accelerator: 'CmdOrCtrl+S',
     run: { kind: 'files', action: { act: 'save' } },
@@ -124,7 +126,7 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'save-file-as',
     title: 'Save the file as…',
-    product: 'studio',
+    product: 'spaces',
     keywords: 'copy write deck spreadsheet document notebook another place',
     accelerator: 'CmdOrCtrl+Shift+S',
     run: { kind: 'files', action: { act: 'save-as' } },
@@ -132,14 +134,14 @@ const ACTIONS: readonly Command[] = [
   {
     id: 'rename-file',
     title: 'Rename the file…',
-    product: 'studio',
+    product: 'spaces',
     keywords: 'name deck spreadsheet document notebook local machine',
     run: { kind: 'files', action: { act: 'rename' } },
   },
   {
     id: 'trash-file',
     title: 'Move the file to the trash',
-    product: 'studio',
+    product: 'spaces',
     keywords: 'delete remove deck spreadsheet document notebook local machine',
     run: { kind: 'files', action: { act: 'trash' } },
   },
@@ -277,14 +279,23 @@ export const commandAction = (id: string): `command:${string}` =>
 /**
  * Whether a command runs with nobody signed in: the files of this machine
  * are the machine's, not the account's — created, opened and saved without
- * one. Every other command waits for the sign-in.
+ * one — and Spaces lists them under *This machine*, so Spaces is opened
+ * and that section gone to as well. Every other command waits for the
+ * sign-in, the cloud spaces among them: they are the account's. The menu
+ * bar greys out what this refuses, and the page runs nothing it refuses.
  *
  * @param command - The command.
  *
- * @returns True for a command on the files.
+ * @returns True for a command on the files, for the one that opens Spaces
+ *   and for the one that goes to the files of this machine.
  */
 export function runsSignedOut(command: Command): boolean {
-  return command.run.kind === 'files';
+  const run = command.run;
+  return (
+    run.kind === 'files' ||
+    (run.kind === 'product' && run.product === 'spaces') ||
+    (run.kind === 'go' && run.place === LOCAL_FILES_PLACE)
+  );
 }
 
 /**

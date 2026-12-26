@@ -8,10 +8,10 @@
  * and what it is for, its sections (the one shown marked, Approvals with
  * the count of what waits), then what it keeps on datalayer.ai as links
  * that open the browser. Home lists every product's sections under the
- * product's name; Agent Studio also lists the notebooks and documents
- * opened from Spaces and the files of this machine open in the app (decks,
- * spreadsheets, documents; one with unsaved changes marked), each closed
- * from its row.
+ * product's name; Spaces also lists what is open in its editor: the
+ * notebooks, documents, decks and spreadsheets of the cloud spaces and
+ * the files of this machine (one with unsaved changes marked), each
+ * closed from its row.
  *
  * @module renderer/components/app/ProductSidebar
  */
@@ -31,6 +31,7 @@ import {
   documentPlace,
   filePlace,
   notebookPlace,
+  spaceFilePlace,
   type NavSection,
   type PlaceId,
   PRODUCT_KEYS,
@@ -41,10 +42,11 @@ import {
   webUrlOf,
 } from '../../../shared/navigation';
 import type { FileKind } from '../../../shared/files';
+import { SPACE_FILE_FACTS, type SpaceFile } from '../../../shared/spaceFiles';
 import { FILE_ICONS, PRODUCT_ICONS, sectionIcon } from '../../navigation/icons';
 import { useProductInks } from '../../navigation/ring';
 
-/** An artifact opened from Spaces. */
+/** An artifact of a cloud space open in its editor. */
 export interface OpenArtifact {
   id: string;
   name: string;
@@ -69,10 +71,14 @@ export interface ProductSidebarProps {
   landing: string;
   openNotebooks: OpenArtifact[];
   openDocuments: OpenArtifact[];
+  /** The decks and spreadsheets of the cloud spaces open in the app. */
+  openSpaceFiles: SpaceFile[];
   /** The files of this machine open in the app. */
   openFiles: OpenFileRow[];
   onNotebookClose: (id: string) => void;
   onDocumentClose: (id: string) => void;
+  /** Asks a space's deck or spreadsheet to close: its page asks first over unsaved changes. */
+  onSpaceFileClose: (file: SpaceFile) => void;
   onFileClose: (id: string) => void;
 }
 
@@ -87,9 +93,11 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
   landing,
   openNotebooks,
   openDocuments,
+  openSpaceFiles,
   openFiles,
   onNotebookClose,
   onDocumentClose,
+  onSpaceFileClose,
   onFileClose,
 }) => {
   const facts = productOf(product);
@@ -163,7 +171,14 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
 
   const links = WEB_LINKS[product];
   const opened =
-    openNotebooks.length + openDocuments.length + openFiles.length > 0;
+    openNotebooks.length +
+      openDocuments.length +
+      openSpaceFiles.length +
+      openFiles.length >
+    0;
+  // A product on the ring is said in its step's colour; Home and Spaces plainly.
+  const ink =
+    product === 'home' || product === 'spaces' ? 'fg.muted' : inks[product];
 
   return (
     <Box
@@ -196,7 +211,7 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
           <Box
             sx={{
               display: 'flex',
-              color: product === 'home' ? 'fg.muted' : inks[product],
+              color: ink,
             }}
           >
             <ProductIcon size={16} />
@@ -229,13 +244,21 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
                 .map(item)}
             </NavList.Group>
           ) : null}
-          {product === 'studio' && opened ? (
+          {product === 'spaces' && opened ? (
             <NavList.Group title="Open">
               {openNotebooks.map(one =>
                 artifact(one, notebookPlace(one.id), BookIcon, onNotebookClose)
               )}
               {openDocuments.map(one =>
                 artifact(one, documentPlace(one.id), FileIcon, onDocumentClose)
+              )}
+              {openSpaceFiles.map(one =>
+                artifact(
+                  { id: one.uid, name: one.name, description: one.description },
+                  spaceFilePlace(one.kind, one.uid),
+                  FILE_ICONS[SPACE_FILE_FACTS[one.kind].editor],
+                  () => onSpaceFileClose(one)
+                )
               )}
               {openFiles.map(one =>
                 artifact(

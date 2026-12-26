@@ -234,6 +234,8 @@ export const IPC = {
   localJupyterEnsure: 'jupyter:ensure',
   /** `{path}` → {@link LocalFile}: a `.deck`, `.cells` or `.docs` file read as text, remembered as recent and watched. */
   filesOpen: 'files:open',
+  /** `{path}` → {@link LocalFile}: a file read as text and nothing else: not remembered as recent, not watched. */
+  filesRead: 'files:read',
   /** `{kind?}` → {@link LocalFile} | null: the OS open dialog on the three kinds (or one), the file opened. */
   filesPick: 'files:pick',
   /** `{kind, name, text}` → {@link LocalFile} | null: the OS save dialog, the new file written and opened. */

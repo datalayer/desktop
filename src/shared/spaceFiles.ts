@@ -112,7 +112,7 @@ export interface SpaceFileCreate {
 export const SPACE_FILES_WORDS = {
   signedOut:
     'Sign in to Datalayer to work on a space’s decks and spreadsheets.',
-  back: 'Back to the space',
+  back: 'Back to Cloud spaces',
   save: 'Save',
   unsaved: 'Not saved',
   onDatalayer: 'Saved on Datalayer, in the space.',

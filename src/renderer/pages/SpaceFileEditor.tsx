@@ -13,8 +13,9 @@
  * - **Save** (the button, ⌘S / Ctrl+S while the page shows) sends what the
  *   editor holds. A save the platform refuses is said in its own sentence,
  *   and the changes stay unsaved.
- * - **Back to the space** asks first when changes are not saved: save and
- *   leave, leave without saving, or stay.
+ * - **Back to Cloud spaces** asks first when changes are not saved: save
+ *   and leave, leave without saving, or stay. The sidebar's close asks the
+ *   same (`SpaceFileEditorHandle.leave`).
  * - **The window closing, the app quitting** ask too: the page joins the
  *   guard of unsaved changes the files of this machine have
  *   (`hooks/useLocalFiles`) while it is shown, and is saved by *Save all*.
@@ -22,10 +23,12 @@
  * @module renderer/pages/SpaceFileEditor
  */
 
-import React, {
+import {
+  forwardRef,
   Suspense,
   useCallback,
   useEffect,
+  useImperativeHandle,
   useRef,
   useState,
 } from 'react';
@@ -54,8 +57,14 @@ import { BODIES } from './FileEditor';
 export interface SpaceFileEditorProps {
   /** The deck or the spreadsheet. */
   file: SpaceFile;
-  /** Back to the space: the page is left. */
+  /** Back to Cloud spaces: the page is left. */
   onClose: () => void;
+}
+
+/** What the app asks of the page. */
+export interface SpaceFileEditorHandle {
+  /** Leaves the page as its *Back* does: asked first over unsaved changes. */
+  leave: () => void;
 }
 
 /** What the platform holds of the item, as far as the page knows. */
@@ -70,296 +79,309 @@ function message(error: unknown): string {
   return said.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
 }
 
-const SpaceFileEditor: React.FC<SpaceFileEditorProps> = ({ file, onClose }) => {
-  const [read, setRead] = useState<Read>({ status: 'reading' });
-  const [dirty, setDirty] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [leaving, setLeaving] = useState(false);
-  const [said, setSaid] = useState<{ tone: NoticeTone; text: string } | null>(
-    null
-  );
-  const body = useRef<FileBodyHandle>(null);
-  const root = useRef<HTMLDivElement>(null);
-  const dirtyNow = useRef(false);
-  const busy = useRef(false);
-  const facts = SPACE_FILE_FACTS[file.kind];
+const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
+  ({ file, onClose }, ref) => {
+    const [read, setRead] = useState<Read>({ status: 'reading' });
+    const [dirty, setDirty] = useState(false);
+    const [saving, setSaving] = useState(false);
+    const [leaving, setLeaving] = useState(false);
+    const [said, setSaid] = useState<{ tone: NoticeTone; text: string } | null>(
+      null
+    );
+    const body = useRef<FileBodyHandle>(null);
+    const root = useRef<HTMLDivElement>(null);
+    const dirtyNow = useRef(false);
+    const busy = useRef(false);
+    const facts = SPACE_FILE_FACTS[file.kind];
 
-  useEffect(() => {
-    let alive = true;
-    setRead({ status: 'reading' });
-    window.desktopAPI.spaceFiles.read(file.kind, file.uid).then(
-      text => {
-        if (alive) {
-          setRead({ status: 'read', text });
+    useEffect(() => {
+      let alive = true;
+      setRead({ status: 'reading' });
+      window.desktopAPI.spaceFiles.read(file.kind, file.uid).then(
+        text => {
+          if (alive) {
+            setRead({ status: 'read', text });
+          }
+        },
+        error => {
+          if (alive) {
+            setRead({ status: 'refused', why: message(error) });
+          }
+        }
+      );
+      return () => {
+        alive = false;
+      };
+    }, [file.kind, file.uid]);
+
+    const guard = useUnsavedGuard();
+    const guardId = `space-${file.kind}-${file.uid}`;
+
+    const markDirty = useCallback(
+      (next: boolean) => {
+        dirtyNow.current = next;
+        setDirty(next);
+        guard.setUnsaved(guardId, next);
+      },
+      [guard, guardId]
+    );
+
+    const write = useCallback(
+      async (text: string): Promise<void> => {
+        try {
+          await window.desktopAPI.spaceFiles.save({
+            kind: file.kind,
+            uid: file.uid,
+            text,
+          });
+        } catch (error) {
+          const sentence = SPACE_FILES_WORDS.notSaved(
+            file.name,
+            message(error)
+          );
+          setSaid({ tone: 'danger', text: sentence });
+          throw new Error(sentence);
         }
       },
-      error => {
-        if (alive) {
-          setRead({ status: 'refused', why: message(error) });
-        }
-      }
+      [file.kind, file.uid, file.name]
     );
-    return () => {
-      alive = false;
-    };
-  }, [file.kind, file.uid]);
 
-  const guard = useUnsavedGuard();
-  const guardId = `space-${file.kind}-${file.uid}`;
-
-  const markDirty = useCallback(
-    (next: boolean) => {
-      dirtyNow.current = next;
-      setDirty(next);
-      guard.setUnsaved(guardId, next);
-    },
-    [guard, guardId]
-  );
-
-  const write = useCallback(
-    async (text: string): Promise<void> => {
+    const save = useCallback(async (): Promise<boolean> => {
+      if (!body.current || busy.current) {
+        return false;
+      }
+      busy.current = true;
+      setSaving(true);
+      setSaid(null);
       try {
-        await window.desktopAPI.spaceFiles.save({
-          kind: file.kind,
-          uid: file.uid,
-          text,
-        });
-      } catch (error) {
-        const sentence = SPACE_FILES_WORDS.notSaved(file.name, message(error));
-        setSaid({ tone: 'danger', text: sentence });
-        throw new Error(sentence);
+        const written = await body.current.save();
+        if (written) {
+          setSaid({
+            tone: 'success',
+            text: SPACE_FILES_WORDS.saved(file.name),
+          });
+        }
+        return written;
+      } finally {
+        busy.current = false;
+        setSaving(false);
       }
-    },
-    [file.kind, file.uid, file.name]
-  );
+    }, [file.name]);
 
-  const save = useCallback(async (): Promise<boolean> => {
-    if (!body.current || busy.current) {
-      return false;
-    }
-    busy.current = true;
-    setSaving(true);
-    setSaid(null);
-    try {
-      const written = await body.current.save();
-      if (written) {
-        setSaid({
-          tone: 'success',
-          text: SPACE_FILES_WORDS.saved(file.name),
-        });
+    // The window does not close over this page's unsaved changes unasked,
+    // from its showing to its leaving. The save asked there is the one of
+    // the page as it is then.
+    const saveNow = useRef(save);
+    saveNow.current = save;
+    useEffect(() => {
+      const leave = guard.join(guardId, {
+        name: file.name,
+        save: () => saveNow.current(),
+      });
+      // Joined again (another guard, another name): what is unsaved still is.
+      guard.setUnsaved(guardId, dirtyNow.current);
+      return leave;
+    }, [guard, guardId, file.name]);
+
+    // The save keys are this page's while it shows: the space keeps its
+    // pages mounted out of sight, and the editors listen on `window`.
+    useEffect(() => {
+      const onKey = (event: KeyboardEvent): void => {
+        if (saveKeyOf(event) !== 'save' || !root.current?.offsetParent) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        void save();
+      };
+      document.addEventListener('keydown', onKey, true);
+      return () => document.removeEventListener('keydown', onKey, true);
+    }, [save]);
+
+    const leave = (): void => {
+      if (dirtyNow.current) {
+        setLeaving(true);
+      } else {
+        onClose();
       }
-      return written;
-    } finally {
-      busy.current = false;
-      setSaving(false);
-    }
-  }, [file.name]);
+    };
 
-  // The window does not close over this page's unsaved changes unasked,
-  // from its showing to its leaving. The save asked there is the one of
-  // the page as it is then.
-  const saveNow = useRef(save);
-  saveNow.current = save;
-  useEffect(() => {
-    const leave = guard.join(guardId, {
-      name: file.name,
-      save: () => saveNow.current(),
-    });
-    // Joined again (another guard, another name): what is unsaved still is.
-    guard.setUnsaved(guardId, dirtyNow.current);
-    return leave;
-  }, [guard, guardId, file.name]);
+    const leaveNow = useRef(leave);
+    leaveNow.current = leave;
+    useImperativeHandle(ref, () => ({ leave: () => leaveNow.current() }), []);
 
-  // The save keys are this page's while it shows: the space keeps its
-  // pages mounted out of sight, and the editors listen on `window`.
-  useEffect(() => {
-    const onKey = (event: KeyboardEvent): void => {
-      if (saveKeyOf(event) !== 'save' || !root.current?.offsetParent) {
+    const confirmLeave = async (
+      choice: 'save' | 'discard' | 'cancel'
+    ): Promise<void> => {
+      setLeaving(false);
+      if (choice === 'cancel') {
         return;
       }
-      event.preventDefault();
-      event.stopPropagation();
-      void save();
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [save]);
-
-  const leave = (): void => {
-    if (dirtyNow.current) {
-      setLeaving(true);
-    } else {
+      if (choice === 'save' && (!(await save()) || dirtyNow.current)) {
+        // Not saved, or changed while it was: the page stays and says why.
+        return;
+      }
       onClose();
-    }
-  };
+    };
 
-  const confirmLeave = async (
-    choice: 'save' | 'discard' | 'cancel'
-  ): Promise<void> => {
-    setLeaving(false);
-    if (choice === 'cancel') {
-      return;
-    }
-    if (choice === 'save' && (!(await save()) || dirtyNow.current)) {
-      // Not saved, or changed while it was: the page stays and says why.
-      return;
-    }
-    onClose();
-  };
+    const KindIcon = FILE_ICONS[facts.editor];
+    const FileBody = BODIES[facts.editor];
 
-  const KindIcon = FILE_ICONS[facts.editor];
-  const FileBody = BODIES[facts.editor];
-
-  return (
-    <Box
-      ref={root}
-      sx={{
-        display: 'flex',
-        flexDirection: 'column',
-        height: '100%',
-        minHeight: 0,
-      }}
-      data-testid="space-file-editor"
-      data-space-file-kind={file.kind}
-    >
+    return (
       <Box
-        as="header"
+        ref={root}
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 2,
-          px: 3,
-          py: 2,
-          borderBottom: '1px solid',
-          borderColor: 'border.muted',
-        }}
-      >
-        <IconButton
-          icon={ArrowLeftIcon}
-          aria-label={SPACE_FILES_WORDS.back}
-          size="small"
-          variant="invisible"
-          onClick={leave}
-        />
-        <Box sx={{ color: 'fg.muted', display: 'flex' }}>
-          <KindIcon size={16} aria-label={facts.label} />
-        </Box>
-        <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Text
-            as="h2"
-            sx={{ fontSize: 1, fontWeight: 'semibold', m: 0 }}
-            data-testid="space-file-name"
-          >
-            {file.name}
-          </Text>
-          <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
-            {SPACE_FILES_WORDS.onDatalayer}
-          </Text>
-        </Box>
-        {dirty ? (
-          <Label variant="attention" data-testid="space-file-unsaved">
-            {SPACE_FILES_WORDS.unsaved}
-          </Label>
-        ) : null}
-        <Button
-          size="small"
-          variant={dirty ? 'primary' : 'default'}
-          disabled={saving || read.status !== 'read'}
-          onClick={() => void save()}
-        >
-          {SPACE_FILES_WORDS.save}
-        </Button>
-      </Box>
-
-      {said ? (
-        <Notice
-          key={said.text}
-          tone={said.tone}
-          role="status"
-          data-testid="space-file-said"
-          sx={{ m: 2 }}
-          onDismiss={() => setSaid(null)}
-        >
-          {said.text}
-        </Notice>
-      ) : null}
-
-      <Box
-        sx={{
-          flex: 1,
-          minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          overflow: 'hidden',
+          height: '100%',
+          minHeight: 0,
         }}
+        data-testid="space-file-editor"
+        data-space-file-kind={file.kind}
       >
-        {read.status === 'refused' ? (
-          <Notice
-            tone="danger"
-            icon={AlertIcon}
-            data-testid="space-file-not-read"
-            sx={{ m: 3 }}
-          >
-            {SPACE_FILES_WORDS.notRead(file.name, read.why)}
-          </Notice>
-        ) : null}
-        {read.status === 'reading' ? (
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 4 }}>
-            <Spinner size="small" />
-            <Text sx={{ color: 'fg.muted' }}>
-              {SPACE_FILES_WORDS.reading(file.name)}
+        <Box
+          as="header"
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 2,
+            px: 3,
+            py: 2,
+            borderBottom: '1px solid',
+            borderColor: 'border.muted',
+          }}
+        >
+          <IconButton
+            icon={ArrowLeftIcon}
+            aria-label={SPACE_FILES_WORDS.back}
+            size="small"
+            variant="invisible"
+            onClick={leave}
+          />
+          <Box sx={{ color: 'fg.muted', display: 'flex' }}>
+            <KindIcon size={16} aria-label={facts.label} />
+          </Box>
+          <Box sx={{ flex: 1, minWidth: 0 }}>
+            <Text
+              as="h2"
+              sx={{ fontSize: 1, fontWeight: 'semibold', m: 0 }}
+              data-testid="space-file-name"
+            >
+              {file.name}
+            </Text>
+            <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
+              {SPACE_FILES_WORDS.onDatalayer}
             </Text>
           </Box>
-        ) : null}
-        {read.status === 'read' ? (
-          <Suspense
-            fallback={
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 4 }}>
-                <Spinner size="small" />
-                <Text sx={{ color: 'fg.muted' }}>
-                  {SPACE_FILES_WORDS.reading(file.name)}
-                </Text>
-              </Box>
-            }
+          {dirty ? (
+            <Label variant="attention" data-testid="space-file-unsaved">
+              {SPACE_FILES_WORDS.unsaved}
+            </Label>
+          ) : null}
+          <Button
+            size="small"
+            variant={dirty ? 'primary' : 'default'}
+            disabled={saving || read.status !== 'read'}
+            onClick={() => void save()}
           >
-            <FileBody
-              ref={body}
-              text={read.text}
-              fileKey={`space-${file.uid}`}
-              stem={file.name}
-              write={write}
-              onDirty={markDirty}
-            />
-          </Suspense>
+            {SPACE_FILES_WORDS.save}
+          </Button>
+        </Box>
+
+        {said ? (
+          <Notice
+            key={said.text}
+            tone={said.tone}
+            role="status"
+            data-testid="space-file-said"
+            sx={{ m: 2 }}
+            onDismiss={() => setSaid(null)}
+          >
+            {said.text}
+          </Notice>
+        ) : null}
+
+        <Box
+          sx={{
+            flex: 1,
+            minHeight: 0,
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+          }}
+        >
+          {read.status === 'refused' ? (
+            <Notice
+              tone="danger"
+              icon={AlertIcon}
+              data-testid="space-file-not-read"
+              sx={{ m: 3 }}
+            >
+              {SPACE_FILES_WORDS.notRead(file.name, read.why)}
+            </Notice>
+          ) : null}
+          {read.status === 'reading' ? (
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 4 }}>
+              <Spinner size="small" />
+              <Text sx={{ color: 'fg.muted' }}>
+                {SPACE_FILES_WORDS.reading(file.name)}
+              </Text>
+            </Box>
+          ) : null}
+          {read.status === 'read' ? (
+            <Suspense
+              fallback={
+                <Box
+                  sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 4 }}
+                >
+                  <Spinner size="small" />
+                  <Text sx={{ color: 'fg.muted' }}>
+                    {SPACE_FILES_WORDS.reading(file.name)}
+                  </Text>
+                </Box>
+              }
+            >
+              <FileBody
+                ref={body}
+                text={read.text}
+                fileKey={`space-${file.uid}`}
+                stem={file.name}
+                write={write}
+                onDirty={markDirty}
+              />
+            </Suspense>
+          ) : null}
+        </Box>
+
+        {leaving ? (
+          <Dialog
+            title={SPACE_FILES_WORDS.leaveTitle(file.name)}
+            role="alertdialog"
+            onClose={() => void confirmLeave('cancel')}
+            footerButtons={[
+              { content: 'Cancel', onClick: () => void confirmLeave('cancel') },
+              {
+                content: SPACE_FILES_WORDS.leaveDiscard,
+                buttonType: 'danger',
+                onClick: () => void confirmLeave('discard'),
+              },
+              {
+                content: SPACE_FILES_WORDS.leaveSave,
+                buttonType: 'primary',
+                onClick: () => void confirmLeave('save'),
+              },
+            ]}
+          >
+            <Text as="p" sx={{ m: 0 }} data-testid="space-file-leave-confirm">
+              {SPACE_FILES_WORDS.leaveSays(file.name)}
+            </Text>
+          </Dialog>
         ) : null}
       </Box>
+    );
+  }
+);
 
-      {leaving ? (
-        <Dialog
-          title={SPACE_FILES_WORDS.leaveTitle(file.name)}
-          role="alertdialog"
-          onClose={() => void confirmLeave('cancel')}
-          footerButtons={[
-            { content: 'Cancel', onClick: () => void confirmLeave('cancel') },
-            {
-              content: SPACE_FILES_WORDS.leaveDiscard,
-              buttonType: 'danger',
-              onClick: () => void confirmLeave('discard'),
-            },
-            {
-              content: SPACE_FILES_WORDS.leaveSave,
-              buttonType: 'primary',
-              onClick: () => void confirmLeave('save'),
-            },
-          ]}
-        >
-          <Text as="p" sx={{ m: 0 }} data-testid="space-file-leave-confirm">
-            {SPACE_FILES_WORDS.leaveSays(file.name)}
-          </Text>
-        </Dialog>
-      ) : null}
-    </Box>
-  );
-};
+SpaceFileEditor.displayName = 'SpaceFileEditor';
 
 export default SpaceFileEditor;

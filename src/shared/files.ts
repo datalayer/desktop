@@ -42,7 +42,7 @@ export interface FileKindFacts {
   noun: string;
   /** What the dialogs' filter is called. */
   filter: string;
-  /** What creates one, in the menu, the palette and Home. */
+  /** What creates one, in the menu and the palette. */
   create: string;
   /** What the new file's title is asked with. */
   titlePrompt: string;
@@ -58,7 +58,7 @@ export const FILE_KIND_FACTS: Record<FileKind, FileKindFacts> = {
     label: 'Deck',
     noun: 'deck',
     filter: 'Datalayer decks',
-    create: 'New deck file…',
+    create: 'New deck…',
     titlePrompt: 'The new deck’s title',
     says: 'Slides described as data: the YAML of the deck’s spec.',
   },
@@ -208,7 +208,7 @@ export function fileNameFromTitle(title: string, kind: FileKind): string {
 
 /**
  * A short id for a file, from its path: what its place in the app is named
- * with (`studio/file-<id>`). The same path gives the same id.
+ * with (`spaces/file-<id>`). The same path gives the same id.
  *
  * @param path - The file's path.
  *
@@ -236,6 +236,8 @@ export interface RecentFile {
   kind: FileKind;
   /** When it was last opened or saved, ISO 8601. */
   openedAt: string;
+  /** When it was last written, as the file system says it now, ISO 8601; absent when it is not read or not there. */
+  changedAt?: string;
 }
 
 /**
@@ -359,10 +361,12 @@ export type SaveRefusal = 'changed' | 'gone';
 
 /** What the pages say of the files. */
 export const FILES_WORDS = {
-  title: 'Your files',
-  says: 'Decks, spreadsheets, documents and notebooks on this machine.',
+  title: 'Recent files',
+  says: 'The files of this machine opened or saved last.',
+  allFiles: 'All files',
+  openBar: 'Open files',
   open: 'Open a file…',
-  none: 'No file opened yet: create one, or open a .deck, .cells, .docs or .ipynb file.',
+  none: 'No file opened yet: create or open one in Spaces, under This machine.',
   reveal: 'Show in folder',
   forget: 'Remove from the list',
   save: 'Save',

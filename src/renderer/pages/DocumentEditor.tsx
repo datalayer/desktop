@@ -12,7 +12,7 @@
  * @module renderer/pages/DocumentEditor
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box } from '@datalayer/primer-addons';
 import { DocumentViewProps } from '../../shared/types';
 import { LexicalEditor } from '../components/lexical/LexicalEditor';
@@ -32,15 +32,19 @@ const DocumentEditor: React.FC<DocumentViewProps> = ({ selectedDocument }) => {
   const [collaborationConfig, setCollaborationConfig] =
     useState<LexicalCollaborationConfig | null>(null);
 
-  // Setup collaboration
+  // Setup collaboration, once for a document: renamed, it is the same one.
+  const documentNow = useRef(selectedDocument);
+  documentNow.current = selectedDocument;
+  const documentId = selectedDocument?.id;
   useEffect(() => {
     const setup = async () => {
-      if (!selectedDocument) return;
+      const document = documentNow.current;
+      if (!document) return;
 
       try {
         const collabService = LexicalCollaborationService.getInstance();
         // Setup collaboration with document (supports both DocumentData and LexicalJSON)
-        const config = await collabService.setupCollaboration(selectedDocument);
+        const config = await collabService.setupCollaboration(document);
         setCollaborationConfig(config || null);
       } catch (err) {
         console.error('[DocumentEditor] Collaboration setup error:', err);
@@ -48,7 +52,7 @@ const DocumentEditor: React.FC<DocumentViewProps> = ({ selectedDocument }) => {
     };
 
     setup();
-  }, [selectedDocument]);
+  }, [documentId]);
 
   // The source is starting: the editor is drawn with its manager.
   if (!serviceManager) {

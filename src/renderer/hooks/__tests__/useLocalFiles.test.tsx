@@ -15,7 +15,8 @@
  * save keys save the file in front and go no further; a file renamed goes
  * on open under its new name, one that is not open is renamed too, and a
  * refusal is said on the file's page; a file moved to the trash is asked
- * about first, then closed.
+ * about first, then closed; a new file written with a text given (a copy
+ * of an artifact of a space).
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -164,6 +165,23 @@ describe('useLocalFiles', () => {
     act(() => result.current.ask('docs'));
     await act(() => result.current.answer(undefined));
     expect(api.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes a new file with a given text, opens it, and throws a refusal to the one who asked', async () => {
+    api.create.mockResolvedValueOnce(read('/home/ada/roadmap.deck'));
+    const { result } = await mounted();
+    await act(() => result.current.createWith('deck', 'Roadmap', 'deck: {}'));
+    expect(api.create).toHaveBeenCalledWith('deck', 'roadmap.deck', 'deck: {}');
+    expect(result.current.files[0].file.name).toBe('roadmap.deck');
+    // The dialog declined: nothing is opened.
+    api.create.mockResolvedValueOnce(null);
+    await act(() => result.current.createWith('cells', 'Budget', '{}'));
+    expect(result.current.files).toHaveLength(1);
+    api.create.mockRejectedValueOnce(new Error('The folder is read-only.'));
+    await expect(
+      result.current.createWith('cells', 'Budget', '{}')
+    ).rejects.toThrow('The folder is read-only.');
+    expect(result.current.said).toBe('');
   });
 
   it('tells the main process which files hold unsaved changes', async () => {

@@ -398,6 +398,7 @@ const desktopAPI: DesktopAPI = {
   },
   files: {
     open: path => ipcRenderer.invoke(IPC.filesOpen, { path }),
+    read: path => ipcRenderer.invoke(IPC.filesRead, { path }),
     pick: kind => ipcRenderer.invoke(IPC.filesPick, kind ? { kind } : {}),
     create: (kind, name, text) =>
       ipcRenderer.invoke(IPC.filesCreate, { kind, name, text }),

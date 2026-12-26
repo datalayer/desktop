@@ -58,7 +58,7 @@ export const SignedOutFilesBar: React.FC<SignedOutFilesBarProps> = ({
   <>
     <Box
       as="nav"
-      aria-label={FILES_WORDS.title}
+      aria-label={FILES_WORDS.openBar}
       data-testid="signed-out-files"
       sx={{
         display: 'flex',

@@ -19,11 +19,11 @@ import {
   type AgentsRingStep,
   agentsRingInks,
 } from '@datalayer/design/lib/svg/agents/SvgAgentsRing';
-import type { ProductKey } from '../../shared/navigation';
+import type { AgentProductKey, ProductKey } from '../../shared/navigation';
 import { useThemeStore } from '../theme/themeStore';
 
-/** A product that stands on the ring: every one but Home. */
-export type RingProduct = Exclude<ProductKey, 'home'>;
+/** A product that stands on the ring: Agent Ready, Agent Studio, Agent Server. Home and Spaces do not. */
+export type RingProduct = AgentProductKey;
 
 /** The ring's step of each product. */
 export const RING_STEP_OF: Record<RingProduct, AgentsRingStep> = {
@@ -51,7 +51,8 @@ export const productOfStep = (step: AgentsRingStep): RingProduct => {
 };
 
 /**
- * The ring's step of a product; undefined for Home, which is not on it.
+ * The ring's step of a product; undefined for Home and Spaces, which are
+ * not on it.
  *
  * @param product - The product.
  *
@@ -60,7 +61,9 @@ export const productOfStep = (step: AgentsRingStep): RingProduct => {
 export const stepOfProduct = (
   product: ProductKey
 ): AgentsRingStep | undefined =>
-  product === 'home' ? undefined : RING_STEP_OF[product];
+  product === 'home' || product === 'spaces'
+    ? undefined
+    : RING_STEP_OF[product];
 
 /**
  * The colour of each product, from the colours of the ring's steps.

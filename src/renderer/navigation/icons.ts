@@ -6,7 +6,8 @@
 /**
  * The marks of the products and of their sections, the same as on the web:
  * a house for Home, a gauge for Agent Ready, a sparkle for Agent Studio, a
- * server for Agent Server.
+ * server for Agent Server; Spaces has its own, with a cloud for the cloud
+ * spaces and a desktop for this machine.
  *
  * @module renderer/navigation/icons
  */
@@ -14,8 +15,10 @@
 import {
   AgentIcon,
   ChecklistIcon,
+  CloudIcon,
   CommentDiscussionIcon,
   ContainerIcon,
+  DeviceDesktopIcon,
   FileCodeIcon,
   FileIcon,
   FileMediaIcon,
@@ -45,6 +48,7 @@ export const PRODUCT_ICONS: Record<ProductKey, Icon> = {
   ready: MeterIcon,
   studio: SparkleFillIcon,
   server: ServerIcon,
+  spaces: SpaceIcon,
 };
 
 /** The mark of each kind of file: slides, a grid, a page, code. */
@@ -64,13 +68,14 @@ const SECTION_ICONS: Record<string, Icon> = {
   'studio/agents': AgentIcon,
   'server/sessions': CommentDiscussionIcon,
   'server/runtimes': PulseIcon,
-  'studio/spaces': SpaceIcon,
   'studio/environments': ContainerIcon,
   'server/traffic': GraphIcon,
   'server/websites': GlobeIcon,
   'server/actions': ZapIcon,
   'server/permissions': ShieldCheckIcon,
   'server/approvals': HourglassIcon,
+  'spaces/cloud': CloudIcon,
+  'spaces/local': DeviceDesktopIcon,
 };
 
 /** A section's mark; its product's for a place the sidebar does not list. */
