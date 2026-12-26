@@ -63,18 +63,11 @@ test('the menu, signed out: no session on Datalayer, no sign-out, no stop', asyn
     'Agent Ready',
     'Agent Studio',
     'Agent Server',
+    'Spaces',
     'Help',
   ]);
-  expect(menu.File).toEqual([
-    'Work in a folder…',
-    'Import a session…',
-    'New deck file…',
-    'New spreadsheet…',
-    'New document…',
-    'New notebook…',
-    'Open a file…',
-    'Quit',
-  ]);
+  // The files of this machine are under Spaces.
+  expect(menu.File).toEqual(['Work in a folder…', 'Import a session…', 'Quit']);
   expect(menu.View.slice(0, 4)).toEqual([
     'Home',
     'Profile',
@@ -89,7 +82,6 @@ test('the menu, signed out: no session on Datalayer, no sign-out, no stop', asyn
   expect(menu['Agent Studio']).toEqual([
     'Open Agent Studio',
     'Your agents',
-    'Spaces',
     'Environments',
     'New agent on datalayer.ai',
   ]);

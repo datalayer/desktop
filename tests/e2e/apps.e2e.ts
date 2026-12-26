@@ -96,7 +96,7 @@ test('Deployments pauses the deployment for the version it runs', async () => {
 
 test('Agent Studio → Your agents shows it as the sidebar does, and nothing broke', async () => {
   const { app, window, pageErrors } = launched;
-  await goTo(window, 'studio/spaces');
+  await goTo(window, 'studio/environments');
   await expect(window.getByTestId('apps-page')).toBeHidden();
   await app.evaluate(({ Menu }) => {
     const studio = Menu.getApplicationMenu()?.items.find(
