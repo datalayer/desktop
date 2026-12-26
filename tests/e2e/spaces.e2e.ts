@@ -170,15 +170,23 @@ test('the Spaces menu leads to its sections', async () => {
   ).toHaveAttribute('aria-current', 'page');
 });
 
-test('Ctrl+5 goes to Spaces', async () => {
-  const { window, pageErrors } = launched;
+test('Open Spaces, the entry Ctrl+5 is bound to, goes to Spaces', async () => {
+  const { app, window, pageErrors } = launched;
   await window.locator('[data-product="home"]').click();
   // Home lists every product's sections: none of Spaces' is in front.
   await expect(
     sidebar(window).locator('[data-place="spaces/local"]')
   ).not.toHaveAttribute('aria-current', 'page');
 
-  await window.keyboard.press('Control+5');
+  // The shortcut is the menu entry's accelerator (asserted above), which a
+  // key pressed in the page does not reach under the test driver: the entry
+  // is what runs.
+  await app.evaluate(({ Menu }) => {
+    Menu.getApplicationMenu()
+      ?.items.find(item => item.label === 'Spaces')
+      ?.submenu?.items.find(item => item.label === 'Open Spaces')
+      ?.click();
+  });
 
   // Spaces is found on the section it was left on.
   await expect(
