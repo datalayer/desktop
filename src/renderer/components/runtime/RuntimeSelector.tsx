@@ -112,7 +112,9 @@ export const RuntimeSelector: React.FC<RuntimeSelectorProps> = ({
   }, [authService]);
 
   // The list read again elsewhere (a runtime created, ended) is shown here
-  // while signed in.
+  // while signed in. The service tells only a list asked under the account
+  // of now: one asked under the account before is dropped there
+  // (`services/runtime/RuntimeService`).
   useEffect(() => {
     if (!runtimeService) {
       return;

@@ -247,6 +247,17 @@ const FileEditor = forwardRef<FileEditorHandle, FileEditorProps>(
         setSaid({ tone: 'danger', text: message(error) });
         throw new Error(message(error));
       }
+      const now = target.current.path;
+      if (now !== path) {
+        // The page moved to another path while the save was out (a rename,
+        // a *Save as…*): the answer is about a file the page left, and is
+        // neither where the next save goes nor what the disk is said to
+        // hold. The body keeps its changes unsaved, for a save at the path
+        // of now.
+        const sentence = FILES_WORDS.renamedMeanwhile(fileNameOf(now));
+        setSaid({ tone: 'danger', text: sentence });
+        throw new Error(sentence);
+      }
       if (!result.saved) {
         if (result.why === 'gone') {
           target.current = { path, mtimeMs: null };

@@ -20,6 +20,7 @@ import {
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 interface AuthChange {
+  previous: { isAuthenticated: boolean };
   current: { isAuthenticated: boolean };
 }
 
@@ -27,17 +28,19 @@ const services = vi.hoisted(() => ({
   auth: [] as ((change: AuthChange) => void)[],
   refreshed: [] as ((runtimes: unknown[]) => void)[],
   given: false,
-}));
-
-vi.mock('../../../contexts/ServiceContext', () => {
-  const authService = {
+  // The app's own runtime service, when a test follows it; else a stand-in.
+  runtime: null as unknown,
+  authService: {
     onAuthStateChanged: (callback: (change: AuthChange) => void) => {
       services.auth.push(callback);
       return () => {
         services.auth.splice(services.auth.indexOf(callback), 1);
       };
     },
-  };
+  },
+}));
+
+vi.mock('../../../contexts/ServiceContext', () => {
   const runtimeService = {
     onRuntimeListRefreshed: (callback: (runtimes: unknown[]) => void) => {
       services.refreshed.push(callback);
@@ -52,11 +55,13 @@ vi.mock('../../../contexts/ServiceContext', () => {
       !services.given
         ? null
         : name === 'authService'
-          ? authService
-          : runtimeService,
+          ? services.authService
+          : (services.runtime ?? runtimeService),
   };
 });
 
+import type { ILogger } from '../../../services/interfaces/ILogger';
+import { RuntimeService } from '../../../services/runtime/RuntimeService';
 import { RuntimeSelector } from '../RuntimeSelector';
 
 const soon = () => new Date(Date.now() + 45 * 60_000 + 30_000).toISOString();
@@ -94,7 +99,10 @@ const account = (signedIn: boolean, runtimes: unknown[] = []) => {
   const listRuntimes = client(signedIn, runtimes);
   act(() =>
     [...services.auth].forEach(callback =>
-      callback({ current: { isAuthenticated: signedIn } })
+      callback({
+        previous: { isAuthenticated: !signedIn },
+        current: { isAuthenticated: signedIn },
+      })
     )
   );
   return listRuntimes;
@@ -104,6 +112,7 @@ afterEach(() => {
   services.auth = [];
   services.refreshed = [];
   services.given = false;
+  services.runtime = null;
   delete (window as unknown as { datalayerClient?: unknown }).datalayerClient;
 });
 
@@ -312,5 +321,78 @@ describe('the picker of where code runs', () => {
     );
     account(false);
     expect(groups()[2].options.map(option => option.value)).toEqual(['cloud']);
+  });
+
+  it('does not show a list asked under the account before, back after another account signed in', async () => {
+    const logger: ILogger = {
+      info: vi.fn(),
+      debug: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+    };
+    const service = new RuntimeService(
+      {} as never,
+      logger,
+      services.authService as never
+    );
+    await service.initialize();
+    services.runtime = service;
+    services.given = true;
+    client(true, [{ ...R1, expiredAt: soon() }]);
+    const onSelected = vi.fn();
+    render(<RuntimeSelector selected={null} onSelected={onSelected} />);
+    await waitFor(() =>
+      expect(groups()[2].options.map(option => option.value)).toEqual([
+        'cloud:r1',
+      ])
+    );
+
+    // The first account's list is asked again elsewhere, and is slow.
+    let answer: (runtimes: unknown[]) => void = () => undefined;
+    (window as unknown as { datalayerClient: unknown }).datalayerClient = {
+      getAuthState: async () => ({ isAuthenticated: true }),
+      listRuntimes: () =>
+        new Promise(resolve => {
+          answer = resolve;
+        }),
+    };
+    const late = service.refreshAllRuntimes();
+    const dropped = expect(late).rejects.toThrow(
+      'The account changed while its runtimes were read: the list is dropped.'
+    );
+
+    // Signed out, then in as another account, its runtimes read.
+    account(false);
+    const R9 = { ...R1, uid: 'u9', runtimeName: 'r9', token: 't9' };
+    const listed = account(true, [{ ...R9, expiredAt: soon() }]);
+    await waitFor(() =>
+      expect(groups()[2].options.map(option => option.value)).toEqual([
+        'cloud:r9',
+      ])
+    );
+
+    // The first account's list comes back: neither shown nor kept.
+    await act(async () => {
+      answer([{ ...R1, expiredAt: soon() }]);
+      await dropped;
+    });
+    expect(groups()[2].options.map(option => option.value)).toEqual([
+      'cloud:r9',
+    ]);
+    fireEvent.change(screen.getByTestId('kernel-source'), {
+      target: { value: 'cloud:r1' },
+    });
+    expect(onSelected).not.toHaveBeenCalled();
+    listed.mockClear();
+    expect(
+      (await service.listAllRuntimes()).map(runtime => runtime.runtimeName)
+    ).toEqual(['r9']);
+    expect(listed).toHaveBeenCalledTimes(1);
+
+    // A list the first account had read is not handed to the second.
+    account(false);
+    account(true, []);
+    expect(await service.listAllRuntimes()).toEqual([]);
+    await service.dispose();
   });
 });

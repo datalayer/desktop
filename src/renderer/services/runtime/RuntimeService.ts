@@ -13,6 +13,7 @@
 import { ServiceManager } from '@jupyterlab/services';
 import type { AgentRuntimesClient as DatalayerClient } from '@datalayer/agent-runtimes/lib/client/AgentRuntimesClient';
 import { BaseService } from '../core/BaseService';
+import type { IAuthService } from '../interfaces/IAuthService';
 import { ILogger } from '../interfaces/ILogger';
 import {
   IRuntimeService,
@@ -61,12 +62,36 @@ export class RuntimeService extends BaseService implements IRuntimeService {
     (runtimes: Runtime[]) => void
   >();
 
+  // Counts the accounts the app was signed in as, and out of: a list of
+  // runtimes belongs to the account it was asked under.
+  private account = 0;
+  private readonly stopFollowingAccount: () => void;
+
   constructor(
     // @ts-ignore - Reserved for future SDK direct usage
     private readonly sdk: DatalayerClient,
-    logger: ILogger
+    logger: ILogger,
+    authService: Pick<IAuthService, 'onAuthStateChanged'>
   ) {
     super('RuntimeService', logger);
+    // Another account, or none: the runtimes listed carry the tokens of the
+    // account before. They are forgotten, and a list still being read is
+    // dropped when it comes back (`refreshAllRuntimes`).
+    this.stopFollowingAccount = authService.onAuthStateChanged(
+      ({ previous, current }) => {
+        if (
+          previous.isAuthenticated === current.isAuthenticated &&
+          previous.token === current.token &&
+          previous.runUrl === current.runUrl
+        ) {
+          return;
+        }
+        this.account += 1;
+        this.allRuntimes = [];
+        this.lastRuntimesFetch = null;
+        this.clearGlobalExpirationTimers();
+      }
+    );
   }
 
   protected async onInitialize(): Promise<void> {
@@ -74,6 +99,7 @@ export class RuntimeService extends BaseService implements IRuntimeService {
   }
 
   protected async onDispose(): Promise<void> {
+    this.stopFollowingAccount();
     // Clear all timers
     this.clearAllExpirationTimers();
 
@@ -443,7 +469,14 @@ export class RuntimeService extends BaseService implements IRuntimeService {
       this.logger.debug('Fetching all platform runtimes...');
 
       // Fetch via IPC bridge (returns plain objects, not SDK models)
+      const account = this.account;
       const runtimes = await window.datalayerClient.listRuntimes();
+      if (account !== this.account) {
+        // Asked under another account: neither kept nor told.
+        throw new Error(
+          'The account changed while its runtimes were read: the list is dropped.'
+        );
+      }
 
       if (!Array.isArray(runtimes)) {
         throw new Error('Invalid runtimes response');
@@ -482,16 +515,20 @@ export class RuntimeService extends BaseService implements IRuntimeService {
     };
   }
 
+  /** Stops watching the expiration of the runtimes listed. */
+  private clearGlobalExpirationTimers(): void {
+    for (const timer of this.globalExpirationTimers.values()) {
+      clearTimeout(timer);
+    }
+    this.globalExpirationTimers.clear();
+  }
+
   /**
    * Update global expiration timers for all platform runtimes.
    * This monitors ALL runtimes and notifies when they expire.
    */
   private updateGlobalExpirationTimers(runtimes: Runtime[]): void {
-    // Clear existing timers
-    for (const timer of this.globalExpirationTimers.values()) {
-      clearTimeout(timer);
-    }
-    this.globalExpirationTimers.clear();
+    this.clearGlobalExpirationTimers();
 
     // Set up new timers for each runtime
     for (const runtime of runtimes) {

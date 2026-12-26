@@ -18,6 +18,9 @@ import type { KernelSourceDeps } from '../../services/kernelSources';
 
 const runtimes = vi.hoisted(() => ({
   listed: [] as unknown[],
+  // How the list is read, when a test holds it back.
+  list: null as (() => Promise<unknown[]>) | null,
+  signedIn: true,
   expired: [] as ((name: string) => void)[],
   auth: [] as ((change: { current: { isAuthenticated: boolean } }) => void)[],
 }));
@@ -27,13 +30,15 @@ vi.mock('../../contexts/ServiceContext', () => {
   const service = {
     state: 'ready',
     initialize: async () => undefined,
-    listAllRuntimes: async () => runtimes.listed,
+    listAllRuntimes: async () =>
+      runtimes.list ? runtimes.list() : runtimes.listed,
     onRuntimeExpired: (callback: (name: string) => void) => {
       runtimes.expired.push(callback);
       return () => undefined;
     },
   };
   const authService = {
+    isAuthenticated: () => runtimes.signedIn,
     onAuthStateChanged: (
       callback: (change: { current: { isAuthenticated: boolean } }) => void
     ) => {
@@ -82,16 +87,23 @@ beforeEach(() => {
     proxy: vi.fn(async (url: string) => manager(url)),
   };
   runtimes.listed = [];
+  runtimes.list = null;
+  runtimes.signedIn = true;
   runtimes.expired = [];
   runtimes.auth = [];
 });
 
-const signedOut = () =>
+/** The account signs in or out: its state, then the change told. */
+const account = (signedIn: boolean) => {
+  runtimes.signedIn = signedIn;
   act(() =>
     [...runtimes.auth].forEach(callback =>
-      callback({ current: { isAuthenticated: false } })
+      callback({ current: { isAuthenticated: signedIn } })
     )
   );
+};
+
+const signedOut = () => account(false);
 
 describe('the kernel source of an editor', () => {
   it('is none at first: a manager nothing runs on, and nothing started', () => {
@@ -261,5 +273,92 @@ describe('the kernel source of an editor of a space', () => {
     expect(result.current.key).toBe('cloud:r1');
     act(() => runtimes.expired.forEach(callback => callback('r1')));
     await waitFor(() => expect(result.current.source).toBeNull());
+  });
+
+  it('takes nothing from a list asked before the account signed out, with no source picked yet', async () => {
+    const R1 = {
+      uid: 'u1',
+      runtimeName: 'r1',
+      ingress: 'https://run.example/r1',
+      token: 't1',
+      startedAt: '2030-01-01T11:00:00Z',
+    };
+    const answers: ((listed: unknown[]) => void)[] = [];
+    runtimes.list = () =>
+      new Promise(resolve => {
+        answers.push(resolve);
+      });
+    const { result } = renderHook(() => useSpaceKernelSource({ deps }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+
+    // Signed out while the first account's list is read: no source yet.
+    signedOut();
+    expect(result.current.source).toBeNull();
+    await act(async () => answers[0]([R1]));
+    expect(result.current.source).toBeNull();
+    expect(result.current.error).toBeNull();
+    expect(deps.proxy).not.toHaveBeenCalled();
+    // Signed out, no list is asked.
+    expect(answers).toHaveLength(1);
+
+    // Signed in as another account: its list is asked, its runtime taken.
+    account(true);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    await act(async () =>
+      answers[1]([{ ...R1, uid: 'u9', runtimeName: 'r9', token: 't9' }])
+    );
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    expect(result.current.key).toBe('cloud:r9');
+    expect(deps.proxy).toHaveBeenCalledTimes(1);
+    expect(deps.proxy).toHaveBeenCalledWith(
+      'https://run.example/r1',
+      't9',
+      'u9'
+    );
+  });
+
+  it('takes nothing from a list asked under one account and back under the next', async () => {
+    const answers: ((listed: unknown[]) => void)[] = [];
+    runtimes.list = () =>
+      new Promise(resolve => {
+        answers.push(resolve);
+      });
+    const { result } = renderHook(() => useSpaceKernelSource({ deps }));
+    await waitFor(() => expect(answers).toHaveLength(1));
+    signedOut();
+    account(true);
+    await waitFor(() => expect(answers).toHaveLength(2));
+    // The first account's list comes back once the second is signed in.
+    await act(async () =>
+      answers[0]([
+        {
+          uid: 'u1',
+          runtimeName: 'r1',
+          ingress: 'https://run.example/r1',
+          token: 't1',
+        },
+      ])
+    );
+    expect(result.current.source).toBeNull();
+    expect(deps.proxy).not.toHaveBeenCalled();
+    await act(async () => answers[1]([]));
+    expect(result.current.source).toBeNull();
+  });
+
+  it('takes no cloud runtime while signed out', async () => {
+    runtimes.signedIn = false;
+    runtimes.listed = [
+      {
+        uid: 'u1',
+        runtimeName: 'r1',
+        ingress: 'https://run.example/r1',
+        token: 't1',
+      },
+    ];
+    const { result } = renderHook(() => useSpaceKernelSource({ deps }));
+    await waitFor(() => expect(runtimes.expired).toHaveLength(1));
+    await act(async () => undefined);
+    expect(result.current.source).toBeNull();
+    expect(deps.proxy).not.toHaveBeenCalled();
   });
 });

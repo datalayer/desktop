@@ -189,7 +189,9 @@ export function useKernelSource(
  * The kernel source of an editor of a space: with none picked it starts on
  * the live cloud runtime started last, when there is one; a cloud runtime
  * that ends leaves the editor with no source, and the next one is taken.
- * Pyodide and this machine are picked in the toolbar.
+ * Pyodide and this machine are picked in the toolbar. Nothing is taken
+ * while signed out, and a list asked before the account signed in or out
+ * is not taken from: its runtimes carry the tokens of the account before.
  *
  * @param options - As {@link useKernelSource}.
  *
@@ -200,6 +202,7 @@ export function useSpaceKernelSource(
 ): KernelSourceState {
   const state = useKernelSource(options);
   const runtimeService = useService('runtimeService');
+  const authService = useService('authService');
   const { source, pick, error } = state;
   const sourceRef = useRef(source);
   sourceRef.current = source;
@@ -219,13 +222,36 @@ export function useSpaceKernelSource(
     });
   }, [runtimeService, pick]);
 
-  // With no source: the live cloud runtime started last. A source that did
-  // not start keeps its sentence shown: nothing is picked over it.
+  // Counts what the account was told to be: a list asked before the last
+  // count is not taken from, with or without a source picked. The ref is
+  // read when a list comes back, the state asks the list again.
+  const account = useRef(0);
+  const [accountSeen, setAccountSeen] = useState(0);
   useEffect(() => {
-    if (!runtimeService || source || error) {
+    if (!authService) {
+      return;
+    }
+    return authService.onAuthStateChanged(() => {
+      account.current += 1;
+      setAccountSeen(account.current);
+    });
+  }, [authService]);
+
+  // With no source, signed in: the live cloud runtime started last. A
+  // source that did not start keeps its sentence shown: nothing is picked
+  // over it.
+  useEffect(() => {
+    if (
+      !runtimeService ||
+      !authService ||
+      source ||
+      error ||
+      !authService.isAuthenticated()
+    ) {
       return;
     }
     let live = true;
+    const asked = account.current;
     void (async () => {
       try {
         if (runtimeService.state === 'uninitialized') {
@@ -233,7 +259,13 @@ export function useSpaceKernelSource(
         }
         const runtimes = await runtimeService.listAllRuntimes();
         const first = defaultCloudSource(runtimes, Date.now());
-        if (live && first && !sourceRef.current) {
+        if (
+          live &&
+          first &&
+          !sourceRef.current &&
+          asked === account.current &&
+          authService.isAuthenticated()
+        ) {
           pick(first);
         }
       } catch (error) {
@@ -246,7 +278,7 @@ export function useSpaceKernelSource(
     return () => {
       live = false;
     };
-  }, [runtimeService, source, error, pick]);
+  }, [runtimeService, authService, source, error, pick, accountSeen]);
 
   return state;
 }

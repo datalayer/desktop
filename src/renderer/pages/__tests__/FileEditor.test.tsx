@@ -575,6 +575,97 @@ describe('FileEditor', () => {
     });
   });
 
+  it('drops the answer of a save that was out while the file was renamed: the old path is not written again, and the change stays unsaved', async () => {
+    const user = userEvent.setup();
+    const ref = await shown();
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    onDirty.mockClear();
+    // A save waits behind the rename in the main process.
+    let answer: (result: unknown) => void = () => undefined;
+    api.save.mockReturnValueOnce(
+      new Promise(resolve => {
+        answer = resolve;
+      })
+    );
+    let written: Promise<boolean> | undefined;
+    act(() => {
+      written = ref.current?.save();
+    });
+    await waitFor(() =>
+      expect(api.save).toHaveBeenLastCalledWith({
+        path: PATH,
+        text: 'v1+',
+        mtimeMs: 100,
+      })
+    );
+    const to = '/home/ada/talks/keynote.deck';
+    act(() =>
+      ref.current?.renamed({
+        path: to,
+        name: 'keynote.deck',
+        mtimeMs: 150,
+        mtimeMsBefore: 100,
+      })
+    );
+    // The save is judged after the rename: nothing is at the old path.
+    await act(async () => {
+      answer({ saved: false, why: 'gone' });
+      expect(await written).toBe(false);
+    });
+    expect(screen.queryByTestId('file-gone')).toBeNull();
+    expect(screen.getByTestId('file-said').textContent).toBe(
+      'keynote.deck was not saved: the file was renamed while it was being saved. Save again to write it under its new name.'
+    );
+    // Still unsaved.
+    expect(onDirty).not.toHaveBeenCalledWith(false);
+    expect(screen.getByTestId('file-unsaved')).toBeInTheDocument();
+
+    // The next save goes to the new name, with the renamed file's time.
+    await act(async () => {
+      expect(await ref.current?.save()).toBe(true);
+    });
+    expect(api.save).toHaveBeenLastCalledWith({
+      path: to,
+      text: 'v1+',
+      mtimeMs: 150,
+    });
+    expect(api.save).toHaveBeenCalledTimes(2);
+    expect(screen.queryByTestId('file-unsaved')).toBeNull();
+
+    // A save answered as written for the path left is not taken either.
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    api.save.mockReturnValueOnce(
+      new Promise(resolve => {
+        answer = resolve;
+      })
+    );
+    act(() => {
+      written = ref.current?.save();
+    });
+    await waitFor(() => expect(api.save).toHaveBeenCalledTimes(3));
+    const again = '/home/ada/talks/final.deck';
+    act(() =>
+      ref.current?.renamed({
+        path: again,
+        name: 'final.deck',
+        mtimeMs: 250,
+        mtimeMsBefore: 200,
+      })
+    );
+    await act(async () => {
+      answer({ saved: true, mtimeMs: 999 });
+      expect(await written).toBe(false);
+    });
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save).toHaveBeenLastCalledWith({
+      path: again,
+      text: 'v1+',
+      mtimeMs: 250,
+    });
+  });
+
   it('stays watched when its effects are replayed, and when the page goes: the list of open files ends the watch', async () => {
     const { unmount } = render(
       <StrictMode>
