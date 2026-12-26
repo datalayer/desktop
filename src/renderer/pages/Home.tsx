@@ -4,16 +4,15 @@
  */
 
 /**
- * Home, as on the web: the ring of the three products around the agent,
- * each step opening its product, what waits for the person, the score of
- * their website today beside the score with Agent Server, the steps to an
- * agent in service (the next one with its button), the traffic of their
- * published agents, and the three products, each with one line of the
- * person's own. Above them, the person's agents and sessions, each row
- * paused, resumed, opened or removed there, and the decks
- * (`components/home/AgentsAndSessions`); then the files of this machine
- * opened last, each opened from there, and the way to all of them in
- * Spaces (`components/home/RecentFiles`).
+ * Home, as on the web: first what waits for the person, their agents and
+ * sessions, each row paused, resumed, opened or removed there, and the
+ * decks (`components/home/AgentsAndSessions`); then the files of this
+ * machine opened last, each opened from there, and the way to all of them
+ * in Spaces (`components/home/RecentFiles`). Below them the ring of the
+ * three products around the agent, each step opening its product, the
+ * score of their website today beside the score with Agent Server, the
+ * steps to an agent in service (the next one with its button), and the
+ * traffic of their published agents.
  *
  * Every figure is read through the main process (`ready:*`, `server:*`,
  * `apps:*`), each on its own: one that is refused leaves its part saying
@@ -205,6 +204,37 @@ const Home: React.FC<HomeProps> = ({
       </PageHeader>
       <Box sx={{ flex: 1, overflow: 'auto', minHeight: 0 }}>
         <Box sx={{ p: 4, maxWidth: 1080, display: 'grid', gap: 4 }}>
+          {waiting ? (
+            <Card
+              border
+              shadow="none"
+              variant="attention"
+              flexDirection="row"
+              role="status"
+              data-testid="home-waiting"
+              sx={{ alignItems: 'center', gap: 3, px: 3, py: 2 }}
+            >
+              <Box sx={{ color: 'attention.fg', display: 'flex' }}>
+                <HourglassIcon size={16} />
+              </Box>
+              <Text sx={{ flex: 1, fontWeight: 'semibold' }}>
+                {HOME_WORDS.waiting(waiting)}
+              </Text>
+              <Button size="small" onClick={() => onPlace(APPROVALS_PLACE)}>
+                {HOME_WORDS.openApprovals}
+              </Button>
+            </Card>
+          ) : null}
+
+          <AgentsAndSessions
+            isAuthenticated={isAuthenticated}
+            active={active}
+            onPlace={onPlace}
+          />
+
+          {files}
+
+          {/* The three products around the agent, after what is running: as on the web's home. */}
           <Card
             as="section"
             border
@@ -271,36 +301,6 @@ const Home: React.FC<HomeProps> = ({
               </Text>
             </Box>
           </Card>
-
-          {waiting ? (
-            <Card
-              border
-              shadow="none"
-              variant="attention"
-              flexDirection="row"
-              role="status"
-              data-testid="home-waiting"
-              sx={{ alignItems: 'center', gap: 3, px: 3, py: 2 }}
-            >
-              <Box sx={{ color: 'attention.fg', display: 'flex' }}>
-                <HourglassIcon size={16} />
-              </Box>
-              <Text sx={{ flex: 1, fontWeight: 'semibold' }}>
-                {HOME_WORDS.waiting(waiting)}
-              </Text>
-              <Button size="small" onClick={() => onPlace(APPROVALS_PLACE)}>
-                {HOME_WORDS.openApprovals}
-              </Button>
-            </Card>
-          ) : null}
-
-          <AgentsAndSessions
-            isAuthenticated={isAuthenticated}
-            active={active}
-            onPlace={onPlace}
-          />
-
-          {files}
 
           <Box
             sx={{

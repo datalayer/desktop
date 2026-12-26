@@ -158,7 +158,7 @@ describe('Home', () => {
     expect(onPlace).toHaveBeenCalledWith('ready/audit', 'audit-website');
   });
 
-  it('draws the ring first, each step opening its product in the app', async () => {
+  it('draws the ring below the agents and sessions, each step opening its product in the app', async () => {
     const onProduct = vi.fn();
     const user = userEvent.setup();
     render(<Home {...props} onProduct={onProduct} />);
@@ -166,7 +166,11 @@ describe('Home', () => {
     expect(ring).toHaveAccessibleName(
       'Ready, Studio, Serve: one loop around your agent'
     );
-    // Above everything else on the page.
+    // After the agents and sessions, before the score.
+    expect(
+      ring.compareDocumentPosition(screen.getByTestId('home-agents')) &
+        Node.DOCUMENT_POSITION_PRECEDING
+    ).toBeTruthy();
     expect(
       ring.compareDocumentPosition(screen.getByTestId('home-score')) &
         Node.DOCUMENT_POSITION_FOLLOWING
