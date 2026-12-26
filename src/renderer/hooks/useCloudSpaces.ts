@@ -7,10 +7,12 @@
  * The cloud spaces of the signed-in account, for Spaces: the account's
  * spaces, the one picked, and the artifacts it holds — read when the page
  * first shows, each time it comes back to the front, every minute while it
- * is there, and when the person asks. An artifact is created, renamed and
+ * is there, and when the person asks. While no space is picked (the spaces
+ * were not read, or the account had none), asking reads the spaces again.
+ * An artifact is created, renamed and
  * deleted through the route of its kind (the client's for a notebook and a
  * document, the space files' for a deck and a spreadsheet), and the space
- * is read again after each.
+ * is read again after each, unless another space was picked meanwhile.
  *
  * A refusal is said in the platform's own sentence. The hook is mounted
  * only while somebody is signed in.
@@ -104,32 +106,47 @@ export function useCloudSpaces(active: boolean): CloudSpacesState {
     }
   }, []);
 
-  // The spaces, once; then the one the page opens on.
-  const started = useRef(false);
-  useEffect(() => {
-    if (!active || started.current) {
-      return;
+  // Reads the spaces, then the one the page opens on. One read at a time:
+  // asked again while under way, it answers the read under way.
+  const loading = useRef<Promise<void> | null>(null);
+  const loaded = useRef(false);
+  const load = useCallback((): Promise<void> => {
+    if (loading.current) {
+      return loading.current;
     }
-    started.current = true;
-    void (async () => {
+    const under = (async () => {
       try {
         const mine = await readSpaces();
         const first = defaultSpaceOf(mine);
+        loaded.current = true;
+        spaceNow.current = first;
         setSpaces(mine);
         setSpace(first);
         if (first) {
           await read(first, false);
         } else {
           setArtifacts([]);
+          setProblem('');
         }
       } catch (error) {
-        started.current = false;
         setSpaces([]);
         setArtifacts([]);
         setProblem(ARTIFACTS_WORDS.cloud.spacesNotRead(saidOf(error)));
+      } finally {
+        loading.current = null;
       }
     })();
-  }, [active, read]);
+    loading.current = under;
+    return under;
+  }, [read]);
+
+  // The spaces, when the page first shows; again when it comes back to the
+  // front after a read that failed.
+  useEffect(() => {
+    if (active && !loaded.current) {
+      void load();
+    }
+  }, [active, load]);
 
   // Back in front: read again, and every minute while there. A read that
   // fails then keeps what is shown.
@@ -157,6 +174,7 @@ export function useCloudSpaces(active: boolean): CloudSpacesState {
       if (!picked || picked.uid === spaceNow.current?.uid) {
         return;
       }
+      spaceNow.current = picked;
       setSpace(picked);
       setArtifacts(null);
       void read(picked, false);
@@ -164,13 +182,16 @@ export function useCloudSpaces(active: boolean): CloudSpacesState {
     [spaces, read]
   );
 
+  // The space picked is read again; with none picked, the spaces are.
   const refresh = useCallback(async () => {
     if (spaceNow.current) {
       await read(spaceNow.current, false);
+    } else {
+      await load();
     }
-  }, [read]);
+  }, [read, load]);
 
-  /** Does one action in the space picked, then reads the space again. */
+  /** Does one action in the space picked, then reads that space again while it is still the one picked. */
   const act = useCallback(
     async (
       work: (spaceUid: string) => Promise<void>,
@@ -187,7 +208,11 @@ export function useCloudSpaces(active: boolean): CloudSpacesState {
         setProblem(refused(saidOf(error)));
         return false;
       }
-      await read(at, false);
+      // Another space picked meanwhile is the one shown: this one is not
+      // read over it.
+      if (spaceNow.current?.uid === at.uid) {
+        await read(at, false);
+      }
       return true;
     },
     [read]

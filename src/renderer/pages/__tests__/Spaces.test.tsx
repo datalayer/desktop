@@ -61,6 +61,7 @@ const props = (): SpacesProps => ({
   onSpaceFile: vi.fn(),
   onCopyToMachine: vi.fn(async () => undefined),
   onGone: vi.fn(),
+  onRenamed: vi.fn(),
   onSignIn: vi.fn(),
 });
 

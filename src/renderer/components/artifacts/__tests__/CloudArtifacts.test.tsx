@@ -46,6 +46,7 @@ const props = (): CloudArtifactsProps => ({
   onSpaceFile: vi.fn(),
   onCopyToMachine: vi.fn(async () => undefined),
   onGone: vi.fn(),
+  onRenamed: vi.fn(),
 });
 
 beforeEach(() => {
@@ -151,9 +152,10 @@ describe('CloudArtifacts', () => {
     await waitFor(() => expect(spaceFiles.list).toHaveBeenCalledTimes(2));
   });
 
-  it('renames an artifact through the route of its kind', async () => {
+  it('renames an artifact through the route of its kind, and tells the app once it is', async () => {
     const user = userEvent.setup();
-    await shown(props());
+    const given = props();
+    await shown(given);
     await user.click(screen.getByRole('button', { name: 'Rename: Roadmap' }));
     const name = screen.getByLabelText('Its new name');
     await user.clear(name);
@@ -168,6 +170,23 @@ describe('CloudArtifacts', () => {
       })
     );
     expect(client.updateLexical).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(given.onRenamed).toHaveBeenCalledWith('d1', 'Plan')
+    );
+  });
+
+  it('tells the app of no rename the platform refused', async () => {
+    const user = userEvent.setup();
+    spaceFiles.rename.mockRejectedValue(new Error('You may not rename it.'));
+    const given = props();
+    await shown(given);
+    await user.click(screen.getByRole('button', { name: 'Rename: Roadmap' }));
+    const name = screen.getByLabelText('Its new name');
+    await user.clear(name);
+    await user.type(name, 'Plan');
+    await user.click(screen.getByRole('button', { name: 'Rename' }));
+    await screen.findByText(/You may not rename it\./);
+    expect(given.onRenamed).not.toHaveBeenCalled();
   });
 
   it('deletes from the space only once confirmed, then closes its editor', async () => {

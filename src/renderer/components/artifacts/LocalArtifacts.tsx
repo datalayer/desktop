@@ -49,10 +49,10 @@ export interface LocalArtifactsProps {
   active: boolean;
   /** Whether somebody is signed in: a copy to a space needs the account. */
   signedIn: boolean;
-  /** The open files of the app and what it does with a file. */
+  /** What the app does with a file, and what it says of one. */
   files: Pick<
     LocalFilesState,
-    'files' | 'said' | 'ask' | 'pick' | 'openPath' | 'askRename' | 'askTrash'
+    'said' | 'ask' | 'pick' | 'openPath' | 'askRename' | 'askTrash'
   >;
 }
 
@@ -87,12 +87,10 @@ const LocalArtifacts: React.FC<LocalArtifactsProps> = ({
     setCopy({ done: '', refused: '' });
     const api = window.desktopAPI.files;
     try {
-      // What the file holds on disk. A file not open in the app is not
-      // watched once read.
-      const read = await api.open(artifact.id);
-      if (!files.files.some(one => one.file.path === artifact.id)) {
-        void api.close(artifact.id);
-      }
+      // What the file holds on disk, read and nothing else: a file open in
+      // the app is still told of a change on disk, and the recent files keep
+      // their order.
+      const read = await api.read(artifact.id);
       await copyTextToSpace(
         read.text,
         artifact.kind,

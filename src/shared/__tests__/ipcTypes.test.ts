@@ -436,6 +436,9 @@ describe('the files of this machine', () => {
     expect(() => readFilePath({ path: 'talk.deck' }, IPC.filesOpen)).toThrow(
       'files:open takes an absolute path'
     );
+    expect(() => readFilePath({ path: 'talk.deck' }, IPC.filesRead)).toThrow(
+      'files:read takes an absolute path'
+    );
     expect(() => readFilePath({}, IPC.filesOpen)).toThrow(
       'files:open takes path as a non-empty string.'
     );

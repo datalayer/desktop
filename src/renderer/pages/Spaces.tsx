@@ -66,6 +66,7 @@ const Spaces: React.FC<SpacesProps> = ({
   onSpaceFile,
   onCopyToMachine,
   onGone,
+  onRenamed,
   onSignIn,
 }) => (
   <>
@@ -82,6 +83,7 @@ const Spaces: React.FC<SpacesProps> = ({
           onSpaceFile={onSpaceFile}
           onCopyToMachine={onCopyToMachine}
           onGone={onGone}
+          onRenamed={onRenamed}
         />
       ) : (
         <Box

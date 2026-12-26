@@ -11,6 +11,12 @@
 - **Home**: *Your files* is *Recent files*, the five files opened or saved last, each opened with a click, and *All files*, which leads to *Spaces → This machine*.
 - **A document of a space opens in the editor that runs its code cells**, with the list of where the code runs; an artifact deleted from its space closes its editor.
 - A space's description is not edited in the app any more: an artifact is renamed, its description left as it is. An artifact of a kind the app does not edit is not listed.
+- **A recent file that cannot be looked at** (its folder closed to your account) no longer empties Home's *Recent files* and *This machine*: it stays in the list, without when it changed.
+- **Closing a deck or a spreadsheet of a space from the sidebar** while another page is in front no longer leaves the main area blank: *Cloud spaces* comes forward.
+- **An artifact renamed in its space** takes its new name in the sidebar and in its open editor, which keeps what it holds.
+- ***Copy to a space…*** reads the file and nothing else: a file open in the app is still told of a change on disk, and the recent files keep their order.
+- ***Refresh* on *Cloud spaces*** reads your spaces again when none is picked: after a read that failed, or once your account has its first space.
+- **A space picked while something was created, renamed or deleted in another** keeps its own artifacts in the list.
 
 ## 0.1.11
 

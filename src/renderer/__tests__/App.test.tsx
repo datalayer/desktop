@@ -9,7 +9,10 @@
  * it was left on; a notebook, a deck of a space and a file of this machine
  * opened on places of Spaces, each with its way back to its section; Home's
  * *All files*; and, with nobody signed in, Spaces shown in place of the
- * Login page on the files of this machine — nothing else of the app.
+ * Login page on the files of this machine — nothing else of the app. A
+ * deck of a space closed from the sidebar while another page is in front
+ * leaves that page in front; an artifact renamed in its space takes the
+ * name in the sidebar and in its editor, which stays the one it is.
  */
 
 import React from 'react';
@@ -21,6 +24,7 @@ const auth = vi.hoisted(() => ({
   signedIn: true,
   changed: (_change: unknown) => undefined as void,
 }));
+const mounted = vi.hoisted(() => ({ spaceFileEditors: 0 }));
 
 vi.mock('../utils/logger', () => ({
   logger: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -123,21 +127,29 @@ vi.mock('../pages/FileEditor', async () => {
   };
 });
 vi.mock('../pages/SpaceFileEditor', async () => {
-  const { forwardRef } = await import('react');
+  const { forwardRef, useEffect, useImperativeHandle } = await import('react');
   return {
     default: forwardRef<
-      unknown,
-      { file: { uid: string }; onClose: () => void }
-    >((props, _ref) => (
-      <button
-        type="button"
-        data-testid="space-file-editor"
-        data-uid={props.file.uid}
-        onClick={props.onClose}
-      >
-        leave the deck
-      </button>
-    )),
+      { leave: () => void },
+      { file: { uid: string; name: string }; onClose: () => void }
+    >((props, ref) => {
+      // Nothing unsaved: left at once, as the page does.
+      useImperativeHandle(ref, () => ({ leave: props.onClose }));
+      useEffect(() => {
+        mounted.spaceFileEditors += 1;
+      }, []);
+      return (
+        <button
+          type="button"
+          data-testid="space-file-editor"
+          data-uid={props.file.uid}
+          data-name={props.file.name}
+          onClick={props.onClose}
+        >
+          leave the deck
+        </button>
+      );
+    }),
   };
 });
 vi.mock('../pages/Spaces', () => ({
@@ -149,6 +161,7 @@ vi.mock('../pages/Spaces', () => ({
     onDocument: (document: unknown) => void;
     onSpaceFile: (file: unknown) => void;
     onGone: (uid: string) => void;
+    onRenamed: (uid: string, name: string) => void;
     onSignIn: () => void;
   }) => (
     <div
@@ -189,6 +202,12 @@ vi.mock('../pages/Spaces', () => ({
       <button type="button" onClick={() => props.onGone('nb1')}>
         delete the notebook
       </button>
+      <button type="button" onClick={() => props.onRenamed('nb1', 'Q1')}>
+        rename the notebook
+      </button>
+      <button type="button" onClick={() => props.onRenamed('k1', 'Plan')}>
+        rename the deck
+      </button>
       <button type="button" onClick={props.onSignIn}>
         sign in from Spaces
       </button>
@@ -204,6 +223,7 @@ const asked = vi.fn();
 
 beforeEach(() => {
   auth.signedIn = true;
+  mounted.spaceFileEditors = 0;
   asked.mockReset().mockResolvedValue([]);
   const page = window as unknown as {
     desktopAPI: unknown;
@@ -345,6 +365,69 @@ describe('Spaces in the app', () => {
     expect(deck.dataset.uid).toBe('k1');
     await user.click(deck);
     expect(screen.queryByTestId('space-file-editor')).toBeNull();
+    expect(front()).toBe('spaces/cloud');
+  });
+
+  it('closes a deck of a space from the sidebar while another page is in front, and stays on that page', async () => {
+    const user = userEvent.setup();
+    await started();
+    await user.click(screen.getByRole('button', { name: 'Spaces' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'open the deck' })
+    );
+    await screen.findByTestId('space-file-editor');
+    await user.click(
+      within(inSidebar()).getByRole('link', { name: 'This machine' })
+    );
+    expect(front()).toBe('spaces/local');
+
+    await user.click(
+      within(inSidebar()).getByRole('button', { name: 'Close Roadmap' })
+    );
+
+    await waitFor(() =>
+      expect(screen.queryByTestId('space-file-editor')).toBeNull()
+    );
+    // A page is in front: the cloud spaces the deck belongs to.
+    expect(front()).toBe('spaces/cloud');
+    expect(spaces().active).toBe('true');
+    expect(screen.getByTestId('spaces')).toBeVisible();
+  });
+
+  it('gives an open artifact the name it was renamed to, in the sidebar and in its editor, which is not built again', async () => {
+    const user = userEvent.setup();
+    await started();
+    await user.click(screen.getByRole('button', { name: 'Spaces' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'open the notebook' })
+    );
+    await user.click(
+      screen.getByRole('button', { name: 'Back to Cloud spaces' })
+    );
+    await user.click(screen.getByRole('button', { name: 'open the deck' }));
+    const deck = await screen.findByTestId('space-file-editor');
+    expect(deck.dataset.name).toBe('Roadmap');
+    await user.click(
+      within(inSidebar()).getByRole('link', { name: 'Cloud spaces' })
+    );
+
+    await user.click(
+      screen.getByRole('button', { name: 'rename the notebook' })
+    );
+    await user.click(screen.getByRole('button', { name: 'rename the deck' }));
+
+    expect(
+      within(inSidebar()).getByRole('link', { name: 'Q1' })
+    ).toBeInTheDocument();
+    expect(
+      within(inSidebar()).queryByRole('link', { name: 'Analysis' })
+    ).toBeNull();
+    expect(
+      within(inSidebar()).getByRole('link', { name: 'Plan' })
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('space-file-editor')).toBe(deck);
+    expect(deck.dataset.name).toBe('Plan');
+    expect(mounted.spaceFileEditors).toBe(1);
     expect(front()).toBe('spaces/cloud');
   });
 

@@ -200,4 +200,82 @@ describe('useCloudSpaces', () => {
     expect(result.current.space).toBeNull();
     expect(client.getSpaceItems).not.toHaveBeenCalled();
   });
+
+  it('reads the spaces again on Refresh after a read of them failed', async () => {
+    client.getMySpaces.mockRejectedValueOnce(new Error('IAM is away.'));
+    const { result } = renderHook(() => useCloudSpaces(true));
+    await waitFor(() =>
+      expect(result.current.problem).toContain('IAM is away.')
+    );
+    expect(result.current.space).toBeNull();
+
+    await act(() => result.current.refresh());
+
+    expect(client.getMySpaces).toHaveBeenCalledTimes(2);
+    expect(result.current.space?.uid).toBe('sp');
+    expect(result.current.artifacts).toHaveLength(3);
+    expect(result.current.problem).toBe('');
+  });
+
+  it('finds on Refresh a space added to an account that had none', async () => {
+    client.getMySpaces.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useCloudSpaces(true));
+    await waitFor(() => expect(result.current.artifacts).toEqual([]));
+
+    await act(() => result.current.refresh());
+
+    expect(result.current.spaces).toHaveLength(2);
+    expect(result.current.space?.uid).toBe('sp');
+    expect(result.current.artifacts).toHaveLength(3);
+  });
+
+  it('reads the spaces once when Refresh is asked twice at once', async () => {
+    client.getMySpaces.mockResolvedValueOnce([]);
+    const { result } = renderHook(() => useCloudSpaces(true));
+    await waitFor(() => expect(result.current.artifacts).toEqual([]));
+
+    await act(async () => {
+      await Promise.all([result.current.refresh(), result.current.refresh()]);
+    });
+
+    expect(client.getMySpaces).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not read a space over another picked while an action in it was under way', async () => {
+    const { result } = await ready();
+    let created: () => void = () => undefined;
+    client.createNotebook.mockReturnValue(
+      new Promise<void>(resolve => {
+        created = resolve;
+      })
+    );
+    client.getSpaceItems.mockImplementation(async (uid: string) =>
+      uid === 'team'
+        ? [{ uid: 't1', name: 'Team plan', type: 'notebook' }]
+        : [{ uid: 'n1', name: 'Analysis', type: 'notebook' }]
+    );
+    spaceFiles.list.mockResolvedValue([]);
+    let creating: Promise<boolean> = Promise.resolve(false);
+    act(() => {
+      creating = result.current.create('notebook', 'Trends');
+    });
+    act(() => result.current.pick('team'));
+    await waitFor(() =>
+      expect(result.current.artifacts?.map(one => one.name)).toEqual([
+        'Team plan',
+      ])
+    );
+    const reads = client.getSpaceItems.mock.calls.length;
+
+    await act(async () => {
+      created();
+      expect(await creating).toBe(true);
+    });
+
+    expect(client.getSpaceItems).toHaveBeenCalledTimes(reads);
+    expect(result.current.space?.uid).toBe('team');
+    expect(result.current.artifacts?.map(one => one.name)).toEqual([
+      'Team plan',
+    ]);
+  });
 });

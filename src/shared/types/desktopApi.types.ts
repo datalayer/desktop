@@ -226,6 +226,8 @@ export interface DesktopAPI {
   files: {
     /** `files:open {path}`: a `.deck`, `.cells` or `.docs` file read, remembered as recent, watched. */
     open: (path: string) => Promise<LocalFile>;
+    /** `files:read {path}`: a file read and nothing else: not remembered as recent, not watched. */
+    read: (path: string) => Promise<LocalFile>;
     /** `files:pick {kind?}`: the OS open dialog; the file opened, or null when declined. */
     pick: (kind?: FileKind) => Promise<LocalFile | null>;
     /** `files:create {kind, name, text}`: the OS save dialog; the new file written and opened, or null when declined. */

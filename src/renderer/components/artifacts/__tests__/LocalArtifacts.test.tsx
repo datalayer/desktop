@@ -45,6 +45,7 @@ const api = {
   recent: vi.fn(),
   forgetRecent: vi.fn(),
   open: vi.fn(),
+  read: vi.fn(),
   close: vi.fn(),
   reveal: vi.fn(),
   getMySpaces: vi.fn(),
@@ -53,7 +54,6 @@ const api = {
 };
 
 const files = (): LocalArtifactsProps['files'] => ({
-  files: [],
   said: '',
   ask: vi.fn(),
   pick: vi.fn(async () => undefined),
@@ -66,7 +66,7 @@ beforeEach(() => {
   Object.values(api).forEach(mock => mock.mockReset());
   api.recent.mockResolvedValue(RECENT);
   api.forgetRecent.mockResolvedValue([]);
-  api.open.mockResolvedValue({
+  api.read.mockResolvedValue({
     path: '/home/ada/talks/q4.deck',
     name: 'q4.deck',
     kind: 'deck',
@@ -87,6 +87,7 @@ beforeEach(() => {
       recent: api.recent,
       forgetRecent: api.forgetRecent,
       open: api.open,
+      read: api.read,
       close: api.close,
       onRecentChanged: () => () => undefined,
     },
@@ -197,7 +198,7 @@ describe('LocalArtifacts', () => {
     expect(api.getMySpaces).not.toHaveBeenCalled();
   });
 
-  it('copies a deck to the space picked, as it is on disk, and stops watching a file that is not open', async () => {
+  it('copies a deck to the space picked, as it is on disk, read and nothing else', async () => {
     const user = userEvent.setup();
     await shown({ signedIn: true });
     // A notebook or a document file is not copied to a space.
@@ -225,38 +226,20 @@ describe('LocalArtifacts', () => {
       name: 'q4',
       description: '',
     });
-    expect(api.close).toHaveBeenCalledWith('/home/ada/talks/q4.deck');
+    expect(api.read).toHaveBeenCalledWith('/home/ada/talks/q4.deck');
+    // Neither opened nor closed: the watch of an open file and the recent
+    // files are left as they are.
+    expect(api.open).not.toHaveBeenCalled();
+    expect(api.close).not.toHaveBeenCalled();
     expect(
       (await screen.findByTestId('artifacts-local-done')).textContent
     ).toContain('q4.deck was copied to the space Library.');
   });
 
-  it('keeps watching a file that is open in the app, and says why a copy was refused', async () => {
+  it('says why a copy was refused', async () => {
     const user = userEvent.setup();
     api.create.mockRejectedValue(new Error('The space is full.'));
-    await shown({
-      signedIn: true,
-      files: {
-        ...files(),
-        files: [
-          {
-            file: {
-              id: 'f1',
-              path: '/home/ada/talks/q4.deck',
-              name: 'q4.deck',
-              kind: 'deck',
-            },
-            opened: {
-              path: '/home/ada/talks/q4.deck',
-              name: 'q4.deck',
-              kind: 'deck',
-              text: '',
-              mtimeMs: 1,
-            },
-          },
-        ],
-      },
-    });
+    await shown({ signedIn: true });
     await user.click(
       within(row('/home/ada/talks/q4.deck')).getByRole('button', {
         name: 'Copy to a space…: q4.deck',
@@ -267,6 +250,5 @@ describe('LocalArtifacts', () => {
     expect(
       (await screen.findByTestId('artifacts-local-problem')).textContent
     ).toContain('q4.deck was not copied: The space is full.');
-    expect(api.close).not.toHaveBeenCalled();
   });
 });

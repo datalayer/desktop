@@ -158,8 +158,14 @@ const App: React.FC = () => {
   const product = productOfPlace(place);
   const section = sectionOfPlace(place);
 
+  // The place in front, known at once: what is closed right after a move
+  // is judged against where the move leads, before the page is drawn again.
+  const placeNow = useRef(place);
+  placeNow.current = place;
+
   /** Goes to a place; the page there is asked what the command wanted. */
   const go = useCallback((to: PlaceId, wanted?: Intent) => {
+    placeNow.current = to;
     setPlace(to);
     setMemory(current => rememberPlace(current, to));
     if (wanted) {
@@ -171,8 +177,6 @@ const App: React.FC = () => {
   // The files of this machine open in the app: each one a place of
   // Spaces; the last one closed in front leaves for the next, else for the
   // list of the files.
-  const placeNow = useRef(place);
-  placeNow.current = place;
   const frontFileId =
     product === 'spaces' && section.startsWith('file-')
       ? section.slice('file-'.length)
@@ -496,7 +500,7 @@ const App: React.FC = () => {
         const filtered = prev.filter(nb => nb.id !== notebookId);
 
         // The one in front closed: the next one open, else the cloud spaces
-        if (place === notebookPlace(notebookId)) {
+        if (placeNow.current === notebookPlace(notebookId)) {
           if (filtered.length > 0) {
             go(notebookPlace(filtered[0].id));
           } else if (openDocuments.length > 0) {
@@ -509,7 +513,7 @@ const App: React.FC = () => {
         return filtered;
       });
     },
-    [place, openDocuments, go]
+    [openDocuments, go]
   );
 
   // Close a specific document tab
@@ -519,7 +523,7 @@ const App: React.FC = () => {
         const filtered = prev.filter(doc => doc.id !== documentId);
 
         // The one in front closed: the next one open, else the cloud spaces
-        if (place === documentPlace(documentId)) {
+        if (placeNow.current === documentPlace(documentId)) {
           if (filtered.length > 0) {
             go(documentPlace(filtered[0].id));
           } else if (openNotebooks.length > 0) {
@@ -532,7 +536,7 @@ const App: React.FC = () => {
         return filtered;
       });
     },
-    [place, openNotebooks, go]
+    [openNotebooks, go]
   );
 
   const handleLogout = async () => {
@@ -607,6 +611,24 @@ const App: React.FC = () => {
       }
     },
     [go]
+  );
+
+  // An artifact renamed in its space: its sidebar row and its editor take
+  // the name. The editor stays the one it is, with what it holds.
+  const handleCloudArtifactRenamed = useCallback(
+    (uid: string, name: string) => {
+      const named = <One extends { name: string }>(
+        all: One[],
+        is: (one: One) => boolean
+      ): One[] =>
+        all.some(one => is(one) && one.name !== name)
+          ? all.map(one => (is(one) ? { ...one, name } : one))
+          : all;
+      setOpenNotebooks(prev => named(prev, nb => nb.id === uid));
+      setOpenDocuments(prev => named(prev, doc => doc.id === uid));
+      setOpenSpaceFiles(prev => named(prev, file => file.uid === uid));
+    },
+    []
   );
 
   // An artifact deleted from its space is not edited any more.
@@ -1000,6 +1022,7 @@ const App: React.FC = () => {
                 onSpaceFile={handleSpaceFileOpen}
                 onCopyToMachine={localFiles.createWith}
                 onGone={handleCloudArtifactGone}
+                onRenamed={handleCloudArtifactRenamed}
                 onSignIn={() => go(HOME_PLACE)}
               />
             </Suspense>

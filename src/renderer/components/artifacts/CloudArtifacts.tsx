@@ -60,6 +60,8 @@ export interface CloudArtifactsProps {
   ) => Promise<void>;
   /** An artifact was deleted from its space, by its uid: its editor is closed. */
   onGone: (uid: string) => void;
+  /** An artifact was renamed in its space, by its uid: its open editor takes the name. */
+  onRenamed: (uid: string, name: string) => void;
 }
 
 const CloudArtifacts: React.FC<CloudArtifactsProps> = ({
@@ -69,6 +71,7 @@ const CloudArtifacts: React.FC<CloudArtifactsProps> = ({
   onSpaceFile,
   onCopyToMachine,
   onGone,
+  onRenamed,
 }) => {
   const cloud = useCloudSpaces(active);
   const [creating, setCreating] = useState<ArtifactKind | null>(null);
@@ -201,7 +204,11 @@ const CloudArtifacts: React.FC<CloudArtifactsProps> = ({
             setRenaming(null);
             const named = name?.trim();
             if (named && named !== artifact.name) {
-              void cloud.rename(artifact, named);
+              void cloud.rename(artifact, named).then(renamed => {
+                if (renamed) {
+                  onRenamed(artifact.id, named);
+                }
+              });
             }
           }}
         />
