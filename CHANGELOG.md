@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.13
+
+- **Home**: your agents, sessions and recent files come first; the ring of the three products sits below them, as on the web's home.
+- `@datalayer/decks` 1.0.45.
+
 ## 0.1.12
 
 - **Spaces is a product**: the fifth one in the header's switch, after Agent Server, with its own menu and <kbd>⌘5</kbd> / <kbd>Ctrl</kbd>+<kbd>5</kbd>. It holds your documents, notebooks, decks and spreadsheets in two sections: *Cloud spaces*, the spaces of your account, and *This machine*, the files of this machine. *Spaces* is no longer a section of Agent Studio.
