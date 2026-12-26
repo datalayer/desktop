@@ -43,17 +43,7 @@ describe('the commands', () => {
       'Agent Ready: Monitoring on datalayer.ai',
       'Open Agent Studio',
       'New agent on datalayer.ai',
-      'New deck file…',
-      'New spreadsheet…',
-      'New document…',
-      'New notebook…',
-      'Open a file…',
-      'Save the file',
-      'Save the file as…',
-      'Rename the file…',
-      'Move the file to the trash',
       'Agent Studio: Your agents',
-      'Agent Studio: Spaces',
       'Agent Studio: Environments',
       'Open Agent Server',
       'Work in a folder…',
@@ -75,6 +65,18 @@ describe('the commands', () => {
       'Agent Server: Sources on datalayer.ai',
       'Agent Server: API on datalayer.ai',
       'Agent Server: Connect on datalayer.ai',
+      'Open Spaces',
+      'New document…',
+      'New notebook…',
+      'New deck…',
+      'New spreadsheet…',
+      'Open a file…',
+      'Save the file',
+      'Save the file as…',
+      'Rename the file…',
+      'Move the file to the trash',
+      'Spaces: Cloud spaces',
+      'Spaces: This machine',
       'Sign out',
     ]);
   });
@@ -128,7 +130,7 @@ describe('the commands', () => {
     });
     expect(titles('delete')).toContain('Move the file to the trash');
     expect(titles('spreadsheet')[0]).toBe('New spreadsheet…');
-    expect(titles('deck')).toContain('New deck file…');
+    expect(titles('deck')).toContain('New deck…');
   });
 
   it('have one id each, and no shortcut given twice', () => {
@@ -237,22 +239,52 @@ describe('the commands', () => {
 });
 
 describe('with nobody signed in', () => {
-  it('runs the commands on the files of this machine, and no other', () => {
+  it('runs the commands on the files of this machine and the ones that open Spaces, and no other', () => {
     expect(
       allCommands()
         .filter(runsSignedOut)
         .map(command => command.id)
     ).toEqual([
-      'new-deck-file',
-      'new-cells-file',
+      'open-spaces',
       'new-docs-file',
       'new-ipynb-file',
+      'new-deck-file',
+      'new-cells-file',
       'open-file',
       'save-file',
       'save-file-as',
       'rename-file',
       'trash-file',
+      'go-spaces-cloud',
+      'go-spaces-local',
     ]);
+  });
+});
+
+describe('Spaces', () => {
+  it('is opened on ⌘5, and each of its sections gone to', () => {
+    expect(commandOf('open-spaces')).toMatchObject({
+      title: 'Open Spaces',
+      accelerator: 'CmdOrCtrl+5',
+      run: { kind: 'product', product: 'spaces' },
+    });
+    expect(commandOf('go-spaces-cloud')?.run).toEqual({
+      kind: 'go',
+      place: 'spaces/cloud',
+    });
+    expect(commandOf('go-spaces-local')?.run).toEqual({
+      kind: 'go',
+      place: 'spaces/local',
+    });
+    expect(commandOf('go-studio-spaces')).toBeUndefined();
+  });
+
+  it('holds every command on the files of this machine', () => {
+    expect(
+      allCommands()
+        .filter(command => command.run.kind === 'files')
+        .map(command => command.product)
+    ).toEqual(Array(9).fill('spaces'));
   });
 });
 

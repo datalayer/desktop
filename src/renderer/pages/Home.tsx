@@ -11,8 +11,9 @@
  * published agents, and the three products, each with one line of the
  * person's own. Above them, the person's agents and sessions, each row
  * paused, resumed, opened or removed there, and the decks
- * (`components/home/AgentsAndSessions`); then the files of this machine,
- * decks, spreadsheets and documents (`components/home/LocalFiles`).
+ * (`components/home/AgentsAndSessions`); then the files of this machine
+ * opened last, each opened from there, and the way to all of them in
+ * Spaces (`components/home/RecentFiles`).
  *
  * Every figure is read through the main process (`ready:*`, `server:*`,
  * `apps:*`), each on its own: one that is refused leaves its part saying
@@ -36,8 +37,8 @@ import type { Intent } from '../../shared/commands';
 import {
   APPROVALS_PLACE,
   type PlaceId,
+  AGENT_PRODUCT_KEYS,
   productOf,
-  PRODUCTS,
   type ProductKey,
   sectionAt,
   HOME_PLACE,
@@ -49,7 +50,7 @@ import PageHeader from '../components/products/PageHeader';
 import TrafficBars from '../components/products/TrafficBars';
 import { useAccountReads } from '../hooks/useAccountReads';
 import { PRODUCT_ICONS } from '../navigation/icons';
-import { type RingProduct, useProductInks } from '../navigation/ring';
+import { useProductInks } from '../navigation/ring';
 import { quiet, trafficFactsOf } from './agentServerPage';
 import {
   HOME_RING,
@@ -76,7 +77,7 @@ export interface HomeProps {
   onPlace: (place: PlaceId, intent?: Intent) => void;
   /** Opens a product where the person left it. */
   onProduct: (product: ProductKey) => void;
-  /** The files of this machine (`components/home/LocalFiles`), under the agents and sessions. */
+  /** The files of this machine opened last (`components/home/RecentFiles`), under the agents and sessions. */
   files: React.ReactNode;
 }
 
@@ -545,60 +546,56 @@ const Home: React.FC<HomeProps> = ({
                 gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
               }}
             >
-              {PRODUCTS.filter(product => product.key !== 'home').map(
-                product => {
-                  const ProductIcon = PRODUCT_ICONS[product.key];
-                  const key = product.key as RingProduct;
-                  const line = lines[key];
-                  return (
-                    <Card
-                      key={product.key}
-                      as="button"
-                      type="button"
-                      border
-                      interactive
-                      shadow="none"
-                      hoverEffect="lift"
-                      data-product-card={product.key}
-                      onClick={() => onProduct(product.key)}
-                      sx={{
-                        p: 3,
-                        gap: 2,
-                        textAlign: 'left',
-                        font: 'inherit',
-                        color: 'fg.default',
-                        borderTop: '3px solid',
-                        borderTopColor: inks[key],
-                      }}
-                    >
-                      <Box
-                        sx={{ display: 'flex', alignItems: 'center', gap: 2 }}
-                      >
-                        <Box sx={{ color: inks[key], display: 'flex' }}>
-                          <ProductIcon size={16} />
-                        </Box>
-                        <Text sx={{ flex: 1, fontWeight: 'semibold' }}>
-                          {product.label}
-                        </Text>
-                        <Box sx={{ color: 'fg.subtle', display: 'flex' }}>
-                          <ArrowRightIcon size={16} />
-                        </Box>
+              {AGENT_PRODUCT_KEYS.map(key => {
+                const product = productOf(key);
+                const ProductIcon = PRODUCT_ICONS[key];
+                const line = lines[key];
+                return (
+                  <Card
+                    key={product.key}
+                    as="button"
+                    type="button"
+                    border
+                    interactive
+                    shadow="none"
+                    hoverEffect="lift"
+                    data-product-card={product.key}
+                    onClick={() => onProduct(product.key)}
+                    sx={{
+                      p: 3,
+                      gap: 2,
+                      textAlign: 'left',
+                      font: 'inherit',
+                      color: 'fg.default',
+                      borderTop: '3px solid',
+                      borderTopColor: inks[key],
+                    }}
+                  >
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+                      <Box sx={{ color: inks[key], display: 'flex' }}>
+                        <ProductIcon size={16} />
                       </Box>
-                      <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
-                        {product.says}
+                      <Text sx={{ flex: 1, fontWeight: 'semibold' }}>
+                        {product.label}
                       </Text>
-                      {line ? (
-                        <Text
-                          sx={{ fontSize: 0, fontWeight: 'semibold' }}
-                          data-product-line={product.key}
-                        >
-                          {line}
-                        </Text>
-                      ) : null}
-                    </Card>
-                  );
-                }
-              )}
+                      <Box sx={{ color: 'fg.subtle', display: 'flex' }}>
+                        <ArrowRightIcon size={16} />
+                      </Box>
+                    </Box>
+                    <Text sx={{ fontSize: 1, color: 'fg.muted' }}>
+                      {product.says}
+                    </Text>
+                    {line ? (
+                      <Text
+                        sx={{ fontSize: 0, fontWeight: 'semibold' }}
+                        data-product-line={product.key}
+                      >
+                        {line}
+                      </Text>
+                    ) : null}
+                  </Card>
+                );
+              })}
             </Box>
           </Box>
         </Box>

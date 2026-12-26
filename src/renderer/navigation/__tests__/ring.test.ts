@@ -15,7 +15,7 @@ import {
   AGENTS_RING_STEPS,
   agentsRingInks,
 } from '@datalayer/design/lib/svg/agents/SvgAgentsRing';
-import { PRODUCT_KEYS } from '../../../shared/navigation';
+import { AGENT_PRODUCT_KEYS } from '../../../shared/navigation';
 import {
   productInksOf,
   productOfStep,
@@ -25,12 +25,13 @@ import {
 } from '../ring';
 
 describe('the ring and the products', () => {
-  it('puts every product but Home on its own step, in the ring’s order', () => {
-    expect(RING_PRODUCTS).toEqual(PRODUCT_KEYS.filter(key => key !== 'home'));
+  it('puts the three products of an agent on their own step, in the ring’s order; Home and Spaces are not on it', () => {
+    expect(RING_PRODUCTS).toEqual([...AGENT_PRODUCT_KEYS]);
     expect(RING_PRODUCTS.map(product => RING_STEP_OF[product])).toEqual([
       ...AGENTS_RING_STEPS,
     ]);
     expect(stepOfProduct('home')).toBeUndefined();
+    expect(stepOfProduct('spaces')).toBeUndefined();
     expect(stepOfProduct('server')).toBe('serve');
   });
 

@@ -17,7 +17,7 @@ import type {
   ReadySite,
 } from '@datalayer/agent-ready/client';
 import type { ServerTraffic, Site } from '@datalayer/agent-server/client';
-import { PRODUCT_KEYS, productOf } from '../../../shared/navigation';
+import { AGENT_PRODUCT_KEYS, productOf } from '../../../shared/navigation';
 import {
   HOME_RING,
   homeMeasuring,
@@ -214,9 +214,9 @@ describe('a product’s line', () => {
 
 describe('what Home says beside the ring', () => {
   it('says one line a product, in the ring’s order, then the way back', () => {
-    expect(HOME_RING.steps.map(step => step.product)).toEqual(
-      PRODUCT_KEYS.filter(key => key !== 'home')
-    );
+    expect(HOME_RING.steps.map(step => step.product)).toEqual([
+      ...AGENT_PRODUCT_KEYS,
+    ]);
     for (const step of HOME_RING.steps) {
       expect(productOf(step.product).label).toContain(
         step.word === 'Serve' ? 'Server' : step.word

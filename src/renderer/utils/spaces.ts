@@ -4,141 +4,168 @@
  */
 
 /**
- * Utility functions for document library operations and formatting.
+ * The cloud spaces of the signed-in account, read for Spaces: the spaces
+ * as the client answers them, the one a page opens on, and what a space
+ * holds as artifacts — its notebooks and documents (the client's items)
+ * and its decks and spreadsheets (the space files' own route), each under
+ * its kind. An item of a kind the app does not edit is left out.
  *
- * @module renderer/utils/library
+ * @module renderer/utils/spaces
  */
 
-import { FileIcon, BookIcon } from '@primer/octicons-react';
-import { DocumentItem, GroupedDocuments } from '../../shared/types';
-import { FILE_KIND_FACTS } from '../../shared/files';
-import {
-  SPACE_FILE_FACTS,
-  type SpaceFile,
-  spaceFileKindOf,
-} from '../../shared/spaceFiles';
-import { FILE_ICONS } from '../navigation/icons';
+import type { SpaceJSON } from '@datalayer/agent-runtimes/lib/models';
+import { type Artifact, artifactKindOfItem } from '../../shared/artifacts';
+import type { SpaceFile } from '../../shared/spaceFiles';
+import type { SpaceInfo } from '../../shared/types';
 
-/**
- * A deck or a spreadsheet of a space as an item of the space's lists: its
- * type is its kind, its extension the one of the file of its kind.
- * @param file - The deck or the spreadsheet
- * @returns The item
- */
-export const spaceFileItemOf = (file: SpaceFile): DocumentItem =>
-  ({
-    id: file.uid,
-    uid: file.uid,
-    name: file.name,
-    description: file.description,
-    type: file.kind,
-    extension: FILE_KIND_FACTS[SPACE_FILE_FACTS[file.kind].editor].extension,
-  }) as DocumentItem;
+/** What was refused, in its own sentence, without the channel Electron prefixes it with. */
+export function saidOf(error: unknown): string {
+  const said = error instanceof Error ? error.message : String(error);
+  return said.replace(/^Error invoking remote method '[^']+': (Error: )?/, '');
+}
 
-/**
- * Format date as relative time string.
- * @param dateString - ISO date string
- * @returns Formatted relative time
- */
-export const formatDate = (dateString: string): string => {
-  const date = new Date(dateString);
-  const now = new Date();
-  const diffMs = now.getTime() - date.getTime();
-  const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
-
-  if (diffHours < 1) {
-    const diffMinutes = Math.floor(diffMs / (1000 * 60));
-    return `${diffMinutes} minutes ago`;
-  } else if (diffHours < 24) {
-    return `${diffHours} hours ago`;
-  } else if (diffHours < 168) {
-    const diffDays = Math.floor(diffHours / 24);
-    return `${diffDays} days ago`;
-  } else {
-    return date.toLocaleDateString();
-  }
-};
-
-/**
- * Get icon component for document type.
- * @param document - Document item
- * @returns Icon component
- */
-export const getDocumentIcon = (
-  document: DocumentItem
-): React.ComponentType<{ size?: number }> => {
-  if (document.type?.toLowerCase() === 'notebook') {
-    return BookIcon as unknown as React.ComponentType<{ size?: number }>;
-  }
-  const kind = spaceFileKindOf(document.type);
-  if (kind) {
-    return FILE_ICONS[
-      SPACE_FILE_FACTS[kind].editor
-    ] as unknown as React.ComponentType<{ size?: number }>;
-  }
-  return FileIcon as unknown as React.ComponentType<{ size?: number }>;
-};
-
-/**
- * Create hash string from document data for change detection.
- * @param data - Array of document items
- * @returns JSON hash string
- */
-export const createDataHash = (data: DocumentItem[]): string => {
-  return JSON.stringify(
-    data.map(item => ({
-      id: item.uid || item.id,
-      name: item.name,
-      modified: (item as { updatedAt?: string }).updatedAt,
-    }))
-  );
-};
-
-/**
- * Sort documents by name (alphabetical).
- * @param a - First document
- * @param b - Second document
- * @returns Sort comparison result
- */
-export const sortByModifiedDate = (
-  a: DocumentItem,
-  b: DocumentItem
-): number => {
-  // Note: updatedAt and createdAt were removed from NotebookJSON interface
-  // Sorting by name instead
-  return a.name.localeCompare(b.name);
-};
-
-/**
- * Group the items of a space by kind: notebooks, decks, spreadsheets, and
- * documents for everything else.
- * @param documentItems - Array of document items
- * @returns Object with one array a kind
- */
-export const groupDocumentsByType = (
-  documentItems: DocumentItem[]
-): GroupedDocuments => {
-  const grouped: GroupedDocuments = {
-    notebooks: [],
-    documents: [],
-    decks: [],
-    spreadsheets: [],
+/** A space as the client answers it: a model, its JSON, or the platform's own record. */
+interface SpaceAnswer {
+  uid?: string;
+  id?: string;
+  name?: string;
+  handle?: string;
+  variant?: string;
+  toJSON?: () => SpaceJSON;
+  rawData?: () => {
+    uid?: string;
+    name_t?: string;
+    handle_s?: string;
+    variant_s?: string;
   };
-  for (const item of documentItems) {
-    const kind = spaceFileKindOf(item.type);
-    if (item.type?.toLowerCase() === 'notebook') {
-      grouped.notebooks.push(item);
-    } else if (kind === 'deck') {
-      grouped.decks.push(item);
-    } else if (kind === 'spreadsheet') {
-      grouped.spreadsheets.push(item);
-    } else {
-      grouped.documents.push(item);
-    }
+}
+
+/**
+ * A space from what the client answers.
+ *
+ * @param answer - One space of `getMySpaces`.
+ *
+ * @returns Its uid, its name, its handle and its variant.
+ */
+export function spaceInfoOf(answer: unknown): SpaceInfo {
+  const model = (answer ?? {}) as SpaceAnswer;
+  const json =
+    typeof model.toJSON === 'function'
+      ? model.toJSON()
+      : (model as unknown as SpaceJSON);
+  const raw = typeof model.rawData === 'function' ? model.rawData() : undefined;
+  const uid = String(json?.uid || model.uid || model.id || raw?.uid || '');
+  return {
+    id: uid,
+    uid,
+    name: json?.name || model.name || raw?.name_t || '',
+    handle: json?.handle || model.handle || raw?.handle_s,
+    variant: json?.variant || model.variant || raw?.variant_s,
+  };
+}
+
+/**
+ * The space a page opens on: the account's library or default space, else
+ * the first one.
+ *
+ * @param spaces - The account's spaces.
+ *
+ * @returns The space; null when the account has none.
+ */
+export function defaultSpaceOf(spaces: readonly SpaceInfo[]): SpaceInfo | null {
+  return (
+    spaces.find(space => {
+      const name = (space.name || '').toLowerCase();
+      const handle = (space.handle || '').toLowerCase();
+      return (
+        handle.includes('library') ||
+        handle.includes('default') ||
+        name.includes('library') ||
+        name.includes('default') ||
+        name.includes('workspace')
+      );
+    }) ??
+    spaces[0] ??
+    null
+  );
+}
+
+/** An item of a space as the client lists it. */
+interface SpaceItemAnswer {
+  id?: string;
+  uid?: string;
+  name?: string;
+  description?: string;
+  type?: string;
+  updatedAt?: string;
+}
+
+/**
+ * A notebook or a document of a space as an artifact.
+ *
+ * @param item - An item of `getSpaceItems`.
+ * @param space - The space it is in.
+ *
+ * @returns The artifact; null for an item of a kind the app does not edit, or one with no uid.
+ */
+export function artifactOfItem(
+  item: unknown,
+  space: SpaceInfo
+): Artifact | null {
+  const answer = (item ?? {}) as SpaceItemAnswer;
+  const kind = artifactKindOfItem(answer.type);
+  const id = answer.uid || answer.id;
+  if (!kind || !id) {
+    return null;
   }
-  grouped.notebooks.sort(sortByModifiedDate);
-  grouped.documents.sort(sortByModifiedDate);
-  grouped.decks.sort(sortByModifiedDate);
-  grouped.spreadsheets.sort(sortByModifiedDate);
-  return grouped;
-};
+  return {
+    id,
+    kind,
+    name: answer.name ?? '',
+    where: space.name,
+    description: answer.description ?? '',
+    ...(answer.updatedAt ? { changedAt: answer.updatedAt } : {}),
+  };
+}
+
+/** A deck or a spreadsheet of a space as an artifact. */
+export const artifactOfSpaceFile = (
+  file: SpaceFile,
+  space: SpaceInfo
+): Artifact => ({
+  id: file.uid,
+  kind: file.kind,
+  name: file.name,
+  where: space.name,
+  description: file.description,
+});
+
+/** The spaces of the signed-in account. */
+export async function readSpaces(): Promise<SpaceInfo[]> {
+  const answered = await window.datalayerClient.getMySpaces();
+  return (answered ?? []).map(spaceInfoOf).filter(space => space.uid);
+}
+
+/**
+ * What a space holds: its notebooks and documents as the client lists
+ * them, its decks and spreadsheets by their own route.
+ *
+ * @param space - The space.
+ *
+ * @returns Its artifacts.
+ */
+export async function readSpaceArtifacts(
+  space: SpaceInfo
+): Promise<Artifact[]> {
+  const uid = space.uid ?? space.id;
+  const [items, files] = await Promise.all([
+    window.datalayerClient.getSpaceItems(uid),
+    window.desktopAPI.spaceFiles.list(uid),
+  ]);
+  return [
+    ...(items ?? [])
+      .map(item => artifactOfItem(item, space))
+      .filter((one): one is Artifact => one !== null),
+    ...files.map(file => artifactOfSpaceFile(file, space)),
+  ];
+}

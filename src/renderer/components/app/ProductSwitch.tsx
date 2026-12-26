@@ -4,8 +4,8 @@
  */
 
 /**
- * The header's switch between Home, Agent Ready, Agent Studio and Agent
- * Server, as on the web: one segment per product, its mark and its name
+ * The header's switch between Home, Agent Ready, Agent Studio, Agent
+ * Server and Spaces: one segment per product, its mark and its name
  * (the name hidden when the window is narrow, the mark and its tooltip
  * left). The product picked opens on the section the person left it on.
  *
@@ -39,12 +39,13 @@ const inked = (product: RingProduct): React.FC<IconProps> => {
   return Inked;
 };
 
-/** The icons of the switch: Home's plain, the three products' in their colour. */
+/** The icons of the switch: Home's and Spaces' plain, the three products' in their colour. */
 const SWITCH_ICONS: Record<ProductKey, React.FC<IconProps>> = {
   home: PRODUCT_ICONS.home,
   ready: inked('ready'),
   studio: inked('studio'),
   server: inked('server'),
+  spaces: PRODUCT_ICONS.spaces,
 };
 
 const ProductSwitch: React.FC<ProductSwitchProps> = ({

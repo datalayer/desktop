@@ -127,19 +127,26 @@ describe('menuTemplate', () => {
       'Agent Ready',
       'Agent Studio',
       'Agent Server',
+      'Spaces',
       'Help',
     ]);
     expect(labels(menu(template, 'File'))).toEqual([
       'Work in a folder…',
       'Import a session…',
       '—',
-      'New deck file…',
-      'New spreadsheet…',
+      'Quit',
+    ]);
+    expect(labels(menu(template, 'Spaces'))).toEqual([
+      'Open Spaces',
+      '—',
+      'Cloud spaces',
+      'This machine',
+      '—',
       'New document…',
       'New notebook…',
+      'New deck…',
+      'New spreadsheet…',
       'Open a file…',
-      '—',
-      'Quit',
     ]);
     expect(labels(menu(template, 'View'))).toEqual([
       'Home',
@@ -171,7 +178,6 @@ describe('menuTemplate', () => {
       'Open Agent Studio',
       '—',
       'Your agents',
-      'Spaces',
       'Environments',
       '—',
       'New agent on datalayer.ai',
@@ -206,11 +212,6 @@ describe('menuTemplate', () => {
     expect(actionsOf(template)).toEqual([
       'work-in-folder',
       'import-session',
-      'command:new-deck-file',
-      'command:new-cells-file',
-      'command:new-docs-file',
-      'command:new-ipynb-file',
-      'command:open-file',
       'command:open-home',
       'command:go-home-profile',
       'command:go-home-settings',
@@ -225,7 +226,6 @@ describe('menuTemplate', () => {
       'command:web-ready-monitoring',
       'command:open-studio',
       'command:go-studio-agents',
-      'command:go-studio-spaces',
       'command:go-studio-environments',
       'command:new-agent',
       'command:open-server',
@@ -244,6 +244,14 @@ describe('menuTemplate', () => {
       'command:web-server-sources',
       'command:web-server-api',
       'command:web-server-connect',
+      'command:open-spaces',
+      'command:go-spaces-cloud',
+      'command:go-spaces-local',
+      'command:new-docs-file',
+      'command:new-ipynb-file',
+      'command:new-deck-file',
+      'command:new-cells-file',
+      'command:open-file',
     ]);
   });
 
@@ -267,12 +275,6 @@ describe('menuTemplate', () => {
       'New session on Datalayer…',
       'Import a session…',
       '—',
-      'New deck file…',
-      'New spreadsheet…',
-      'New document…',
-      'New notebook…',
-      'Open a file…',
-      '—',
       'Stop the local runtime',
       '—',
       'Sign out',
@@ -290,7 +292,6 @@ describe('menuTemplate', () => {
       'Open Agent Studio',
       '—',
       'Your agents',
-      'Spaces',
       'Environments',
       '—',
       'New agent on datalayer.ai',
@@ -334,6 +335,7 @@ describe('menuTemplate', () => {
       'Agent Ready',
       'Agent Studio',
       'Agent Server',
+      'Spaces',
       'Window',
       'Help',
     ]);
@@ -354,12 +356,6 @@ describe('menuTemplate', () => {
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
-      '—',
-      'New deck file…',
-      'New spreadsheet…',
-      'New document…',
-      'New notebook…',
-      'Open a file…',
     ]);
     expect(labels(menu(template, 'Help'))).toEqual([
       'Datalayer docs',
@@ -372,7 +368,7 @@ describe('menuTemplate', () => {
     );
   });
 
-  it('signed out, File keeps the files of this machine and Quit, and every other menu but Help is disabled', () => {
+  it('signed out, File and Spaces keep the files of this machine and Quit, and every other menu but Help is disabled', () => {
     const template = menuTemplate({
       ...base,
       fileInFront: true,
@@ -383,13 +379,19 @@ describe('menuTemplate', () => {
       entries.flatMap(e =>
         'type' in e || e.enabled === false ? [] : [e.label]
       );
-    expect(usable(menu(template, 'File'))).toEqual([
-      'New deck file…',
-      'New spreadsheet…',
+    // Spaces is listed, created in and opened from with no account.
+    expect(usable(menu(template, 'Spaces'))).toEqual([
+      'Open Spaces',
+      'Cloud spaces',
+      'This machine',
       'New document…',
       'New notebook…',
+      'New deck…',
+      'New spreadsheet…',
       'Open a file…',
       'Open recent',
+    ]);
+    expect(usable(menu(template, 'File'))).toEqual([
       'Save the file',
       'Save the file as…',
       'Rename the file…',
@@ -413,6 +415,7 @@ describe('menuTemplate', () => {
       'Agent Ready': false,
       'Agent Studio': false,
       'Agent Server': false,
+      Spaces: true,
       Help: true,
     });
     // Help's entries are all usable.
@@ -433,7 +436,7 @@ describe('menuTemplate', () => {
     ).toBe(true);
   });
 
-  it('signed out on macOS, the app menu keeps About and Quit, Edit keeps paste, File its files, the rest but Help is disabled', () => {
+  it('signed out on macOS, the app menu keeps About and Quit, Edit keeps paste, File and Spaces their files, the rest but Help is disabled', () => {
     const template = menuTemplate({ ...base, platform: 'darwin' });
     expect(enabledOf(template)).toEqual({
       'Datalayer Desktop': true,
@@ -443,6 +446,7 @@ describe('menuTemplate', () => {
       'Agent Ready': false,
       'Agent Studio': false,
       'Agent Server': false,
+      Spaces: true,
       Window: false,
       Help: true,
     });
@@ -473,6 +477,9 @@ describe('menuTemplate', () => {
     expect(shortcut('Agent Ready', 'Open Agent Ready')).toBe('CmdOrCtrl+2');
     expect(shortcut('Agent Studio', 'Open Agent Studio')).toBe('CmdOrCtrl+3');
     expect(shortcut('Agent Server', 'Open Agent Server')).toBe('CmdOrCtrl+4');
+    expect(shortcut('Spaces', 'Open Spaces')).toBe('CmdOrCtrl+5');
+    expect(shortcut('Spaces', 'Open a file…')).toBe('CmdOrCtrl+Shift+O');
+    expect(shortcut('Spaces', 'This machine')).toBeUndefined();
     expect(shortcut('View', 'Command palette…')).toBe('CmdOrCtrl+K');
     expect(shortcut('View', 'Settings…')).toBe('CmdOrCtrl+,');
     expect(shortcut('View', 'Profile')).toBeUndefined();
@@ -529,7 +536,9 @@ describe('the wiring', () => {
       'Edit',
     ]);
     expect(enabledLabels(electron.built as Built[])).toEqual(
-      onMac ? ['Datalayer Desktop', 'File', 'Edit', 'Help'] : ['File', 'Help']
+      onMac
+        ? ['Datalayer Desktop', 'File', 'Edit', 'Spaces', 'Help']
+        : ['File', 'Spaces', 'Help']
     );
     file.submenu!.find(e => e.label === 'Work in a folder…')!.click!();
     expect(electron.send).toHaveBeenCalledWith('menu-action', 'work-in-folder');
@@ -572,17 +581,19 @@ describe('the wiring', () => {
 });
 
 describe('signing out rebuilds the menu disabled', () => {
-  it('refreshMenu with signedIn false greys all but File and Help again', () => {
+  it('refreshMenu with signedIn false greys all but File, Spaces and Help again', () => {
     refreshMenu({ signedIn: true });
     refreshMenu({ signedIn: false });
     type Built = { label?: string; enabled?: boolean };
     expect(enabledLabels(electron.built as Built[])).toEqual(
-      onMac ? ['Datalayer Desktop', 'File', 'Edit', 'Help'] : ['File', 'Help']
+      onMac
+        ? ['Datalayer Desktop', 'File', 'Edit', 'Spaces', 'Help']
+        : ['File', 'Spaces', 'Help']
     );
   });
 });
 
-describe('the files of this machine in the File menu', () => {
+describe('the files of this machine in the File and Spaces menus', () => {
   it('offers Save and Save as… only while a file is in front', () => {
     const none = labels(
       menu(menuTemplate({ ...base, signedIn: true }), 'File')
@@ -615,7 +626,7 @@ describe('the files of this machine in the File menu', () => {
 
   it('lists the recent files under Open recent, each opened by its path', () => {
     expect(
-      labels(menu(menuTemplate({ ...base, signedIn: true }), 'File'))
+      labels(menu(menuTemplate({ ...base, signedIn: true }), 'Spaces'))
     ).not.toContain('Open recent');
     const file = menu(
       menuTemplate({
@@ -626,7 +637,7 @@ describe('the files of this machine in the File menu', () => {
           { path: '/home/ada/notes.docs', name: 'notes.docs' },
         ],
       }),
-      'File'
+      'Spaces'
     );
     expect(menu(file, 'Open recent')).toEqual([
       { label: 'talk.deck', openFile: '/home/ada/talk.deck' },
@@ -645,7 +656,7 @@ describe('the files of this machine in the File menu', () => {
       }>;
     }>;
     const recent = built
-      .find(m => m.label === 'File')
+      .find(m => m.label === 'Spaces')
       ?.submenu?.find(m => m.label === 'Open recent');
     recent?.submenu?.[0].click?.();
     expect(electron.askedFiles).toEqual(['/home/ada/talk.deck']);

@@ -324,6 +324,30 @@ describe('the recent files', () => {
     expect(files.recent()).toEqual([]);
     expect(changed).toHaveBeenCalledTimes(1);
   });
+
+  it('are listed with when each was last written; one not there any more without', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    await files.open('/home/ada/talk.deck');
+    expect(await files.listed()).toEqual([
+      {
+        path: '/home/ada/talk.deck',
+        name: 'talk.deck',
+        kind: 'deck',
+        openedAt: '2026-01-01T00:00:00.000Z',
+        changedAt: new Date(100).toISOString(),
+      },
+    ]);
+    disk.files.delete('/home/ada/talk.deck');
+    expect(await files.listed()).toEqual([
+      {
+        path: '/home/ada/talk.deck',
+        name: 'talk.deck',
+        kind: 'deck',
+        openedAt: '2026-01-01T00:00:00.000Z',
+      },
+    ]);
+  });
 });
 
 describe('renaming a file', () => {

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.1.12
+
+- **Spaces is a product**: the fifth one in the header's switch, after Agent Server, with its own menu and <kbd>⌘5</kbd> / <kbd>Ctrl</kbd>+<kbd>5</kbd>. It holds your documents, notebooks, decks and spreadsheets in two sections: *Cloud spaces*, the spaces of your account, and *This machine*, the files of this machine. *Spaces* is no longer a section of Agent Studio.
+- **One list for both**: the two sections list their artifacts the same way, grouped by kind (*Documents*, *Notebooks*, *Decks*, *Spreadsheets*) with a filter on one kind, each with its name, where it is and when it last changed when that is known. The actions have the same words on both sides: *New* (one of the four kinds), *Open*, *Rename*, *Refresh*, and *Delete* from a space (after a confirmation) or *Move to the trash* on this machine. *Cloud spaces* also picks the space; *This machine* also has *Open a file…*, *Show in folder* and *Remove from the list*.
+- **Copy between the two**: *Copy to this machine* writes an artifact of a space as a file of its kind, where you choose; *Copy to a space…* copies a deck or a spreadsheet file to a space of your account. A notebook or a document file is not copied to a space.
+- **What you open is a place of Spaces**: a notebook, a document, a deck or a spreadsheet of a space and a file of this machine are listed under *Open* in Spaces' sidebar, each with *Back* to the section it belongs to.
+- **Signed out**: *Open Spaces* shows *This machine*, which needs no account; *Cloud spaces* asks you to sign in.
+- **The menu**: *New document…*, *New notebook…*, *New deck…*, *New spreadsheet…*, *Open a file…* and *Open recent* moved from *File* to *Spaces*. *File* keeps *Save*, *Save as…*, *Rename the file…* and *Move the file to the trash* while a file is in front. *New deck file…* is *New deck…*.
+- **Home**: *Your files* is *Recent files*, the five files opened or saved last, each opened with a click, and *All files*, which leads to *Spaces → This machine*.
+- **A document of a space opens in the editor that runs its code cells**, with the list of where the code runs; an artifact deleted from its space closes its editor.
+- A space's description is not edited in the app any more: an artifact is renamed, its description left as it is. An artifact of a kind the app does not edit is not listed.
+
 ## 0.1.11
 
 - **A save made while a file is renamed or moved to the trash is not lost**: saves, renames and the trash take their turn per file, so a rename never deletes a version saved meanwhile.

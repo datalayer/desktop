@@ -146,6 +146,8 @@ export interface LocalFiles {
   /** The file is not shown any more: not watched. */
   close(path: string): void;
   recent(): RecentFile[];
+  /** The recent files, each with when it was last written as the file system says it now; none for a file not there. */
+  listed(): Promise<RecentFile[]>;
   forget(path: string): RecentFile[];
   /** The file renamed in its folder, its kind kept; refused over another file. */
   rename(path: string, name: string): Promise<FileRenamed>;
@@ -341,6 +343,16 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
       known.delete(path);
     },
     recent,
+    async listed() {
+      return Promise.all(
+        recent().map(async one => {
+          const facts = await deps.facts(one.path);
+          return facts && facts.isFile
+            ? { ...one, changedAt: new Date(facts.mtimeMs).toISOString() }
+            : one;
+        })
+      );
+    },
     forget(path) {
       const kept = recent().filter(one => one.path !== path);
       deps.writeRecent({ files: kept });
@@ -776,7 +788,7 @@ export function registerLocalFilesIpc(): void {
   ipcMain.handle(IPC.filesClose, async (_event, argument: unknown) => {
     localFiles.close(readFilePath(argument, IPC.filesClose));
   });
-  ipcMain.handle(IPC.filesRecent, async () => localFiles.recent());
+  ipcMain.handle(IPC.filesRecent, async () => localFiles.listed());
   ipcMain.handle(IPC.filesForgetRecent, async (_event, argument: unknown) =>
     localFiles.forget(readFilePath(argument, IPC.filesForgetRecent))
   );

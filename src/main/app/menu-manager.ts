@@ -5,32 +5,34 @@
 
 /**
  * The app menu: it says what the app can do. *File → Work
- * in a folder…*, *New session on Datalayer…*, *Import a session…*, the
- * files of this machine (*New deck file…*, *New spreadsheet…*, *New
- * document…*, *Open a file…*, *Open recent*, and *Save* and *Save as…*
- * while one is in front), *Stop the local runtime*; *View → Home*, *Command palette…* and the developer
- * tools; then one menu per product, as the header's switch has them —
- * *Agent Ready* (open it, *Audit a website…*, its sections), *Agent
- * Studio* (open it, its sections, *New agent on datalayer.ai*) and
- * *Agent Server* (open it, *Open approvals*, *Add a website…*, its
- * sections — the running agents and Sessions among them — *Resume the
- * last session*, *Export the session…*, *Show the session's agent*) —
- * each ending with what it keeps *On datalayer.ai*; *Help →
- * Datalayer docs*, *Report a problem*; *Sign out*.
+ * in a folder…*, *New session on Datalayer…*, *Import a session…*, *Save*,
+ * *Save as…*, *Rename…* and *Move to the trash* while a file of this
+ * machine is in front, *Stop the local runtime*; *View → Home*, *Command
+ * palette…* and the developer tools; then one menu per product, as the
+ * header's switch has them — *Agent Ready* (open it, *Audit a website…*,
+ * its sections), *Agent Studio* (open it, its sections, *New agent on
+ * datalayer.ai*), *Agent Server* (open it, *Open approvals*, *Add a
+ * website…*, its sections — the running agents and Sessions among them —
+ * *Resume the last session*, *Export the session…*, *Show the session's
+ * agent*) and *Spaces* (open it, *Cloud spaces*, *This machine*, a new
+ * document, notebook, deck or spreadsheet on this machine, *Open a
+ * file…*, *Open recent*) — each ending with what it keeps *On
+ * datalayer.ai*; *Help → Datalayer docs*, *Report a problem*; *Sign out*.
  *
  * One shortcut per product (⌘1 Home, ⌘2 Agent Ready, ⌘3 Agent Studio, ⌘4
- * Agent Server) and one for the palette (⌘K): a section is reached through
- * its menu or the palette. The products' entries are the commands of
- * `shared/commands.ts` — the same list the palette shows — each sent to
- * the renderer as `command:<id>`.
+ * Agent Server, ⌘5 Spaces) and one for the palette (⌘K): a section is
+ * reached through its menu or the palette. The products' entries are the
+ * commands of `shared/commands.ts` — the same list the palette shows —
+ * each sent to the renderer as `command:<id>`.
  *
  * `menuTemplate` is pure: the entries from the state, each with its
  * `when` applied (signed out: no session on Datalayer and no sign-out; no
  * local runtime: no stop; no session in front: no export, no agent shown
- * for it). File, Edit, View, the three products (and Window on macOS),
+ * for it). File, Edit, View, the four products (and Window on macOS),
  * Help; on macOS the app's own menu stays first, as the OS puts it. Signed
- * out, File keeps what it does with the files of this machine (and Quit),
- * and every other menu but Help is disabled (see `signedOutTemplate`).
+ * out, File and Spaces keep what they do with the files of this machine
+ * (and Quit), and every other menu but Help is disabled (see
+ * `signedOutTemplate`).
  * `createMenu` and `refreshMenu` build Electron's menu from it; an entry
  * with an `action` sends it to the renderer as `menu-action`, which
  * already listens.
@@ -45,7 +47,7 @@ import { getMainWindow } from './window-manager';
 import { EXTERNAL_URLS } from '../config/constants';
 import { anyLocalRuntime, localRuntimes } from '../services/local-runtime';
 import { askOpenFile, localFiles } from '../services/local-files';
-import { FILE_KINDS } from '../../shared/files';
+import { ARTIFACT_FACTS, ARTIFACT_KINDS } from '../../shared/artifacts';
 import type { MenuActionId } from '../../shared/types/shell.types';
 import {
   commandAction,
@@ -126,22 +128,9 @@ function fileMenu(state: MenuState): MenuEntry {
     });
   }
   entries.push({ label: 'Import a session…', action: 'import-session' });
-  entries.push(
-    { type: 'separator' },
-    ...FILE_KINDS.map(kind => commandEntry(`new-${kind}-file`)),
-    commandEntry('open-file')
-  );
-  if (state.recentFiles.length > 0) {
-    entries.push({
-      label: 'Open recent',
-      submenu: state.recentFiles.map(file => ({
-        label: file.name,
-        openFile: file.path,
-      })),
-    });
-  }
   if (state.fileInFront) {
     entries.push(
+      { type: 'separator' },
       commandEntry('save-file'),
       commandEntry('save-file-as'),
       commandEntry('rename-file'),
@@ -290,6 +279,30 @@ function agentServerMenu(state: MenuState): MenuEntry {
   return { label: productOf('server').label, submenu: entries };
 }
 
+function spacesMenu(state: MenuState): MenuEntry {
+  const entries: MenuEntry[] = [
+    commandEntry('open-spaces'),
+    { type: 'separator' },
+    ...sectionEntries('spaces'),
+    { type: 'separator' },
+    // A new file of this machine, of each kind Spaces lists.
+    ...ARTIFACT_KINDS.map(kind =>
+      commandEntry(`new-${ARTIFACT_FACTS[kind].file}-file`)
+    ),
+    commandEntry('open-file'),
+  ];
+  if (state.recentFiles.length > 0) {
+    entries.push({
+      label: 'Open recent',
+      submenu: state.recentFiles.map(file => ({
+        label: file.name,
+        openFile: file.path,
+      })),
+    });
+  }
+  return { label: productOf('spaces').label, submenu: entries };
+}
+
 function viewMenu(state: MenuState): MenuEntry {
   const entries: MenuEntry[] = [
     commandEntry('open-home', 'Home'),
@@ -386,6 +399,7 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),
+          spacesMenu(state),
           windowMenu(),
           helpMenu(state),
         ]
@@ -396,6 +410,7 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),
+          spacesMenu(state),
           helpMenu(state),
         ];
   return state.signedIn ? template : signedOutTemplate(template, state);
@@ -408,8 +423,9 @@ const SIGNED_OUT_APP_CLICKS: ReadonlySet<MenuClick> = new Set([
 ]);
 
 /**
- * Whether an entry of File is usable signed out: a command on the files of
- * this machine, the recent files, Quit.
+ * Whether an entry of File or of Spaces is usable signed out: a command on
+ * the files of this machine or one that opens Spaces, the recent files,
+ * Quit.
  */
 function usableSignedOut(item: MenuEntry): boolean {
   if ('type' in item) {
@@ -426,9 +442,10 @@ function usableSignedOut(item: MenuEntry): boolean {
 }
 
 /**
- * Signed out, Help is enabled, and File for what needs no account: the
- * files of this machine are created, opened and saved (its other entries
- * are disabled one by one). The app does nothing else for the person
+ * Signed out, Help is enabled, and File and Spaces for what needs no
+ * account: the files of this machine are listed, created, opened and saved
+ * (their other entries are disabled one by one). The app does nothing else
+ * for the person
  * before they sign in. Two exceptions the OS asks for on macOS: the app
  * menu keeps About and Quit (the OS needs Quit there, and Command+Q only
  * works through it), and Edit stays enabled, because macOS routes
@@ -458,7 +475,7 @@ function signedOutTemplate(
     if (darwin && entry.label === 'Edit') {
       return entry;
     }
-    if (entry.label === 'File') {
+    if (entry.label === 'File' || entry.label === productOf('spaces').label) {
       return {
         ...entry,
         submenu: (entry.submenu || []).map(item =>

@@ -8,17 +8,21 @@
  *
  * Main React application component for the Datalayer Electron app.
  * Manages authentication and where the person is: a product picked in the
- * header's switch (Home, Agent Ready, Agent Studio, Agent Server) and one
- * of its sections picked in its sidebar (`shared/navigation.ts`). The menu
+ * header's switch (Home, Agent Ready, Agent Studio, Agent Server, Spaces)
+ * and one of its sections picked in its sidebar (`shared/navigation.ts`).
+ * An artifact of Spaces open in its editor — a notebook, a document, a
+ * deck or a spreadsheet of a cloud space, a file of this machine — is a
+ * place of Spaces, with a *Back* to the section it belongs to. The menu
  * bar, the command palette (⌘K / Ctrl+K), the tray and a notification all
  * lead to the same places, through the same commands (`shared/commands.ts`).
  *
- * The files of this machine (decks, spreadsheets, documents) need no
- * account: with nobody signed in, a file opened is shown in its editor
- * under a bar of the open files, in place of the Login page, and the
- * commands on the files run. Signing in or out keeps them open, with
- * their unsaved changes: their editors are mounted at the same place of
- * the tree either way.
+ * The files of this machine (documents, notebooks, decks, spreadsheets)
+ * need no account: with nobody signed in, Spaces is shown in place of the
+ * Login page once it is asked for — its files of this machine, and a file
+ * opened in its editor — under a bar of the open files, and the commands
+ * on the files run. Signing in or out keeps the files open, with their
+ * unsaved changes: their editors are mounted at the same place of the tree
+ * either way.
  */
 
 import React, {
@@ -52,9 +56,11 @@ import {
   runsSignedOut,
 } from '../shared/commands';
 import {
+  CLOUD_SPACES_PLACE,
   documentPlace,
   filePlace,
   HOME_PLACE,
+  LOCAL_FILES_PLACE,
   notebookPlace,
   type PlaceId,
   PROFILE_PLACE,
@@ -63,13 +69,16 @@ import {
   SETTINGS_PLACE,
   type PlaceMemory,
   placeOfProduct,
+  placeOfSpaces,
   type ProductKey,
   productOf,
   productOfPlace,
   rememberPlace,
   sectionOfPlace,
+  spaceFilePlace,
   webUrlOf,
 } from '../shared/navigation';
+import type { SpaceFile } from '../shared/spaceFiles';
 import type { ShieldHold } from '@datalayer/agent-server/client';
 import LoadingSpinner from './components/common/LoadingSpinner';
 import { MENU_ACTION_EVENT } from './pages/Sessions';
@@ -80,7 +89,10 @@ import { setupConsoleFiltering } from './utils/app';
 import { logger } from './utils/logger';
 import { useThemeStore } from './theme/themeStore';
 import { ViewErrorBoundary } from './components/app/ViewErrorBoundary';
-import LocalFiles from './components/home/LocalFiles';
+import RecentFiles from './components/home/RecentFiles';
+import BackBar from './components/artifacts/BackBar';
+import type { SpaceFileEditorHandle } from './pages/SpaceFileEditor';
+import type { SpacesSection } from './pages/Spaces';
 import LocalFilesDialogs from './components/files/LocalFilesDialogs';
 import {
   SignedOutFilesBar,
@@ -95,7 +107,8 @@ import { UnsavedGuardContext } from './contexts/UnsavedGuardContext';
  */
 const NotebookEditor = lazy(() => import('./pages/NotebookEditor'));
 const DocumentEditor = lazy(() => import('./pages/DocumentEditor'));
-const Library = lazy(() => import('./pages/Spaces'));
+const Spaces = lazy(() => import('./pages/Spaces'));
+const SpaceFileEditor = lazy(() => import('./pages/SpaceFileEditor'));
 const Runtimes = lazy(() => import('./pages/Runtimes'));
 const Sessions = lazy(() => import('./pages/Sessions'));
 const Apps = lazy(() => import('./pages/Apps'));
@@ -127,6 +140,9 @@ const App: React.FC = () => {
   // Support multiple open notebooks and documents
   const [openNotebooks, setOpenNotebooks] = useState<NotebookData[]>([]);
   const [openDocuments, setOpenDocuments] = useState<DocumentData[]>([]);
+  // The decks and spreadsheets of the cloud spaces open in their editor.
+  const [openSpaceFiles, setOpenSpaceFiles] = useState<SpaceFile[]>([]);
+  const spaceFileEditors = useRef(new Map<string, SpaceFileEditorHandle>());
   // Where the person is: Home first after sign-in; each product remembers
   // the section it was left on.
   const [place, setPlace] = useState<PlaceId>(HOME_PLACE);
@@ -152,19 +168,22 @@ const App: React.FC = () => {
     }
   }, []);
 
-  // The files of this machine open in the app: each one a place of Agent
-  // Studio; the last one closed in front leaves for the next, else Home.
+  // The files of this machine open in the app: each one a place of
+  // Spaces; the last one closed in front leaves for the next, else for the
+  // list of the files.
   const placeNow = useRef(place);
   placeNow.current = place;
   const frontFileId =
-    product === 'studio' && section.startsWith('file-')
+    product === 'spaces' && section.startsWith('file-')
       ? section.slice('file-'.length)
       : null;
   const localFiles = useLocalFiles({
     onFront: id => go(filePlace(id)),
     onClosed: (id, remaining) => {
       if (placeNow.current === filePlace(id)) {
-        go(remaining.length > 0 ? filePlace(remaining[0].id) : HOME_PLACE);
+        go(
+          remaining.length > 0 ? filePlace(remaining[0].id) : LOCAL_FILES_PLACE
+        );
       }
     },
     front: () => frontFileId,
@@ -184,7 +203,7 @@ const App: React.FC = () => {
   // The notebook last in front: what an agent is given as the host's
   // page, when its spec lets it.
   const frontNotebookId = useRef<string | null>(null);
-  if (section.startsWith('notebook-') && product === 'studio') {
+  if (section.startsWith('notebook-') && product === 'spaces') {
     frontNotebookId.current = section.slice('notebook-'.length);
   }
   const frontNotebook =
@@ -392,12 +411,24 @@ const App: React.FC = () => {
     if (name.startsWith('file-')) {
       return localFiles.files.some(one => at === filePlace(one.file.id));
     }
+    if (name.startsWith('deck-') || name.startsWith('spreadsheet-')) {
+      return openSpaceFiles.some(
+        file => at === spaceFilePlace(file.kind, file.uid)
+      );
+    }
     return true;
   };
 
-  /** The switch: a product opened where the person left it. */
+  /**
+   * The switch: a product opened where the person left it; Spaces on the
+   * files of this machine with nobody signed in.
+   */
   const openProduct = (key: ProductKey) =>
-    go(placeOfProduct(memory, key, exists));
+    go(
+      key === 'spaces'
+        ? placeOfSpaces(memory, isAuthenticated, exists)
+        : placeOfProduct(memory, key, exists)
+    );
 
   /** Runs a command: the palette's and the menu bar's, the same. */
   const runCommand = (command: Command) => {
@@ -432,7 +463,8 @@ const App: React.FC = () => {
 
   // What the menu's entries do: a command run (`command:<id>`), the
   // palette opened, sign out; any other entry is the Sessions page's.
-  // Signed out, only what needs no account: the files of this machine.
+  // Signed out, only what needs no account: the files of this machine and
+  // Spaces, which lists them.
   const menuAction = useRef<(action: string) => void>(() => undefined);
   menuAction.current = (action: string) => {
     const command = commandOfAction(action);
@@ -463,14 +495,14 @@ const App: React.FC = () => {
       setOpenNotebooks(prev => {
         const filtered = prev.filter(nb => nb.id !== notebookId);
 
-        // The one in front closed: the next one open, else Spaces
+        // The one in front closed: the next one open, else the cloud spaces
         if (place === notebookPlace(notebookId)) {
           if (filtered.length > 0) {
             go(notebookPlace(filtered[0].id));
           } else if (openDocuments.length > 0) {
             go(documentPlace(openDocuments[0].id));
           } else {
-            go('studio/spaces');
+            go(CLOUD_SPACES_PLACE);
           }
         }
 
@@ -486,14 +518,14 @@ const App: React.FC = () => {
       setOpenDocuments(prev => {
         const filtered = prev.filter(doc => doc.id !== documentId);
 
-        // The one in front closed: the next one open, else Spaces
+        // The one in front closed: the next one open, else the cloud spaces
         if (place === documentPlace(documentId)) {
           if (filtered.length > 0) {
             go(documentPlace(filtered[0].id));
           } else if (openNotebooks.length > 0) {
             go(notebookPlace(openNotebooks[0].id));
           } else {
-            go('studio/spaces');
+            go(CLOUD_SPACES_PLACE);
           }
         }
 
@@ -512,6 +544,7 @@ const App: React.FC = () => {
       // Clean up app state
       setOpenNotebooks([]);
       setOpenDocuments([]);
+      setOpenSpaceFiles([]);
       setPaletteOpen(false);
       // The files of this machine stay open: the one in front stays there,
       // else the first one comes forward; with none, the Login page.
@@ -553,6 +586,52 @@ const App: React.FC = () => {
     [go]
   );
 
+  // A deck or a spreadsheet of a space, opened once and brought to the front.
+  const handleSpaceFileOpen = useCallback(
+    (file: SpaceFile) => {
+      setOpenSpaceFiles(prev =>
+        prev.some(one => one.uid === file.uid) ? prev : [...prev, file]
+      );
+      go(spaceFilePlace(file.kind, file.uid));
+    },
+    [go]
+  );
+
+  // Its page was left (its unsaved changes asked about there): back to the
+  // cloud spaces when it was in front.
+  const handleSpaceFileClosed = useCallback(
+    (file: SpaceFile) => {
+      setOpenSpaceFiles(prev => prev.filter(one => one.uid !== file.uid));
+      if (placeNow.current === spaceFilePlace(file.kind, file.uid)) {
+        go(CLOUD_SPACES_PLACE);
+      }
+    },
+    [go]
+  );
+
+  // An artifact deleted from its space is not edited any more.
+  const handleCloudArtifactGone = (uid: string) => {
+    if (openNotebooks.some(nb => nb.id === uid)) {
+      handleNotebookClose(uid);
+    }
+    if (openDocuments.some(doc => doc.id === uid)) {
+      handleDocumentClose(uid);
+    }
+    const file = openSpaceFiles.find(one => one.uid === uid);
+    if (file) {
+      handleSpaceFileClosed(file);
+    }
+  };
+
+  // The section of Spaces shown, kept while an artifact or another product
+  // is in front.
+  const spacesSection = useRef<SpacesSection>('cloud');
+  const spacesListed =
+    place === CLOUD_SPACES_PLACE || place === LOCAL_FILES_PLACE;
+  if (spacesListed) {
+    spacesSection.current = place === CLOUD_SPACES_PLACE ? 'cloud' : 'local';
+  }
+
   // The section each of the two products shows, kept while another
   // product is in front.
   const readySection = sectionOfPlace(
@@ -578,18 +657,29 @@ const App: React.FC = () => {
               overflow: 'hidden',
             }}
           >
-            <ViewErrorBoundary view="A notebook">
-              <Suspense
-                fallback={
-                  <LoadingSpinner
-                    variant="fullscreen"
-                    message="Loading notebook editor..."
-                  />
-                }
-              >
-                <NotebookEditor notebookId={notebook.id} />
-              </Suspense>
-            </ViewErrorBoundary>
+            <BackBar place={notebookPlace(notebook.id)} onPlace={go} />
+            <Box
+              sx={{
+                flex: 1,
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+              }}
+            >
+              <ViewErrorBoundary view="A notebook">
+                <Suspense
+                  fallback={
+                    <LoadingSpinner
+                      variant="fullscreen"
+                      message="Loading notebook editor..."
+                    />
+                  }
+                >
+                  <NotebookEditor notebookId={notebook.id} />
+                </Suspense>
+              </ViewErrorBoundary>
+            </Box>
           </Box>
         ))}
 
@@ -605,32 +695,44 @@ const App: React.FC = () => {
               overflow: 'hidden',
             }}
           >
-            <ViewErrorBoundary view="A document">
-              <Suspense
-                fallback={
-                  <LoadingSpinner
-                    variant="inline"
-                    message="Loading document editor..."
+            <BackBar place={documentPlace(document.id)} onPlace={go} />
+            <Box
+              sx={{
+                flex: 1,
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+              }}
+            >
+              <ViewErrorBoundary view="A document">
+                <Suspense
+                  fallback={
+                    <LoadingSpinner
+                      variant="inline"
+                      message="Loading document editor..."
+                    />
+                  }
+                >
+                  <DocumentEditor
+                    selectedDocument={document}
+                    onClose={() => handleDocumentClose(document.id)}
                   />
-                }
-              >
-                <DocumentEditor
-                  selectedDocument={document}
-                  onClose={() => handleDocumentClose(document.id)}
-                />
-              </Suspense>
-            </ViewErrorBoundary>
+                </Suspense>
+              </ViewErrorBoundary>
+            </Box>
           </Box>
         ))}
 
-        {/* The files of this machine: a deck, a spreadsheet or a
-            document, each in the editor of its kind */}
-        {localFiles.files.map(({ file, opened }) => (
+        {/* The decks and spreadsheets of the cloud spaces, each in the
+            editor of its kind; its own header leads back */}
+        {openSpaceFiles.map(file => (
           <Box
-            key={`file-${file.id}`}
+            key={`space-file-${file.uid}`}
             sx={{
               flex: 1,
-              display: place === filePlace(file.id) ? 'flex' : 'none',
+              display:
+                place === spaceFilePlace(file.kind, file.uid) ? 'flex' : 'none',
               flexDirection: 'column',
               minHeight: 0,
               overflow: 'hidden',
@@ -645,18 +747,67 @@ const App: React.FC = () => {
                   />
                 }
               >
-                <FileEditor
-                  ref={handle => localFiles.handle(file.id, handle)}
+                <SpaceFileEditor
+                  ref={handle => {
+                    if (handle) {
+                      spaceFileEditors.current.set(file.uid, handle);
+                    } else {
+                      spaceFileEditors.current.delete(file.uid);
+                    }
+                  }}
                   file={file}
-                  opened={opened}
-                  onDirty={unsaved => localFiles.setUnsaved(file.id, unsaved)}
-                  onMoved={path => localFiles.moved(file.id, path)}
-                  onRename={() => localFiles.askRename(file.path)}
-                  onTrash={() => localFiles.askTrash(file.path)}
-                  taken={path => localFiles.holds(path, file.id)}
+                  onClose={() => handleSpaceFileClosed(file)}
                 />
               </Suspense>
             </ViewErrorBoundary>
+          </Box>
+        ))}
+
+        {/* The files of this machine: a deck, a spreadsheet, a document or
+            a notebook, each in the editor of its kind */}
+        {localFiles.files.map(({ file, opened }) => (
+          <Box
+            key={`file-${file.id}`}
+            sx={{
+              flex: 1,
+              display: place === filePlace(file.id) ? 'flex' : 'none',
+              flexDirection: 'column',
+              minHeight: 0,
+              overflow: 'hidden',
+            }}
+          >
+            <BackBar place={filePlace(file.id)} onPlace={go} />
+            <Box
+              sx={{
+                flex: 1,
+                minHeight: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                overflow: 'hidden',
+              }}
+            >
+              <ViewErrorBoundary view={file.name}>
+                <Suspense
+                  fallback={
+                    <LoadingSpinner
+                      variant="inline"
+                      message={`Loading ${file.name}...`}
+                    />
+                  }
+                >
+                  <FileEditor
+                    ref={handle => localFiles.handle(file.id, handle)}
+                    file={file}
+                    opened={opened}
+                    onDirty={unsaved => localFiles.setUnsaved(file.id, unsaved)}
+                    onMoved={path => localFiles.moved(file.id, path)}
+                    onRename={() => localFiles.askRename(file.path)}
+                    onTrash={() => localFiles.askTrash(file.path)}
+                    taken={path => localFiles.holds(path, file.id)}
+                  />
+                </Suspense>
+              </ViewErrorBoundary>
+            </Box>
           </Box>
         ))}
 
@@ -676,14 +827,11 @@ const App: React.FC = () => {
               onPlace={go}
               onProduct={openProduct}
               files={
-                <LocalFiles
+                <RecentFiles
                   active={place === HOME_PLACE}
                   said={localFiles.said}
-                  onNew={localFiles.ask}
-                  onPick={() => void localFiles.pick()}
                   onOpen={path => void localFiles.openPath(path)}
-                  onRename={localFiles.askRename}
-                  onTrash={localFiles.askTrash}
+                  onAll={() => go(LOCAL_FILES_PLACE)}
                 />
               }
             />
@@ -828,24 +976,31 @@ const App: React.FC = () => {
           </ViewErrorBoundary>
         </Box>
 
-        {/* Library view */}
+        {/* Spaces: the artifacts of the cloud spaces and of this machine */}
         <Box
           sx={{
-            display: place === 'studio/spaces' ? 'block' : 'none',
+            display: spacesListed ? 'block' : 'none',
             height: '100%',
-            overflow: 'visible',
+            overflow: 'hidden',
           }}
         >
           <ViewErrorBoundary view="Spaces">
             <Suspense
               fallback={
-                <LoadingSpinner variant="inline" message="Loading library..." />
+                <LoadingSpinner variant="inline" message="Loading Spaces..." />
               }
             >
-              <Library
-                onNotebookSelect={handleNotebookSelect}
-                onDocumentSelect={handleDocumentSelect}
+              <Spaces
+                section={spacesSection.current}
+                active={spacesListed}
                 isAuthenticated={isAuthenticated}
+                files={localFiles}
+                onNotebook={handleNotebookSelect}
+                onDocument={handleDocumentSelect}
+                onSpaceFile={handleSpaceFileOpen}
+                onCopyToMachine={localFiles.createWith}
+                onGone={handleCloudArtifactGone}
+                onSignIn={() => go(HOME_PLACE)}
               />
             </Suspense>
           </ViewErrorBoundary>
@@ -930,8 +1085,9 @@ const App: React.FC = () => {
 
   // Render both login and main app, control visibility based on auth state
   // This enables instant switching without remounting components. Signed
-  // out, a file of this machine in front is shown in place of the Login
-  // page: its editor, under the bar of the open files.
+  // out, Spaces is shown in place of the Login page — its two sections, or
+  // a file of this machine in its editor — under the bar of the open
+  // files.
   const openFileRows = localFiles.files.map(({ file }) => ({
     id: file.id,
     name: file.name,
@@ -939,10 +1095,11 @@ const App: React.FC = () => {
     kind: file.kind,
     unsaved: localFiles.unsaved.has(file.id),
   }));
-  const filesAlone =
-    !isAuthenticated && openFileRows.some(one => one.id === frontFileId);
-  const showLogin = !isAuthenticated && !filesAlone;
-  const showMainApp = isAuthenticated || filesAlone;
+  const spacesAlone =
+    !isAuthenticated &&
+    (spacesListed || openFileRows.some(one => one.id === frontFileId));
+  const showLogin = !isAuthenticated && !spacesAlone;
+  const showMainApp = isAuthenticated || spacesAlone;
   const backToFiles = () => {
     const back =
       localFiles.files.find(one => one.file.id === lastFileId.current) ??
@@ -1026,9 +1183,15 @@ const App: React.FC = () => {
                 landing={landing}
                 openNotebooks={openNotebooks}
                 openDocuments={openDocuments}
+                openSpaceFiles={openSpaceFiles}
                 openFiles={openFileRows}
                 onNotebookClose={handleNotebookClose}
                 onDocumentClose={handleDocumentClose}
+                onSpaceFileClose={file => {
+                  // Its page comes forward and asks over unsaved changes.
+                  go(spaceFilePlace(file.kind, file.uid));
+                  spaceFileEditors.current.get(file.uid)?.leave();
+                }}
                 onFileClose={localFiles.close}
               />
             ) : null}

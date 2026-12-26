@@ -22,7 +22,7 @@ const props = {
 };
 
 describe('AppHeader navigation', () => {
-  it('switches between Home and the three products, the one in front marked', async () => {
+  it('switches between Home, the three products and Spaces, the one in front marked', async () => {
     const onProduct = vi.fn();
     const user = userEvent.setup();
     render(<AppHeader {...props} product="server" onProduct={onProduct} />);
@@ -36,6 +36,7 @@ describe('AppHeader navigation', () => {
       'Agent Ready',
       'Agent Studio',
       'Agent Server',
+      'Spaces',
     ]);
     expect(
       within(group).getByRole('button', { name: 'Agent Server' })
