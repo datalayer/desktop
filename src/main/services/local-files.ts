@@ -25,6 +25,11 @@
  * - **Renaming, deleting.** A file is renamed in its folder, its kind
  *   kept, never over another file; a file deleted goes to the OS's trash.
  *   Either way the watch and the recent files follow.
+ * - **One at a time.** A save, a rename and a move to the trash of one file
+ *   run one after the other, each from its start to its end: a save asked
+ *   while the file is renamed is judged once the rename is over, at a path
+ *   where the file is not any more, and never writes a text the rename
+ *   then removes.
  * - **The OS.** A file double-clicked, dropped on the dock icon or given on
  *   the command line is asked of the page (`files:open-asked`), kept until
  *   the page listens. The window does not close over unsaved changes
@@ -177,8 +182,10 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
   // What the disk said of each file the last time the app read or wrote it.
   const known = new Map<string, number | null>();
   const watches = new Map<string, () => void>();
-  // The saves under way: a watch waits for one before it compares.
-  const writing = new Map<string, Promise<unknown>>();
+  // The last save, rename or trash asked of each path, while it runs or
+  // waits: the next one of that path runs after it, and a watch waits for
+  // it before it compares.
+  const queue = new Map<string, Promise<unknown>>();
   const changedListeners = new Set<(change: FileChanged) => void>();
   const recentListeners = new Set<() => void>();
 
@@ -200,8 +207,36 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
     tell(recentListeners, undefined);
   };
 
+  /**
+   * Runs one operation on the paths given once every operation asked of
+   * any of them before is over, whole: nothing else of these paths runs
+   * until it ends.
+   */
+  const inTurn = <T>(
+    paths: readonly string[],
+    run: () => Promise<T>
+  ): Promise<T> => {
+    const before = paths.map(path => queue.get(path));
+    const turn = (async (): Promise<T> => {
+      await Promise.all(before.map(one => one?.catch(() => undefined)));
+      return run();
+    })();
+    const done = (): void => {
+      for (const path of paths) {
+        if (queue.get(path) === turn) {
+          queue.delete(path);
+        }
+      }
+    };
+    for (const path of paths) {
+      queue.set(path, turn);
+    }
+    turn.then(done, done);
+    return turn;
+  };
+
   const looked = async (path: string): Promise<void> => {
-    await writing.get(path)?.catch(() => undefined);
+    await queue.get(path)?.catch(() => undefined);
     if (!watches.has(path)) {
       return;
     }
@@ -235,9 +270,8 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
     return stopWatch !== undefined;
   };
 
-  /** The file as it is on disk once its save under way is written; refused when it is not there. */
-  const settled = async (path: string): Promise<FileFacts> => {
-    await writing.get(path)?.catch(() => undefined);
+  /** The file as it is on disk; refused when it is not there. */
+  const present = async (path: string): Promise<FileFacts> => {
     const facts = await deps.facts(path);
     if (!facts || !facts.isFile) {
       throw new LocalFileRefused(FILES_WORDS.missing(fileNameOf(path)));
@@ -277,10 +311,8 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
     },
     async save({ path, text, mtimeMs }) {
       checkedKind(path);
-      const before = writing.get(path);
-      const run = (async (): Promise<FileSaveResult> => {
-        // One save of a file at a time: the second is judged after the first is written.
-        await before?.catch(() => undefined);
+      // One save of a file at a time: the second is judged after the first is written.
+      return inTurn([path], async (): Promise<FileSaveResult> => {
         if (mtimeMs !== null) {
           const facts = await deps.facts(path);
           if (!facts || !facts.isFile) {
@@ -298,21 +330,10 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
           );
         }
         known.set(path, written.mtimeMs);
+        watch(path);
+        remember(path);
         return { saved: true, mtimeMs: written.mtimeMs };
-      })();
-      writing.set(path, run);
-      try {
-        const result = await run;
-        if (result.saved) {
-          watch(path);
-          remember(path);
-        }
-        return result;
-      } finally {
-        if (writing.get(path) === run) {
-          writing.delete(path);
-        }
-      }
+      });
     },
     close(path) {
       watches.get(path)?.();
@@ -333,59 +354,75 @@ export function createLocalFiles(deps: LocalFilesDeps): LocalFiles {
           `${fileNameOf(path)} keeps its kind and its folder: ${name} is not a ${FILE_KIND_FACTS[kind].noun}'s name.`
         );
       }
-      const facts = await settled(path);
-      if (name === fileNameOf(path)) {
-        return { path, name, mtimeMs: facts.mtimeMs };
-      }
       const to = join(dirname(path), name);
-      if (await deps.facts(to)) {
-        throw new LocalFileRefused(FILES_WORDS.nameTaken(name));
-      }
-      const wasWatched = unwatch(path);
-      try {
-        await deps.move(path, to);
-      } catch (error) {
-        if (wasWatched) {
-          known.set(path, facts.mtimeMs);
-          watch(path);
+      // The file and the place it goes to are held from the look at the
+      // disk to the end of the move: no save writes either meanwhile.
+      return inTurn([path, to], async (): Promise<FileRenamed> => {
+        const facts = await present(path);
+        if (to === path) {
+          return {
+            path,
+            name,
+            mtimeMs: facts.mtimeMs,
+            mtimeMsBefore: facts.mtimeMs,
+          };
         }
-        throw error;
-      }
-      const moved = await deps.facts(to);
-      if (!moved) {
-        throw new LocalFileRefused(
-          `${name} was renamed and is not there: its folder may be gone.`
-        );
-      }
-      if (wasWatched) {
-        known.set(to, moved.mtimeMs);
-        watch(to);
-      }
-      // The file keeps its place among the recent ones, under its new name.
-      deps.writeRecent({
-        files: recent()
-          .filter(one => one.path !== to)
-          .map(one => (one.path === path ? { ...one, path: to, name } : one)),
+        if (await deps.facts(to)) {
+          throw new LocalFileRefused(FILES_WORDS.nameTaken(name));
+        }
+        const wasWatched = unwatch(path);
+        try {
+          await deps.move(path, to);
+        } catch (error) {
+          if (wasWatched) {
+            known.set(path, facts.mtimeMs);
+            watch(path);
+          }
+          throw error;
+        }
+        const moved = await deps.facts(to);
+        if (!moved) {
+          throw new LocalFileRefused(
+            `${name} was renamed and is not there: its folder may be gone.`
+          );
+        }
+        if (wasWatched) {
+          known.set(to, moved.mtimeMs);
+          watch(to);
+        }
+        // The file keeps its place among the recent ones, under its new name.
+        deps.writeRecent({
+          files: recent()
+            .filter(one => one.path !== to)
+            .map(one => (one.path === path ? { ...one, path: to, name } : one)),
+        });
+        deps.opened(to);
+        tell(recentListeners, undefined);
+        return {
+          path: to,
+          name,
+          mtimeMs: moved.mtimeMs,
+          mtimeMsBefore: facts.mtimeMs,
+        };
       });
-      deps.opened(to);
-      tell(recentListeners, undefined);
-      return { path: to, name, mtimeMs: moved.mtimeMs };
     },
     async trash(path) {
       checkedKind(path);
-      const facts = await settled(path);
-      const wasWatched = unwatch(path);
-      try {
-        await deps.trash(path);
-      } catch (error) {
-        if (wasWatched) {
-          known.set(path, facts.mtimeMs);
-          watch(path);
+      return inTurn([path], async (): Promise<void> => {
+        const facts = await present(path);
+        const wasWatched = unwatch(path);
+        try {
+          await deps.trash(path);
+        } catch (error) {
+          if (wasWatched) {
+            known.set(path, facts.mtimeMs);
+            watch(path);
+          }
+          throw error;
         }
-        throw error;
-      }
-      deps.writeRecent({ files: recent().filter(one => one.path !== path) });
-      tell(recentListeners, undefined);
+        deps.writeRecent({ files: recent().filter(one => one.path !== path) });
+        tell(recentListeners, undefined);
+      });
     },
     watched: () => [...watches.keys()],
     onChanged(listener) {

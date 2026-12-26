@@ -87,6 +87,7 @@ import {
   SignedOutFilesNotice,
 } from './components/files/SignedOutFiles';
 import { useLocalFiles } from './hooks/useLocalFiles';
+import { UnsavedGuardContext } from './contexts/UnsavedGuardContext';
 
 /**
  * Lazy load heavy components that aren't needed on startup.
@@ -953,7 +954,7 @@ const App: React.FC = () => {
 
   // App.tsx refactoring completed successfully - clean component composition achieved
   return (
-    <>
+    <UnsavedGuardContext.Provider value={localFiles.guard}>
       {/* Login view - preloaded and visibility controlled */}
       <Box
         sx={{
@@ -1059,7 +1060,7 @@ const App: React.FC = () => {
           <LocalFilesDialogs files={localFiles} />
         </AppLayout>
       </Box>
-    </>
+    </UnsavedGuardContext.Provider>
   );
 };
 

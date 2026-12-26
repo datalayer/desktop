@@ -15,7 +15,10 @@
  * - A source that did not start says why in `error`, and the editor is back
  *   to no source.
  * - Picking another source, or leaving the page, ends what was made for the
- *   one before.
+ *   one before; a manager ended is never handed out again, so a source
+ *   picked again waits for its own new connection.
+ * - Signing out leaves a cloud runtime: the editor is back to no source,
+ *   and says so. Pyodide and this machine need no account and stay.
  *
  * @module renderer/hooks/useKernelSource
  */
@@ -83,9 +86,10 @@ export function useKernelSource(
   const { folder, deps = KERNEL_SOURCE_DEPS } = options;
   const [source, setSource] = useState<KernelSource | null>(null);
   // What was made, and for which source: a manager is never handed to the
-  // editor of another source.
+  // editor of another source. A key of null: what was made was ended, and
+  // nothing is handed out until the next one started.
   const [service, setService] = useState<{
-    key: string;
+    key: string | null;
     manager: ServiceManager.IManager | null;
     ready: boolean;
   }>(() => ({
@@ -135,9 +139,34 @@ export function useKernelSource(
     );
     return () => {
       live = false;
-      made?.dispose();
+      if (made) {
+        const ended = made.manager;
+        made.dispose();
+        // Not this source's manager any more, also when the same source is
+        // picked again before the next one started.
+        setService(before =>
+          before.manager === ended
+            ? { key: null, manager: null, ready: false }
+            : before
+        );
+      }
     };
   }, [key, deps]);
+
+  // Signed out: a cloud runtime is the account's, and is left.
+  const authService = useService('authService');
+  useEffect(() => {
+    if (!authService) {
+      return;
+    }
+    return authService.onAuthStateChanged(change => {
+      const picked = sourceNow.current;
+      if (!change.current.isAuthenticated && picked?.type === 'cloud') {
+        setError(KERNEL_SOURCE_WORDS.signedOutLeft(picked.runtimeName));
+        setSource(null);
+      }
+    });
+  }, [authService]);
 
   const pick = useCallback((next: KernelSource | null) => {
     setError(null);

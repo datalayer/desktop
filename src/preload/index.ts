@@ -110,7 +110,9 @@ contextBridge.exposeInMainWorld('proxyAPI', {
   websocketCloseRuntime: (options: { runtimeId: string }) =>
     ipcRenderer.invoke('proxy:websocket-close-runtime', options),
 
-  // Listen for WebSocket events
+  // Listens for the events of the proxied WebSockets. Returns the stop of
+  // this listener alone: each socket has its own, and one that closes
+  // leaves the others listening.
   onWebSocketEvent: (
     callback: (event: {
       id: string;
@@ -121,12 +123,14 @@ contextBridge.exposeInMainWorld('proxyAPI', {
       error?: string;
     }) => void
   ) => {
-    ipcRenderer.on('websocket-event', (_, event) => callback(event));
-  },
-
-  // Remove WebSocket event listener
-  removeWebSocketEventListener: () => {
-    ipcRenderer.removeAllListeners('websocket-event');
+    const listener = (
+      _: unknown,
+      event: Parameters<typeof callback>[0]
+    ): void => callback(event);
+    ipcRenderer.on('websocket-event', listener);
+    return () => {
+      ipcRenderer.removeListener('websocket-event', listener);
+    };
   },
 });
 
@@ -518,8 +522,7 @@ export interface ProxyAPI {
       reason?: string;
       error?: string;
     }) => void
-  ) => void;
-  removeWebSocketEventListener: () => void;
+  ) => () => void;
 }
 
 /**

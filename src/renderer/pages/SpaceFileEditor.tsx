@@ -15,6 +15,9 @@
  *   and the changes stay unsaved.
  * - **Back to the space** asks first when changes are not saved: save and
  *   leave, leave without saving, or stay.
+ * - **The window closing, the app quitting** ask too: the page joins the
+ *   guard of unsaved changes the files of this machine have
+ *   (`hooks/useLocalFiles`) while it is shown, and is saved by *Save all*.
  *
  * @module renderer/pages/SpaceFileEditor
  */
@@ -42,6 +45,7 @@ import {
   SPACE_FILES_WORDS,
 } from '../../shared/spaceFiles';
 import type { FileBodyHandle } from '../components/files/types';
+import { useUnsavedGuard } from '../contexts/UnsavedGuardContext';
 import { saveKeyOf } from '../hooks/useLocalFiles';
 import { FILE_ICONS } from '../navigation/icons';
 import { BODIES } from './FileEditor';
@@ -100,10 +104,17 @@ const SpaceFileEditor: React.FC<SpaceFileEditorProps> = ({ file, onClose }) => {
     };
   }, [file.kind, file.uid]);
 
-  const markDirty = useCallback((next: boolean) => {
-    dirtyNow.current = next;
-    setDirty(next);
-  }, []);
+  const guard = useUnsavedGuard();
+  const guardId = `space-${file.kind}-${file.uid}`;
+
+  const markDirty = useCallback(
+    (next: boolean) => {
+      dirtyNow.current = next;
+      setDirty(next);
+      guard.setUnsaved(guardId, next);
+    },
+    [guard, guardId]
+  );
 
   const write = useCallback(
     async (text: string): Promise<void> => {
@@ -143,6 +154,21 @@ const SpaceFileEditor: React.FC<SpaceFileEditorProps> = ({ file, onClose }) => {
       setSaving(false);
     }
   }, [file.name]);
+
+  // The window does not close over this page's unsaved changes unasked,
+  // from its showing to its leaving. The save asked there is the one of
+  // the page as it is then.
+  const saveNow = useRef(save);
+  saveNow.current = save;
+  useEffect(() => {
+    const leave = guard.join(guardId, {
+      name: file.name,
+      save: () => saveNow.current(),
+    });
+    // Joined again (another guard, another name): what is unsaved still is.
+    guard.setUnsaved(guardId, dirtyNow.current);
+    return leave;
+  }, [guard, guardId, file.name]);
 
   // The save keys are this page's while it shows: the space keeps its
   // pages mounted out of sight, and the editors listen on `window`.

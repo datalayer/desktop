@@ -395,6 +395,62 @@ describe('useLocalFiles', () => {
     expect(result.current.unsaved.has(cells)).toBe(true);
   });
 
+  it('guards an editor that is no file of this machine: named to the main process, saved by Save all, gone when it leaves', async () => {
+    const { result } = await mounted();
+    await act(() => result.current.openPath(DECK));
+    const deck = result.current.files[0].file.id;
+    const deckSave = vi.fn(async () => {
+      result.current.setUnsaved(deck, false);
+      return true;
+    });
+    act(() => result.current.handle(deck, { ...PAGE, save: deckSave }));
+    const { guard } = result.current;
+    const guestSave = vi.fn(async () => false);
+    let leave: () => void = () => undefined;
+    act(() => {
+      leave = guard.join('space-deck-d1', { name: 'Roadmap', save: guestSave });
+    });
+    // Nothing unsaved yet: nothing named.
+    expect(api.unsaved).toHaveBeenLastCalledWith([]);
+    act(() => {
+      guard.setUnsaved('space-deck-d1', true);
+      result.current.setUnsaved(deck, true);
+    });
+    await waitFor(() =>
+      expect(api.unsaved).toHaveBeenLastCalledWith(['q4.deck', 'Roadmap'])
+    );
+    // The same id is one editor: a second one is refused.
+    expect(() =>
+      guard.join('space-deck-d1', { name: 'Roadmap', save: guestSave })
+    ).toThrow('An editor is already open under the id space-deck-d1.');
+
+    // Save all saves it too; not written, the window stays.
+    await act(async () => saveAll());
+    await waitFor(() => expect(api.savedAll).toHaveBeenLastCalledWith(false));
+    expect(guestSave).toHaveBeenCalledTimes(1);
+    expect(deckSave).toHaveBeenCalledTimes(1);
+    guestSave.mockImplementation(async () => {
+      guard.setUnsaved('space-deck-d1', false);
+      return true;
+    });
+    await act(async () => saveAll());
+    await waitFor(() => expect(api.savedAll).toHaveBeenLastCalledWith(true));
+    expect(guestSave).toHaveBeenCalledTimes(2);
+    await waitFor(() => expect(api.unsaved).toHaveBeenLastCalledWith([]));
+
+    // Left with changes not saved (the person chose): not asked about any more.
+    act(() => guard.setUnsaved('space-deck-d1', true));
+    await waitFor(() =>
+      expect(api.unsaved).toHaveBeenLastCalledWith(['Roadmap'])
+    );
+    act(() => leave());
+    await waitFor(() => expect(api.unsaved).toHaveBeenLastCalledWith([]));
+    api.savedAll.mockClear();
+    await act(async () => saveAll());
+    await waitFor(() => expect(api.savedAll).toHaveBeenLastCalledWith(true));
+    expect(guestSave).toHaveBeenCalledTimes(2);
+  });
+
   it('opens what the OS asked for, before the page listened and after', async () => {
     api.asked.mockResolvedValue([DECK]);
     const { result } = await mounted();
@@ -507,6 +563,7 @@ describe('the save keys', () => {
       path: '/home/ada/talks/keynote.deck',
       name: 'keynote.deck',
       mtimeMs: 200,
+      mtimeMsBefore: 100,
     };
     api.rename.mockResolvedValue(renamed);
     const { result } = await mounted();
@@ -539,6 +596,7 @@ describe('the save keys', () => {
       path: '/home/ada/costs.cells',
       name: 'costs.cells',
       mtimeMs: 5,
+      mtimeMsBefore: 4,
     });
     const { result } = await mounted();
     act(() => result.current.askRename(CELLS));

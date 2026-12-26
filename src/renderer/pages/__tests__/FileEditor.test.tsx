@@ -424,7 +424,12 @@ describe('FileEditor', () => {
 
     const to = '/home/ada/talks/keynote.deck';
     act(() =>
-      ref.current?.renamed({ path: to, name: 'keynote.deck', mtimeMs: 150 })
+      ref.current?.renamed({
+        path: to,
+        name: 'keynote.deck',
+        mtimeMs: 150,
+        mtimeMsBefore: 100,
+      })
     );
     expect(screen.getByTestId('file-said').textContent).toBe(
       'q4.deck is keynote.deck now.'
@@ -445,6 +450,129 @@ describe('FileEditor', () => {
     expect(screen.getByTestId('file-said').textContent).toBe(
       'There is already a file named x.deck.'
     );
+  });
+
+  it('keeps a change on disk asked about across a rename: Save writes nothing over it until the person chose', async () => {
+    const user = userEvent.setup();
+    const ref = await shown();
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    // Another program wrote the file: asked about, not answered yet.
+    act(() => changed({ path: PATH, mtimeMs: 300 }));
+    expect(screen.getByTestId('file-changed')).toBeInTheDocument();
+
+    const to = '/home/ada/talks/keynote.deck';
+    act(() =>
+      ref.current?.renamed({
+        path: to,
+        name: 'keynote.deck',
+        mtimeMs: 350,
+        mtimeMsBefore: 300,
+      })
+    );
+    expect(screen.getByTestId('file-changed')).toBeInTheDocument();
+    // A save says the time the page read the file at, not the renamed file's.
+    api.save.mockResolvedValueOnce({ saved: false, why: 'changed' });
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save).toHaveBeenLastCalledWith({
+      path: to,
+      text: 'v1+',
+      mtimeMs: 100,
+    });
+    expect(screen.getByTestId('file-changed')).toBeInTheDocument();
+
+    // Keep my changes: the next save writes whatever is there, at the new name.
+    await user.click(screen.getByRole('button', { name: 'Keep my changes' }));
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save).toHaveBeenLastCalledWith({
+      path: to,
+      text: 'v1+',
+      mtimeMs: null,
+    });
+  });
+
+  it('asks about a file another program wrote just before the rename, the change not told yet', async () => {
+    const user = userEvent.setup();
+    const ref = await shown();
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    expect(screen.queryByTestId('file-changed')).toBeNull();
+    const to = '/home/ada/talks/keynote.deck';
+    act(() =>
+      ref.current?.renamed({
+        path: to,
+        name: 'keynote.deck',
+        mtimeMs: 350,
+        mtimeMsBefore: 300,
+      })
+    );
+    expect(screen.getByTestId('file-changed')).toBeInTheDocument();
+    // Reload from disk reads the file at its new name.
+    api.open.mockResolvedValue({
+      path: to,
+      name: 'keynote.deck',
+      kind: 'deck',
+      text: 'theirs',
+      mtimeMs: 350,
+    });
+    await user.click(screen.getByRole('button', { name: 'Reload from disk' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('body-text').textContent).toBe('theirs')
+    );
+    expect(api.open).toHaveBeenCalledWith(to);
+    expect(screen.queryByTestId('file-changed')).toBeNull();
+  });
+
+  it('reads a file another program wrote before the rename at once when nothing is unsaved, and keeps "write whatever is there" across a rename', async () => {
+    const user = userEvent.setup();
+    const ref = await shown();
+    const to = '/home/ada/talks/keynote.deck';
+    api.open.mockResolvedValue({
+      path: to,
+      name: 'keynote.deck',
+      kind: 'deck',
+      text: 'theirs',
+      mtimeMs: 350,
+    });
+    act(() =>
+      ref.current?.renamed({
+        path: to,
+        name: 'keynote.deck',
+        mtimeMs: 350,
+        mtimeMsBefore: 300,
+      })
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('body-text').textContent).toBe('theirs')
+    );
+    expect(screen.getByTestId('file-said').textContent).toBe(
+      'keynote.deck changed on disk: it was read again.'
+    );
+
+    // The person keeps their changes over a later change, then renames.
+    await user.click(screen.getByRole('button', { name: 'type something' }));
+    act(() => changed({ path: to, mtimeMs: 400 }));
+    await user.click(screen.getByRole('button', { name: 'Keep my changes' }));
+    const again = '/home/ada/talks/final.deck';
+    act(() =>
+      ref.current?.renamed({
+        path: again,
+        name: 'final.deck',
+        mtimeMs: 450,
+        mtimeMsBefore: 400,
+      })
+    );
+    expect(screen.queryByTestId('file-changed')).toBeNull();
+    await act(async () => {
+      await ref.current?.save();
+    });
+    expect(api.save).toHaveBeenLastCalledWith({
+      path: again,
+      text: 'theirs+',
+      mtimeMs: null,
+    });
   });
 
   it('stays watched when its effects are replayed, and when the page goes: the list of open files ends the watch', async () => {

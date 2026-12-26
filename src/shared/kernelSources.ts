@@ -63,6 +63,8 @@ export const KERNEL_SOURCE_WORDS = {
     `${said} did not start: ${why}`,
   expired: (name: string): string =>
     `The cloud runtime ${name} ended: pick where the code runs again.`,
+  signedOutLeft: (name: string): string =>
+    `You signed out: the cloud runtime ${name} is not used any more. Pick where the code runs again.`,
 } as const;
 
 /** What the picker's `<select>` holds for no source. */

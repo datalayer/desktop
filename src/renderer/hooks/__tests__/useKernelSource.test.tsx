@@ -19,6 +19,7 @@ import type { KernelSourceDeps } from '../../services/kernelSources';
 const runtimes = vi.hoisted(() => ({
   listed: [] as unknown[],
   expired: [] as ((name: string) => void)[],
+  auth: [] as ((change: { current: { isAuthenticated: boolean } }) => void)[],
 }));
 
 vi.mock('../../contexts/ServiceContext', () => {
@@ -32,7 +33,20 @@ vi.mock('../../contexts/ServiceContext', () => {
       return () => undefined;
     },
   };
-  return { useService: () => service };
+  const authService = {
+    onAuthStateChanged: (
+      callback: (change: { current: { isAuthenticated: boolean } }) => void
+    ) => {
+      runtimes.auth.push(callback);
+      return () => {
+        runtimes.auth.splice(runtimes.auth.indexOf(callback), 1);
+      };
+    },
+  };
+  return {
+    useService: (name: string) =>
+      name === 'authService' ? authService : service,
+  };
 });
 
 import { useKernelSource, useSpaceKernelSource } from '../useKernelSource';
@@ -69,7 +83,15 @@ beforeEach(() => {
   };
   runtimes.listed = [];
   runtimes.expired = [];
+  runtimes.auth = [];
 });
+
+const signedOut = () =>
+  act(() =>
+    [...runtimes.auth].forEach(callback =>
+      callback({ current: { isAuthenticated: false } })
+    )
+  );
 
 describe('the kernel source of an editor', () => {
   it('is none at first: a manager nothing runs on, and nothing started', () => {
@@ -128,6 +150,60 @@ describe('the kernel source of an editor', () => {
     // Picking again clears what was said.
     act(() => result.current.pick({ type: 'pyodide' }));
     expect(result.current.error).toBeNull();
+  });
+
+  it('never hands out a manager it ended: a source picked again waits for its new connection', async () => {
+    const starts: ((made: ServiceManager.IManager) => void)[] = [];
+    deps.proxy = vi.fn(
+      () =>
+        new Promise<ServiceManager.IManager>(resolve => {
+          starts.push(resolve);
+        })
+    );
+    const { result } = renderHook(() => useKernelSource({ deps }));
+    act(() => result.current.pick(CLOUD));
+    const first = manager('first');
+    await waitFor(() => expect(starts).toHaveLength(1));
+    await act(async () => starts[0](first));
+    expect(result.current.manager).toBe(first);
+
+    // Another source, then the first one again before the other started.
+    act(() => result.current.pick({ type: 'local' }));
+    expect(first.isDisposed).toBe(true);
+    act(() => result.current.pick(CLOUD));
+    expect(result.current.key).toBe('cloud:r1');
+    expect(result.current.manager).toBeNull();
+    expect(result.current.ready).toBe(false);
+    expect(result.current.connecting).toBe(true);
+
+    const second = manager('second');
+    await waitFor(() => expect(starts).toHaveLength(2));
+    await act(async () => starts[1](second));
+    expect(result.current.manager).toBe(second);
+    expect(result.current.ready).toBe(true);
+    expect(second.isDisposed).toBe(false);
+  });
+
+  it('leaves a cloud runtime at sign-out and says so; Pyodide and this machine stay', async () => {
+    const { result } = renderHook(() => useKernelSource({ deps }));
+    act(() => result.current.pick(CLOUD));
+    await waitFor(() => expect(result.current.ready).toBe(true));
+    const cloud = result.current.manager;
+    signedOut();
+    await waitFor(() => expect(result.current.source).toBeNull());
+    expect(result.current.error).toBe(
+      'You signed out: the cloud runtime r1 is not used any more. Pick where the code runs again.'
+    );
+    expect(cloud?.isDisposed).toBe(true);
+    await waitFor(() => expect(result.current.manager).not.toBeNull());
+    expect(result.current.ready).toBe(false);
+
+    act(() => result.current.pick({ type: 'pyodide' }));
+    await waitFor(() => expect(result.current.manager).toBe(lite));
+    signedOut();
+    expect(result.current.source).toEqual({ type: 'pyodide' });
+    expect(result.current.error).toBeNull();
+    expect(result.current.manager).toBe(lite);
   });
 
   it('ends what it made when the editor leaves', async () => {

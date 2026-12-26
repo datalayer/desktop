@@ -344,6 +344,7 @@ describe('renaming a file', () => {
       path: '/home/ada/keynote.deck',
       name: 'keynote.deck',
       mtimeMs: 1001,
+      mtimeMsBefore: 100,
     });
     expect(disk.files.has('/home/ada/talk.deck')).toBe(false);
     expect(disk.files.get('/home/ada/keynote.deck')?.text).toBe(
@@ -407,7 +408,93 @@ describe('renaming a file', () => {
       path: '/home/ada/talk.deck',
       name: 'talk.deck',
       mtimeMs: 100,
+      mtimeMsBefore: 100,
     });
+  });
+
+  it('answers what the disk said before the move: a file another program wrote is told from one unchanged', async () => {
+    const { deps, disk } = given();
+    const files = createLocalFiles(deps);
+    const read = await files.open('/home/ada/talk.deck');
+    // Another program writes the file; the watch has not looked yet.
+    disk.files.set('/home/ada/talk.deck', { text: 'theirs', mtimeMs: 250 });
+    const renamed = await files.rename('/home/ada/talk.deck', 'keynote.deck');
+    expect(renamed.mtimeMsBefore).toBe(250);
+    expect(renamed.mtimeMsBefore).not.toBe(read.mtimeMs);
+    expect(disk.files.get('/home/ada/keynote.deck')?.text).toBe('theirs');
+  });
+
+  it('holds the file for the whole rename: a save asked meanwhile is judged after it, and writes nothing the rename removes', async () => {
+    let moving: (() => void) | undefined;
+    const { deps, disk } = given();
+    const move = deps.move;
+    const writeText = vi.fn(deps.writeText);
+    deps.writeText = writeText;
+    // The move as the machine does it: the copy, a wait, then the removal.
+    deps.move = async (from, to) => {
+      await new Promise<void>(resolve => {
+        moving = resolve;
+      });
+      await move(from, to);
+    };
+    const files = createLocalFiles(deps);
+    await files.open('/home/ada/talk.deck');
+
+    const renaming = files.rename('/home/ada/talk.deck', 'keynote.deck');
+    await vi.waitFor(() => expect(moving).toBeDefined());
+    // Asked while the file is moved: a save of what the page read, and one
+    // of whatever is there at the place the file goes to.
+    const saving = files.save({
+      path: '/home/ada/talk.deck',
+      text: 'newer',
+      mtimeMs: 100,
+    });
+    const savingThere = files.save({
+      path: '/home/ada/keynote.deck',
+      text: 'there',
+      mtimeMs: null,
+    });
+    await settled();
+    expect(writeText).not.toHaveBeenCalled();
+
+    moving?.();
+    expect(await renaming).toMatchObject({ path: '/home/ada/keynote.deck' });
+    // The file is not at its old path any more: the save says so, and the
+    // page goes on at the new one with its text.
+    expect(await saving).toEqual({ saved: false, why: 'gone' });
+    expect(disk.files.has('/home/ada/talk.deck')).toBe(false);
+    expect(await savingThere).toMatchObject({ saved: true });
+    expect(writeText).toHaveBeenCalledTimes(1);
+    expect(disk.files.get('/home/ada/keynote.deck')?.text).toBe('there');
+  });
+
+  it('runs a rename asked during a save after the save: the text saved is the one renamed', async () => {
+    let writing: (() => void) | undefined;
+    const { deps, disk } = given();
+    const writeText = deps.writeText;
+    deps.writeText = async (path, text) => {
+      await new Promise<void>(resolve => {
+        writing = resolve;
+      });
+      await writeText(path, text);
+    };
+    const files = createLocalFiles(deps);
+    const saving = files.save({
+      path: '/home/ada/talk.deck',
+      text: 'newer',
+      mtimeMs: 100,
+    });
+    const renaming = files.rename('/home/ada/talk.deck', 'keynote.deck');
+    const trashing = files.trash('/home/ada/keynote.deck');
+    await vi.waitFor(() => expect(writing).toBeDefined());
+    expect(disk.files.has('/home/ada/keynote.deck')).toBe(false);
+    writing?.();
+    expect(await saving).toMatchObject({ saved: true });
+    expect(await renaming).toMatchObject({ mtimeMsBefore: 1001 });
+    // The trash asked of the new place ran after the rename that made it.
+    await trashing;
+    expect(disk.trashed).toEqual(['/home/ada/keynote.deck']);
+    expect(disk.files.size).toBe(0);
   });
 
   it('watches the file again when the move fails', async () => {

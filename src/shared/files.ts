@@ -111,10 +111,17 @@ export function fileNameOf(path: string): string {
   return path.slice(cut + 1);
 }
 
-/** The folder a file is in, from its path; empty for a bare name. */
+/**
+ * The folder a file is in, from its path; empty for a bare name. A root
+ * keeps its separator (`/`, `C:\`): `C:` alone is the drive's current
+ * folder, not its root.
+ */
 export function fileFolderOf(path: string): string {
   const cut = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
-  return cut <= 0 ? path.slice(0, cut + 1) : path.slice(0, cut);
+  const folder = path.slice(0, cut);
+  return cut <= 0 || /^[A-Za-z]:$/.test(folder)
+    ? path.slice(0, cut + 1)
+    : folder;
 }
 
 const extensionOf = (name: string): string => {

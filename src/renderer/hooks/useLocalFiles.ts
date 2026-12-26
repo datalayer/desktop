@@ -16,6 +16,11 @@
  *   window does not close over them unasked, and saved when the person
  *   chose *Save all* there — answered only once every file is written and
  *   none holds a change made meanwhile;
+ * - an editor of something that is no file of this machine (a deck or a
+ *   spreadsheet of a space, `pages/SpaceFileEditor`) joins the same guard
+ *   while it is shown (`UnsavedGuard`, `contexts/UnsavedGuardContext`): its
+ *   unsaved changes are asked about before the window closes and saved by
+ *   *Save all*, as a file's are;
  * - a file closed: asked first when it holds unsaved changes, and not
  *   watched any more;
  * - a file renamed in its folder or moved to the trash, open or not: its
@@ -86,6 +91,22 @@ export function saveKeyOf(
   return event.shiftKey ? 'save-as' : 'save';
 }
 
+/** An editor that is no file of this machine, as the unsaved guard knows it. */
+export interface UnsavedGuest {
+  /** What the window's question names it. */
+  name: string;
+  /** Saves what it holds. Answers whether it was written. */
+  save: () => Promise<boolean>;
+}
+
+/** What an editor asks of the guard of unsaved changes: the window does not close over them unasked. */
+export interface UnsavedGuard {
+  /** An editor is shown, under an id of its own. Returns its leaving: its unsaved changes are not asked about any more. */
+  join: (id: string, guest: UnsavedGuest) => () => void;
+  /** Whether the editor of an id holds unsaved changes now. */
+  setUnsaved: (id: string, unsaved: boolean) => void;
+}
+
 /** A file a question is asked about. */
 export interface FileAsked {
   path: string;
@@ -132,6 +153,8 @@ export interface LocalFilesState {
   /** The trash asked about: the file moved there and closed, or kept. */
   confirmTrash: (move: boolean) => Promise<void>;
   setUnsaved: (id: string, unsaved: boolean) => void;
+  /** The guard as another editor than a file's joins it. */
+  guard: UnsavedGuard;
   /** *Save as…* wrote a file elsewhere. */
   moved: (id: string, path: string) => void;
   /** Whether another open file than `butId` is the one at `path`. */
@@ -166,6 +189,8 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
     (FileAsked & { unsaved: boolean }) | null
   >(null);
   const handles = useRef(new Map<string, FileEditorHandle>());
+  // The editors that are no file of this machine, while they are shown.
+  const guests = useRef(new Map<string, UnsavedGuest>());
   // The files with unsaved changes as their pages last said, known at once:
   // what a save is checked against when it comes back.
   const dirty = useRef(new Set<string>());
@@ -338,6 +363,28 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       return next;
     });
   }, []);
+
+  const join = useCallback(
+    (id: string, guest: UnsavedGuest) => {
+      if (
+        guests.current.has(id) ||
+        now.current.files.some(one => one.file.id === id)
+      ) {
+        throw new Error(`An editor is already open under the id ${id}.`);
+      }
+      guests.current.set(id, guest);
+      return () => {
+        guests.current.delete(id);
+        setUnsaved(id, false);
+      };
+    },
+    [setUnsaved]
+  );
+
+  const guard = useMemo<UnsavedGuard>(
+    () => ({ join, setUnsaved }),
+    [join, setUnsaved]
+  );
 
   const moved = useCallback((id: string, path: string) => {
     const kind = fileKindOf(path);
@@ -514,12 +561,17 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
     return () => document.removeEventListener('keydown', onKey);
   }, [anyOpen, run]);
 
-  // The main process is told which files hold unsaved changes: its window
-  // does not close over them unasked.
+  // The main process is told what holds unsaved changes, the files and
+  // the other editors: its window does not close over them unasked.
   useEffect(() => {
-    const names = files
-      .filter(one => unsaved.has(one.file.id))
-      .map(one => one.file.name);
+    const names = [
+      ...files
+        .filter(one => unsaved.has(one.file.id))
+        .map(one => one.file.name),
+      ...[...guests.current]
+        .filter(([id]) => unsaved.has(id))
+        .map(([, guest]) => guest.name),
+    ];
     void window.desktopAPI.files.unsaved(names);
   }, [files, unsaved]);
 
@@ -543,7 +595,8 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       void Promise.all(
         ids.map(async id => {
           try {
-            return (await handles.current.get(id)?.save()) ?? false;
+            const page = handles.current.get(id) ?? guests.current.get(id);
+            return (await page?.save()) ?? false;
           } catch {
             return false;
           }
@@ -582,6 +635,7 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       askTrash,
       confirmTrash,
       setUnsaved,
+      guard,
       moved,
       holds,
       handle,
@@ -605,6 +659,7 @@ export function useLocalFiles(host: LocalFilesHost): LocalFilesState {
       askTrash,
       confirmTrash,
       setUnsaved,
+      guard,
       moved,
       holds,
       handle,
