@@ -424,8 +424,8 @@ function registerIPCHandlers(): void {
     if (Array.isArray(spaces)) {
       for (const space of spaces) {
         try {
-          if (space && typeof space === 'object' && 'id' in space) {
-            const items = await sdkBridge.call('get_space_items', space.id);
+          if (space && typeof space === 'object' && 'uid' in space) {
+            const items = await sdkBridge.call('get_space_items', space.uid);
             if (Array.isArray(items)) {
               const notebooks = items.filter(
                 (item): item is Record<string, unknown> =>

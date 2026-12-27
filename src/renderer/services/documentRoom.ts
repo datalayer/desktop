@@ -55,7 +55,6 @@ export class DocumentRoomRefusal extends Error {
 /** The signed-in person, as the auth state has them. */
 type SignedInUser = {
   uid?: string;
-  id?: string;
   handle?: string;
   email?: string;
   displayName?: string;
@@ -76,7 +75,7 @@ type SignedInUser = {
 export function documentRoomUserOf(
   user: SignedInUser | null | undefined
 ): DocRoomUser | undefined {
-  const id = user?.uid || user?.id;
+  const id = user?.uid;
   if (!user || !id) {
     return undefined;
   }

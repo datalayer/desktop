@@ -116,7 +116,7 @@ export class AuthService extends BaseService implements IAuthService {
       }
 
       this.logger.info('Login successful', {
-        userId: userData.id,
+        userId: userData.uid,
       });
 
       return userData as User;

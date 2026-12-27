@@ -72,7 +72,7 @@ describe('what a space holds', () => {
     expect(
       artifactOfItem(
         {
-          id: 'l1',
+          uid: 'l1',
           name: 'Notes',
           type: 'lexical',
           updatedAt: 'Mon Jun 01 2026',

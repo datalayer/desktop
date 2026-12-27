@@ -27,7 +27,6 @@ export function saidOf(error: unknown): string {
 /** A space as the client answers it: a model, its JSON, or the platform's own record. */
 interface SpaceAnswer {
   uid?: string;
-  id?: string;
   name?: string;
   handle?: string;
   variant?: string;
@@ -54,7 +53,7 @@ export function spaceInfoOf(answer: unknown): SpaceInfo {
       ? model.toJSON()
       : (model as unknown as SpaceJSON);
   const raw = typeof model.rawData === 'function' ? model.rawData() : undefined;
-  const uid = String(json?.uid || model.uid || model.id || raw?.uid || '');
+  const uid = String(json?.uid || model.uid || raw?.uid || '');
   return {
     id: uid,
     uid,
@@ -92,7 +91,6 @@ export function defaultSpaceOf(spaces: readonly SpaceInfo[]): SpaceInfo | null {
 
 /** An item of a space as the client lists it. */
 interface SpaceItemAnswer {
-  id?: string;
   uid?: string;
   name?: string;
   description?: string;
@@ -114,7 +112,7 @@ export function artifactOfItem(
 ): Artifact | null {
   const answer = (item ?? {}) as SpaceItemAnswer;
   const kind = artifactKindOfItem(answer.type);
-  const id = answer.uid || answer.id;
+  const id = answer.uid;
   if (!kind || !id) {
     return null;
   }
