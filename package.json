@@ -60,7 +60,7 @@
     "@datalayer/design": "^1.0.19",
     "@datalayer/docs": "^1.0.8",
     "@datalayer/jupyter-react": "^2.0.30",
-    "@datalayer/loro-sync": "^1.1.2",
+    "@datalayer/loro-sync": "^2.0.0",
     "@datalayer/primer-addons": "^1.0.67",
     "@datalayer/reactor": "^1.5.11",
     "@jupyterlab/services": "^7.0.0",
