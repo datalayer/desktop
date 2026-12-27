@@ -11,7 +11,7 @@
  */
 
 import { LoroDoc, EphemeralStore } from 'loro-crdt';
-import type { Provider, AwarenessProvider } from '@datalayer/lexical-loro';
+import type { Provider, AwarenessProvider } from '@datalayer/loro-sync';
 import { AwarenessAdapter } from './awarenessAdapter';
 
 /**

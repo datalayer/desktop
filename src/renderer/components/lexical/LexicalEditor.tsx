@@ -71,7 +71,7 @@ import {
   YouTubeNode,
   YouTubePlugin,
 } from '@datalayer/docs';
-import { LoroCollaborationPlugin } from '@datalayer/lexical-loro';
+import { LoroCollaborationPlugin } from '@datalayer/loro-sync';
 import { ToolbarContext, CommentsProvider } from '@datalayer/docs';
 import {
   createDesktopLoroProvider,

@@ -11,7 +11,7 @@
  */
 
 import { LoroDoc } from 'loro-crdt';
-import type { Provider } from '@datalayer/lexical-loro';
+import type { Provider } from '@datalayer/loro-sync';
 import { DesktopLoroProvider } from './loroProvider';
 
 /**

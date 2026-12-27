@@ -11,7 +11,7 @@
  */
 
 import { LoroDoc, EphemeralStore } from 'loro-crdt';
-import type { AwarenessProvider, UserState } from '@datalayer/lexical-loro';
+import type { AwarenessProvider, UserState } from '@datalayer/loro-sync';
 
 /**
  * Adapter that wraps Loro's EphemeralStore to provide awareness functionality.
