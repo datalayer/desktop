@@ -1483,39 +1483,15 @@ if (!ServiceManager && (managerModule as any).__require && typeof (managerModule
 3. Handle multiple export patterns (ServiceManager, default.ServiceManager, default, or the module itself)
 4. This fix is CRITICAL for production builds - notebooks won't work without it
 
-### Lexical Collaboration WebSocket URL Fix (January 2025)
+### Document rooms
 
-**Problem**: Lexical document collaboration WebSocket URLs were duplicated: `wss://run.datalayer.io/api/spacer/v1/lexical/ws/01K6FJV94DBGK9VVJHTCJ58ERM/01K6FJV94DBGK9VVJHTCJ58ERM`
+A document of a space is edited with others in a `document` room of `@datalayer/loro-sync`. Nothing of the room is written here: the room construct, the Lexical binding and the people header are those of `@datalayer/docs` (`collaboration/room`, `collaboration/EditorCollaboration`).
 
-**Root Cause**: 
-- `LoroCollaborationPlugin` receives both `websocketUrl` and `id` props
-- Internally, `WebsocketProvider` constructs the full URL as `${websocketUrl}/${id}`
-- We were passing `websocketUrl={`${collaborationWebSocketUrl}/${documentId}`}` which already included the documentId
-- This caused the documentId to appear twice in the final URL
-
-**Solution** (`src/renderer/pages/DocumentEditor.tsx:398`):
-
-```typescript
-// BEFORE (WRONG)
-<LoroCollaborationPlugin
-  id={documentId}
-  websocketUrl={`${collaborationWebSocketUrl}/${documentId}`}  // ❌ Already includes documentId
-  ...
-/>
-
-// AFTER (CORRECT)
-<LoroCollaborationPlugin
-  id={documentId}
-  websocketUrl={collaborationWebSocketUrl}  // ✅ Base URL only
-  ...
-/>
-```
-
-**Key Points**:
-1. `LoroCollaborationPlugin` automatically appends the `id` prop to the `websocketUrl`
-2. Always pass the base WebSocket URL without the document/room ID
-3. The `id` prop is used for both the Loro document ID and the WebSocket path
-4. Final URL becomes: `wss://run.datalayer.io/api/spacer/v1/lexical/ws/01K6FJV94DBGK9VVJHTCJ58ERM`
+- **The door**: `GET <spacer>/api/spacer/v1/sync/document/<uid>` with the person's token answers `{endpoint, kind, token, access}`. The main process asks it (`src/main/services/document-room.ts`, IPC `document-room:door`), since no renderer holds the person's token. The renderer gets the door's answer: where the room is, the room's own token (good for that room, for an hour) and the access.
+- **The room**: `src/renderer/hooks/useDocumentRoom.ts` joins it once per document opened and leaves it when the page goes. The editor is rebuilt when the place its code cells run changes; the room is not. The renderer opens the websocket itself (`<endpoint>/document/<uid>?token=<room token>`): the window's `connect-src` names `wss://*.datalayer.run`, `wss://*.datalayer.io` and the websocket origin of the configured Spacer (`appChatConnectSources`). It does not go through `ProxyWebSocket`: a room needs no header and no cookie, and that proxy reads binary frames that parse as JSON as text, which a room's `WELCOME` and `ERROR` frames do.
+- **What it costs**: one door request per document opened, one more only when the room renews its token (close `1008` or `4003`). Nothing is asked on a render or an edit, and nothing is polled. A door that refused for good (403, 404) is not asked again.
+- **What the page shows**: the people in the room and a *View only* label above the text (`access: "view"` makes the editor read-only), a skeleton until the room sent the document, the door's sentence when it refused. A room open elsewhere (close `4009`) is retried by the room.
+- Notebooks are not rooms yet: they sync over Yjs at `/api/spacer/v1/documents/ws` through `ElectronCollaborationProvider`, which goes through `ProxyWebSocket`.
 
 ### Production Build Testing
 
@@ -1529,11 +1505,9 @@ npm run dist:dev-prod:mac  # Build with DevTools enabled for testing
 # Verify functionality:
 # ✅ Notebooks load and connect to runtimes
 # ✅ Cells execute properly with kernel connection
-# ✅ Lexical documents connect to collaboration server
-# ✅ WebSocket URLs are correct (single document ID)
+# ✅ Documents of a space open in their room, with the people in it
 ```
 
 **Files Modified**:
 - `src/renderer/services/serviceManagerLoader.ts` - Added __require wrapper handling
-- `src/renderer/pages/DocumentEditor.tsx` - Fixed WebSocket URL construction
 

@@ -51,6 +51,7 @@ import {
   readSpaceUid,
   readFilesSavedAll,
   readFilesUnsaved,
+  readDocumentRoomUid,
 } from '../types/ipc.types';
 import { fileFolderOf } from '../files';
 import { readMenuState } from '../types/shell.types';
@@ -655,6 +656,21 @@ describe('the kernels of this machine', () => {
     );
     expect(() => readLocalJupyterEnsure(null)).toThrow(
       'jupyter:ensure takes an object'
+    );
+  });
+});
+
+describe('the room of a document', () => {
+  it('reads the uid of the document whose door is asked', () => {
+    expect(readDocumentRoomUid({ uid: '01JDOC' })).toBe('01JDOC');
+    expect(() => readDocumentRoomUid({ uid: '../x' })).toThrow(
+      'document-room:door takes uid as a uid'
+    );
+    expect(() => readDocumentRoomUid({})).toThrow(
+      'document-room:door takes uid as a non-empty string.'
+    );
+    expect(() => readDocumentRoomUid('01JDOC')).toThrow(
+      'document-room:door takes an object'
     );
   });
 });

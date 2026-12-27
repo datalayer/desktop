@@ -29,6 +29,7 @@ import type {
 import type { HoldResolution, PermissionChange } from '../server';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import type { LocalJupyterInfo } from '../kernelSources';
+import type { DocumentRoomDoorAnswer } from '../documentRoom';
 import type {
   SessionFilter,
   SessionPlace,
@@ -276,6 +277,14 @@ export interface DesktopAPI {
     save: (save: SpaceFileSave) => Promise<void>;
     /** `space-files:rename`: a deck or a spreadsheet renamed. */
     rename: (rename: SpaceFileRename) => Promise<void>;
+  };
+  documentRoom: {
+    /**
+     * `document-room:door {uid}`: the door of a document's room, asked by
+     * the main process with the token it holds. Answers where the room is,
+     * the room's own token and the access, or how the door refused.
+     */
+    door: (uid: string) => Promise<DocumentRoomDoorAnswer>;
   };
   attention: {
     /** `attention:front {uid}`: the session the chat shows now, or null — never notified. */

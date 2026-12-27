@@ -86,6 +86,7 @@ export type {
 } from '../apps';
 
 export type { FileKind, RecentFile, SaveRefusal } from '../files';
+export type { DocumentRoomDoorAnswer } from '../documentRoom';
 export type {
   SpaceFile,
   SpaceFileCreate,
@@ -278,6 +279,8 @@ export const IPC = {
   spaceFilesSave: 'space-files:save',
   /** {@link SpaceFileRename} → void: a deck or a spreadsheet renamed. */
   spaceFilesRename: 'space-files:rename',
+  /** `{uid}` → {@link DocumentRoomDoorAnswer}: the door of a document's room, asked with the token the main process holds. */
+  documentRoomDoor: 'document-room:door',
 } as const;
 
 /** One of the channels. */
@@ -1107,4 +1110,9 @@ export function readSpaceFileRename(value: unknown): SpaceFileRename {
     name: text(given, 'name', channel),
     description: optionalText(given, 'description', channel) ?? '',
   };
+}
+
+/** `document-room:door {uid}`: the uid of a space's document. */
+export function readDocumentRoomUid(value: unknown): string {
+  return readProductUid(value, IPC.documentRoomDoor);
 }

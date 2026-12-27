@@ -6,10 +6,14 @@
 /**
  * @module components/lexical/LexicalEditor
  * React component for the Lexical rich text editor in Desktop app.
- * Provides full-featured text editor with Loro CRDT collaboration support.
+ * Provides the full-featured text editor. A document of a space is edited
+ * with others: the page hands the room it joined (`hooks/useDocumentRoom`),
+ * and the room's binding, the people in it and the *View only* label are
+ * the ones of `@datalayer/docs` (`collaboration/EditorCollaboration`),
+ * loaded when a document first has a room.
  */
 
-import { useCallback, useEffect, useState } from 'react';
+import { Suspense, lazy, useCallback, useState } from 'react';
 import { EditorState } from 'lexical';
 import { HeadingNode, QuoteNode } from '@lexical/rich-text';
 import { TableCellNode, TableNode, TableRowNode } from '@lexical/table';
@@ -31,11 +35,18 @@ import type { KernelSource } from '../../../shared/kernelSources';
 import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
 import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import {
+  collaborationKey,
   commentTheme,
+  DocumentSkeleton,
+  EditorCollaborationContext,
   LexicalConfigProvider,
   LexicalProvider,
+  NO_COLLABORATION,
   ThemeContext,
+  type EditorCollaborationState,
 } from '@datalayer/docs';
+import type { EditorCollaborationReport } from '@datalayer/docs/lib/collaboration/EditorCollaboration';
+import { Flash } from '@primer/react';
 import {
   JupyterInputHighlightNode,
   JupyterInputNode,
@@ -71,13 +82,8 @@ import {
   YouTubeNode,
   YouTubePlugin,
 } from '@datalayer/docs';
-import { LoroCollaborationPlugin } from '@datalayer/loro-sync';
 import { ToolbarContext, CommentsProvider } from '@datalayer/docs';
-import {
-  createDesktopLoroProvider,
-  setCollaborationToken,
-  setCollaborationUser,
-} from '../../services/loro/providerFactory';
+import type { DocumentRoom } from '../../hooks/useDocumentRoom';
 import { LexicalToolbar } from './LexicalToolbar';
 import { RuntimeToolbar } from '../runtime/RuntimeToolbar';
 import {
@@ -90,30 +96,25 @@ import '@datalayer/docs/style/lexical/Editor.css';
 import '@datalayer/docs/style/lexical/Theme.css';
 import './LexicalEditor.css';
 
-// Debug: Log that we imported the factory
-console.log(
-  '[LexicalEditor] Imported createDesktopLoroProvider:',
-  createDesktopLoroProvider
+/*
+ * The room's Lexical binding and the people in it: the module the editor of
+ * `@datalayer/docs` loads itself. It is the only one that loads the CRDT.
+ */
+const EditorCollaboration = lazy(
+  () => import('@datalayer/docs/lib/collaboration/EditorCollaboration')
 );
+
+/** A room that has not sent its document yet. */
+const WAITING_FOR_THE_ROOM: EditorCollaborationState = {
+  ...NO_COLLABORATION,
+  active: true,
+};
 
 /**
  * Placeholder for empty editor
  */
 function Placeholder() {
   return <div className="editor-placeholder">Start typing...</div>;
-}
-
-/**
- * Collaboration configuration for Lexical documents
- */
-interface CollaborationConfig {
-  enabled: boolean;
-  websocketUrl?: string;
-  documentId?: string;
-  sessionId?: string;
-  username?: string;
-  userColor?: string;
-  token?: string;
 }
 
 /**
@@ -125,7 +126,16 @@ export interface LexicalEditorProps {
   onContentChange?: (content: string) => void;
   className?: string;
   editable?: boolean;
-  collaboration?: CollaborationConfig;
+  /**
+   * The document as a room, edited with others: its id, the room once its
+   * door answered, or what the door said when it refused. Absent, the
+   * document is edited alone.
+   *
+   * With a room the document is what the room holds, undo is the room's,
+   * and a room opened to view only is read, not typed in: the header says
+   * *View only* beside the people who are there.
+   */
+  collaboration?: DocumentRoom;
   /** Where the code cells run; null for nowhere yet. */
   source?: KernelSource | null;
   onSourceSelected?: (source: KernelSource | null) => void;
@@ -177,38 +187,34 @@ function LexicalEditorContainer({
   onContentChange,
   serviceManager: propsServiceManager,
 }: {
-  collaboration?: CollaborationConfig;
+  collaboration?: DocumentRoom;
   onContentChange?: (content: string) => void;
   serviceManager?: import('@jupyterlab/services').ServiceManager.IManager;
 }) {
   const [floatingAnchorElem, setFloatingAnchorElem] =
     useState<HTMLDivElement | null>(null);
   const [_isLinkEditMode, setIsLinkEditMode] = useState(false);
-  const [isCollabInitialized, setIsCollabInitialized] = useState(
-    !collaboration?.enabled
-  );
+  // A shared document is not here until its room has sent it: until then
+  // a skeleton is drawn, not an empty page to type in. What the room
+  // reports is kept with the room it is about.
+  const collaborative = collaboration !== undefined;
+  const room = collaboration?.room;
+  const [reported, setReported] = useState<EditorCollaborationReport>();
+  const [header, setHeader] = useState<HTMLDivElement | null>(null);
+  const state: EditorCollaborationState = !collaborative
+    ? NO_COLLABORATION
+    : room && reported && reported.key === collaborationKey(room)
+      ? reported
+      : WAITING_FOR_THE_ROOM;
+  const ready = !collaborative || state.initialized;
+  // What the door said when it refused, or why the room stopped for good.
+  const refusal = collaboration?.error ?? state.error;
 
-  // Get service manager and default kernel from Jupyter context
-  const { serviceManager, defaultKernel } = useJupyter({
+  // The default kernel of the Jupyter context: where the code cells run.
+  const { defaultKernel } = useJupyter({
     serviceManager: propsServiceManager,
     startDefaultKernel: !!propsServiceManager,
   });
-
-  // Log service manager and kernel availability
-  useEffect(() => {
-    console.log('[LexicalEditor] Service Manager:', serviceManager);
-    console.log('[LexicalEditor] Default Kernel:', defaultKernel);
-  }, [serviceManager, defaultKernel]);
-
-  // Set collaboration state IMMEDIATELY and SYNCHRONOUSLY before any rendering
-  if (collaboration?.enabled) {
-    if (collaboration?.token) {
-      setCollaborationToken(collaboration.token);
-    }
-    if (collaboration?.username && collaboration?.userColor) {
-      setCollaborationUser(collaboration.username, collaboration.userColor);
-    }
-  }
 
   const onRef = (_floatingAnchorElem: HTMLDivElement) => {
     if (_floatingAnchorElem !== null) {
@@ -230,126 +236,104 @@ function LexicalEditorContainer({
     [onContentChange]
   );
 
-  useEffect(() => {
-    // Reset collaboration state when document changes
-    setIsCollabInitialized(!collaboration?.enabled);
-  }, [collaboration?.documentId, collaboration?.enabled]);
-
-  const onCollabInitialization = useCallback((initialized: boolean) => {
-    console.log('[LexicalEditor] Collaboration initialized:', initialized);
-    setIsCollabInitialized(initialized);
-  }, []);
-
-  // TEST: Call the factory directly to verify it works
-  useEffect(() => {
-    if (collaboration?.enabled && collaboration.documentId) {
-      console.log('[LexicalEditor] 🔍 TESTING provider factory directly:');
-      console.log(
-        '[LexicalEditor] Factory function:',
-        createDesktopLoroProvider
-      );
-      console.log(
-        '[LexicalEditor] Factory type:',
-        typeof createDesktopLoroProvider
-      );
-      console.log(
-        '[LexicalEditor] Factory name:',
-        createDesktopLoroProvider.name
-      );
-    }
-  }, [collaboration?.enabled, collaboration?.documentId]);
-
   return (
-    <div className="editor-container">
-      <div className="editor-inner">
-        {collaboration?.enabled && collaboration.documentId ? (
-          <>
-            {console.log(
-              '[LexicalEditor] ⚡ Rendering LoroCollaborationPlugin with:',
-              {
-                id: collaboration.documentId,
-                providerFactory: createDesktopLoroProvider,
-                providerFactoryType: typeof createDesktopLoroProvider,
-                providerFactoryName: createDesktopLoroProvider?.name,
-                websocketUrl: collaboration.websocketUrl,
-                username: collaboration.username,
-                cursorColor: collaboration.userColor,
-              }
-            )}
-            <LoroCollaborationPlugin
-              id={collaboration.documentId}
-              shouldBootstrap
-              showCollaborators
-              providerFactory={createDesktopLoroProvider}
-              websocketUrl={collaboration.websocketUrl || ''}
-              username={collaboration.username}
-              cursorColor={collaboration.userColor}
-              onInitialization={onCollabInitialization}
-            />
-          </>
-        ) : null}
-
-        {/* Always render editor, even before collaboration initializes */}
-        <HistoryPlugin />
-        <OnChangePlugin onChange={onChange} />
-        <RichTextPlugin
-          contentEditable={
-            <div className="editor-scroller">
-              <div className="editor" ref={onRef}>
-                <ContentEditable />
-              </div>
-            </div>
-          }
-          placeholder={<Placeholder />}
-          ErrorBoundary={LexicalErrorBoundary}
-        />
-
-        {/* Render plugins after collaboration is ready (or immediately if no collaboration) */}
-        {isCollabInitialized && (
-          <>
-            <ComponentPickerMenuPlugin
-              initCode="print('🖥️ Desktop')"
-              kernel={defaultKernel}
-            />
-            <EquationsPlugin />
-            <CollapsiblePlugin />
-            <AutoFocusPlugin />
-            <TablePlugin />
-            <TableCellResizerPlugin />
-            <TableActionMenuPlugin />
-            <TableHoverActionsV2Plugin />
-            <ListPlugin />
-            <CheckListPlugin />
-            <LinkPlugin />
-            <AutoLinkPlugin />
-            <ListMaxIndentLevelPlugin maxDepth={7} />
-            <MarkdownPlugin />
-            <JupyterInputOutputPlugin kernel={defaultKernel} />
-            <ImagesPlugin />
-            <ExcalidrawPlugin />
-            <HorizontalRulePlugin />
-            <YouTubePlugin />
-            <AutoEmbedPlugin />
-            <CommentPlugin providerFactory={undefined} />
-            {floatingAnchorElem && (
-              <>
-                <DraggableBlockPlugin anchorElem={floatingAnchorElem} />
-                <CodeActionMenuPlugin anchorElem={floatingAnchorElem} />
-                <FloatingTextFormatToolbarPlugin
-                  anchorElem={floatingAnchorElem}
-                  setIsLinkEditMode={setIsLinkEditMode}
-                />
-              </>
-            )}
-          </>
+    <EditorCollaborationContext.Provider value={state}>
+      <div className="editor-container">
+        {collaborative && (
+          // Where the people in the room and its access are drawn.
+          <div
+            className="editor-collaboration"
+            ref={setHeader}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'flex-end',
+              minHeight: 28,
+              padding: '4px 8px',
+            }}
+          />
         )}
+        <div className="editor-inner">
+          {room && (
+            <Suspense fallback={null}>
+              <EditorCollaboration
+                collaboration={room}
+                header={header}
+                onState={setReported}
+              />
+            </Suspense>
+          )}
+
+          {/* Undo is the room's in a shared document: it undoes the person's own changes only */}
+          {!collaborative && <HistoryPlugin />}
+          <OnChangePlugin onChange={onChange} />
+          <RichTextPlugin
+            contentEditable={
+              <div
+                className="editor-scroller"
+                style={ready && !refusal ? undefined : { display: 'none' }}
+              >
+                <div className="editor" ref={onRef}>
+                  <ContentEditable />
+                </div>
+              </div>
+            }
+            placeholder={ready && !refusal ? <Placeholder /> : null}
+            ErrorBoundary={LexicalErrorBoundary}
+          />
+          {refusal ? (
+            <Flash variant="danger">{refusal}</Flash>
+          ) : (
+            !ready && <DocumentSkeleton maxWidth="100%" />
+          )}
+
+          {/* Render plugins after collaboration is ready (or immediately if no collaboration) */}
+          {ready && !refusal && (
+            <>
+              <ComponentPickerMenuPlugin
+                initCode="print('🖥️ Desktop')"
+                kernel={defaultKernel}
+              />
+              <EquationsPlugin />
+              <CollapsiblePlugin />
+              <AutoFocusPlugin />
+              <TablePlugin />
+              <TableCellResizerPlugin />
+              <TableActionMenuPlugin />
+              <TableHoverActionsV2Plugin />
+              <ListPlugin />
+              <CheckListPlugin />
+              <LinkPlugin />
+              <AutoLinkPlugin />
+              <ListMaxIndentLevelPlugin maxDepth={7} />
+              <MarkdownPlugin />
+              <JupyterInputOutputPlugin kernel={defaultKernel} />
+              <ImagesPlugin />
+              <ExcalidrawPlugin />
+              <HorizontalRulePlugin />
+              <YouTubePlugin />
+              <AutoEmbedPlugin />
+              <CommentPlugin />
+              {floatingAnchorElem && (
+                <>
+                  <DraggableBlockPlugin anchorElem={floatingAnchorElem} />
+                  <CodeActionMenuPlugin anchorElem={floatingAnchorElem} />
+                  <FloatingTextFormatToolbarPlugin
+                    anchorElem={floatingAnchorElem}
+                    setIsLinkEditMode={setIsLinkEditMode}
+                  />
+                </>
+              )}
+            </>
+          )}
+        </div>
       </div>
-    </div>
+    </EditorCollaborationContext.Provider>
   );
 }
 
 /**
- * Main Lexical editor component with Loro CRDT collaboration.
+ * Main Lexical editor component.
  * Wraps the editor in ToolbarContext and LexicalComposer.
  */
 export function LexicalEditor({
@@ -374,8 +358,7 @@ export function LexicalEditor({
     (modeStyles as Record<string, string>).backgroundColor ??
     'var(--bgColor-default)';
   const lexicalTheme = resolvedMode === 'dark' ? 'dark' : 'light';
-  const lexicalId =
-    collaboration?.documentId || runtimeName || 'desktop-lexical';
+  const lexicalId = collaboration?.id || runtimeName || 'desktop-lexical';
 
   return (
     <DatalayerThemeProvider

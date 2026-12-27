@@ -485,14 +485,15 @@ desktop/
 │   │   ├── services/             # Frontend services
 │   │   │   ├── proxyServiceManager.ts    # Jupyter proxy
 │   │   │   ├── serviceManagerLoader.ts   # Dynamic loader
-│   │   │   └── collaborationWebSocketAdapter.ts
+│   │   │   ├── documentRoom.ts           # The room of a document, from its door
+│   │   │   └── electronCollaborationProvider.ts  # Notebooks over Yjs
 │   │   ├── stores/               # Zustand state management
 │   │   │   ├── runtimeStore.ts   # Runtime lifecycle
 │   │   │   └── environmentStore.ts # Environments
 │   │   ├── hooks/                # Custom React hooks
 │   │   │   ├── usePreload.ts     # Component preloading
 │   │   │   ├── useRuntimeManagement.ts
-│   │   │   └── useCollaboration.ts
+│   │   │   └── useDocumentRoom.ts  # Joins a document's room once per open
 │   │   ├── utils/                # Utilities
 │   │   │   ├── logger.ts         # Logging
 │   │   │   ├── app.ts            # App utilities
@@ -646,7 +647,7 @@ const kernel = await serviceManager.kernels.startNew();
 
 **Document Editor** ([`DocumentEditor.tsx`](src/renderer/pages/DocumentEditor.tsx)):
 - Lexical editor for rich text + Jupyter cells
-- Real-time collaboration via Loro CRDT
+- Edited with others in a `document` room of `@datalayer/loro-sync`: the main process asks the room's door with the token it holds (`document-room:door`), the renderer joins the room once per document opened (`useDocumentRoom`) and draws the people in it and a *View only* label with the binding and header of `@datalayer/docs`
 - Auto-creates runtimes for documents
 - Runtime readiness polling (waits for Jupyter server to be accessible)
 - Multi-tab support for multiple open documents

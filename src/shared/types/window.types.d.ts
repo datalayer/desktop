@@ -94,35 +94,6 @@ declare global {
     menuAPI: import('./shell.types').MenuAPI;
 
     /**
-     * Loro collaboration API for Lexical document editing.
-     * Provides WebSocket connectivity for real-time CRDT collaboration.
-     */
-    loroAPI: {
-      connect: (
-        websocketUrl: string,
-        adapterId: string
-      ) => Promise<{ success: boolean; status: string }>;
-      disconnect: (adapterId: string) => Promise<{ success: boolean }>;
-      sendMessage: (
-        adapterId: string,
-        data: unknown
-      ) => Promise<{ success: boolean }>;
-      onAdapterEvent: (
-        callback: (event: {
-          type: string;
-          adapterId: string;
-          data?: {
-            status?: string;
-            message?: string;
-            type?: string;
-            bytes?: number[];
-          };
-        }) => void
-      ) => void;
-      removeEventListener: () => void;
-    };
-
-    /**
      * Proxy API for HTTP and WebSocket communication.
      * Provides secure tunneling to Jupyter kernels.
      */

@@ -47,6 +47,7 @@ import {
   type SignedUser,
   signedPrefixesOf,
 } from '../../shared/appChat';
+import { websocketOriginOf } from '../../shared/documentRoom';
 import { sdkBridge } from './datalayer-sdk-bridge';
 
 /**
@@ -106,7 +107,8 @@ function httpsOrigin(url: string | undefined): string {
 /**
  * What the window's `connect-src` names for the chats of applications: the
  * Datalayer domains and the configured services' HTTPS origins (IAM, the
- * runtimes, Spacer, ai-agents) — validated, so nothing else is let in.
+ * runtimes, Spacer, ai-agents) — validated, so nothing else is let in —
+ * and Spacer's websocket origin, where the rooms of documents are.
  *
  * @returns The sources, without duplicates.
  */
@@ -121,7 +123,16 @@ export function appChatConnectSources(): string[] {
   ]
     .map(httpsOrigin)
     .filter(Boolean);
-  return [...new Set([...DATALAYER_CONNECT_SOURCES, ...configured])];
+  // The rooms of documents are websockets on Spacer's host, which the
+  // renderer opens itself.
+  const rooms = websocketOriginOf(config.spacerUrl);
+  return [
+    ...new Set([
+      ...DATALAYER_CONNECT_SOURCES,
+      ...configured,
+      ...(rooms ? [rooms] : []),
+    ]),
+  ];
 }
 
 /**
