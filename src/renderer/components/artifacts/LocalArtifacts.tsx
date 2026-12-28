@@ -94,7 +94,7 @@ const LocalArtifacts: React.FC<LocalArtifactsProps> = ({
       await copyTextToSpace(
         read.text,
         artifact.kind,
-        space.uid ?? space.id,
+        space.uid,
         fileStemOf(artifact.name)
       );
       setCopy({

@@ -92,7 +92,7 @@ const CopyToSpaceDialog: React.FC<CopyToSpaceDialogProps> = ({
             <FormControl.Label>{ARTIFACTS_WORDS.cloud.space}</FormControl.Label>
             <Select value={uid} onChange={event => setUid(event.target.value)}>
               {spaces.map(space => (
-                <Select.Option key={space.uid} value={space.uid ?? ''}>
+                <Select.Option key={space.uid} value={space.uid}>
                   {space.name}
                 </Select.Option>
               ))}

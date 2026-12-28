@@ -110,6 +110,15 @@ describe('CloudArtifacts', () => {
     );
   });
 
+  it('offers Share for the space picked, and asks nothing for it', async () => {
+    await shown(props());
+
+    const share = screen.getByTestId('share-button');
+    expect(share.dataset.shareKind).toBe('space');
+    expect(share).toBeEnabled();
+    expect(share).toHaveAccessibleName('Share');
+  });
+
   it('opens each kind in its own editor', async () => {
     const user = userEvent.setup();
     const given = props();

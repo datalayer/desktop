@@ -86,7 +86,13 @@ export type {
 } from '../apps';
 
 export type { FileKind, RecentFile, SaveRefusal } from '../files';
-export type { DocumentRoomDoorAnswer } from '../documentRoom';
+import {
+  isItemRoomKind,
+  ITEM_ROOM_KINDS,
+  type ItemRoomKind,
+} from '../documentRoom';
+export type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
+export type { SharingServices } from '../sharing';
 export type {
   SpaceFile,
   SpaceFileCreate,
@@ -279,8 +285,10 @@ export const IPC = {
   spaceFilesSave: 'space-files:save',
   /** {@link SpaceFileRename} → void: a deck or a spreadsheet renamed. */
   spaceFilesRename: 'space-files:rename',
-  /** `{uid}` → {@link DocumentRoomDoorAnswer}: the door of a document's room, asked with the token the main process holds. */
-  documentRoomDoor: 'document-room:door',
+  /** `{kind, uid}` → {@link ItemRoomDoorAnswer}: the door of the room of a space's artifact, asked with the token the main process holds. */
+  itemRoomDoor: 'item-room:door',
+  /** → {@link SharingServices}: Spacer's and IAM's addresses, for the Share panel; rejects signed out. */
+  sharingServices: 'sharing:services',
 } as const;
 
 /** One of the channels. */
@@ -1112,7 +1120,17 @@ export function readSpaceFileRename(value: unknown): SpaceFileRename {
   };
 }
 
-/** `document-room:door {uid}`: the uid of a space's document. */
-export function readDocumentRoomUid(value: unknown): string {
-  return readProductUid(value, IPC.documentRoomDoor);
+/** `item-room:door {kind, uid}`: the kind and the uid of a space's artifact. */
+export function readItemRoomDoor(value: unknown): {
+  kind: ItemRoomKind;
+  uid: string;
+} {
+  const channel = IPC.itemRoomDoor;
+  const kind = text(record(value, channel), 'kind', channel);
+  if (!isItemRoomKind(kind)) {
+    throw new Error(
+      `${channel} takes kind as one of ${ITEM_ROOM_KINDS.join(', ')}, not ${JSON.stringify(kind)}.`
+    );
+  }
+  return { kind, uid: readProductUid(value, channel) };
 }

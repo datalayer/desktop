@@ -57,8 +57,8 @@ vi.mock('../../hooks/useKernelSource', () => ({
   }),
 }));
 vi.mock('../../services/documentRoom', () => ({
-  DocumentRoomRefusal: class extends Error {},
-  openDocumentRoom: world.open,
+  ItemRoomRefusal: class extends Error {},
+  openItemRoom: world.open,
 }));
 vi.mock('@datalayer/loro-sync', () => ({ joinRoom: world.join }));
 
@@ -69,13 +69,15 @@ const NOTES = { id: 'l1', uid: 'l1', name: 'Notes', path: '/Notes' };
 beforeEach(() => {
   world.editors = 0;
   world.closed = [];
-  world.open.mockReset().mockImplementation(async (uid: string) => ({
-    url: 'wss://spacer.example/api/spacer/v1/sync',
-    id: uid,
-    user: { id: 'u1', name: 'Ada', color: '#8250df' },
-    readOnly: false,
-    token: async () => 'room-token',
-  }));
+  world.open
+    .mockReset()
+    .mockImplementation(async (_kind: string, uid: string) => ({
+      url: 'wss://spacer.example/api/spacer/v1/sync',
+      id: uid,
+      user: { id: 'u1', name: 'Ada', color: '#8250df' },
+      readOnly: false,
+      token: async () => 'room-token',
+    }));
   world.join
     .mockReset()
     .mockImplementation((options: { id: string; kind: string }) => ({
@@ -151,7 +153,7 @@ describe('DocumentEditor', () => {
     );
     await waitFor(() => expect(editor().room).toBe('document-l1'));
 
-    const { onRefused } = world.open.mock.calls[0][1] as {
+    const { onRefused } = world.open.mock.calls[0][2] as {
       onRefused: (refusal: Error) => void;
     };
     React.act(() => onRefused(new Error('Your access was taken away.')));

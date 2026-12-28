@@ -46,7 +46,12 @@ import {
   lentHeaders,
   type SignedUser,
   signedPrefixesOf,
+  withLentToken,
 } from '../../shared/appChat';
+import {
+  type SharingServices,
+  signsSharingRequest,
+} from '../../shared/sharing';
 import { websocketOriginOf } from '../../shared/documentRoom';
 import { sdkBridge } from './datalayer-sdk-bridge';
 
@@ -194,9 +199,24 @@ function reachableChoices(choices: AppChatChoice[]): AppChatChoice[] {
 }
 
 /**
+ * Spacer's and IAM's addresses, from the client's configuration: where the
+ * Share panel keeps the sharing of an item and finds the people to name.
+ *
+ * @returns The two base URLs.
+ */
+export function sharingServicesOf(): SharingServices {
+  const config = sdkBridge.getConfig();
+  return {
+    spacerUrl: config.spacerUrl || DEFAULT_PLANE_URLS.spacerUrl,
+    iamUrl: config.iamUrl || DEFAULT_PLANE_URLS.iamUrl,
+  };
+}
+
+/**
  * Lends the person's token to the renderer's requests under the signed
- * prefixes, once: Electron takes one `onBeforeSendHeaders` listener per
- * session, and this is the app's only one.
+ * prefixes, and to the Share panel's own (`signsSharingRequest`), once:
+ * Electron takes one `onBeforeSendHeaders` listener per session, and this
+ * is the app's only one.
  */
 export function lendTokenToAppChats(): void {
   if (lending) {
@@ -206,13 +226,19 @@ export function lendTokenToAppChats(): void {
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ['https://*/*'] },
     (details, callback) => {
+      const token = sdkBridge.isAuthenticated()
+        ? sdkBridge.getConfig().token
+        : undefined;
+      if (signsSharingRequest(details.url, sharingServicesOf())) {
+        callback({
+          requestHeaders: withLentToken(details.requestHeaders, token),
+        });
+        return;
+      }
       if (signedPrefixes.length === 0) {
         callback({ requestHeaders: details.requestHeaders });
         return;
       }
-      const token = sdkBridge.isAuthenticated()
-        ? sdkBridge.getConfig().token
-        : undefined;
       callback({
         requestHeaders: lentHeaders(
           details.url,

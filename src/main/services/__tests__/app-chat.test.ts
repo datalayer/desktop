@@ -85,6 +85,51 @@ describe('the deployments listed', () => {
     rmSync(electron.userData, { recursive: true, force: true });
   });
 
+  it('lends the token to the Share panel’s requests, with nothing listed, and to nothing else', async () => {
+    const chat = await load();
+    chat.lendTokenToAppChats();
+    const [filter, listener] = electron.onBeforeSendHeaders.mock.calls[0] as [
+      { urls: string[] },
+      (
+        details: { url: string; requestHeaders: Record<string, string> },
+        callback: (answer: { requestHeaders: Record<string, string> }) => void
+      ) => void,
+    ];
+    expect(filter).toEqual({ urls: ['https://*/*'] });
+    const sent = (url: string, requestHeaders: Record<string, string>) => {
+      let headers: Record<string, string> = {};
+      listener({ url, requestHeaders }, answer => {
+        headers = answer.requestHeaders;
+      });
+      return headers;
+    };
+    const standIn = { Authorization: 'Bearer lent-by-the-main-process' };
+
+    expect(chat.sharingServicesOf()).toEqual({
+      spacerUrl: 'https://core1.datalayer.run',
+      iamUrl: 'https://core1.datalayer.run',
+    });
+    expect(
+      sent(
+        'https://core1.datalayer.run/api/spacer/v1/decks/01J/sharing',
+        standIn
+      )
+    ).toEqual({ Authorization: 'Bearer person-token' });
+    expect(
+      sent('https://core1.datalayer.run/api/iam/v1/principals/search', standIn)
+    ).toEqual({ Authorization: 'Bearer person-token' });
+    // Anything else of the services leaves as the view sent it.
+    expect(
+      sent('https://core1.datalayer.run/api/spacer/v1/decks/01J', standIn)
+    ).toEqual(standIn);
+    expect(
+      sent('https://core1.datalayer.run/api/iam/v1/usage/credits', standIn)
+    ).toEqual(standIn);
+    expect(
+      sent('https://evil.example/api/spacer/v1/decks/01J/sharing', standIn)
+    ).toEqual(standIn);
+  });
+
   it('on, lists the deployments; one not always on is closed, saying why', async () => {
     const chat = await load();
     chat.lendTokenToAppChats();

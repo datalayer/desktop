@@ -55,7 +55,6 @@ export function spaceInfoOf(answer: unknown): SpaceInfo {
   const raw = typeof model.rawData === 'function' ? model.rawData() : undefined;
   const uid = String(json?.uid || model.uid || raw?.uid || '');
   return {
-    id: uid,
     uid,
     name: json?.name || model.name || raw?.name_t || '',
     handle: json?.handle || model.handle || raw?.handle_s,
@@ -155,7 +154,7 @@ export async function readSpaces(): Promise<SpaceInfo[]> {
 export async function readSpaceArtifacts(
   space: SpaceInfo
 ): Promise<Artifact[]> {
-  const uid = space.uid ?? space.id;
+  const { uid } = space;
   const [items, files] = await Promise.all([
     window.datalayerClient.getSpaceItems(uid),
     window.desktopAPI.spaceFiles.list(uid),

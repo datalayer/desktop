@@ -19,10 +19,23 @@
  * (`onChange`), so a save answers at once whether one came while the file
  * was being written.
  *
+ * A deck of a space is given its room (`collaboration`): the editor joins
+ * it (the CRDT is loaded then, not with this module), the deck is the
+ * room's, the people on it are in the editor's header, and a room that may
+ * only be viewed makes it read only. The editor has nothing to save there;
+ * the save asked here validates the deck on screen and writes the copy the
+ * space keeps, and "unsaved" counts the person's own changes since.
+ *
  * @module renderer/components/files/DeckFileBody
  */
 
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from 'react';
 import { Notice } from '@datalayer/primer-addons';
 import { AlertIcon } from '@primer/octicons-react';
 import {
@@ -33,6 +46,7 @@ import {
   type DecksTheme,
   deckSpecToYaml,
   useDeckThemeOverride,
+  validateDeckSpec,
   YAML_SPEC_TEXT,
 } from '@datalayer/decks';
 import {
@@ -84,7 +98,7 @@ export function deckOfText(
 }
 
 const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
-  ({ text, fileKey, write, onDirty }, ref) => {
+  ({ text, fileKey, write, onDirty, collaboration, onViewOnly }, ref) => {
     const read = useMemo(() => deckOfText(text), [text]);
     const editor = useRef<DeckEditorHandle>(null);
     const toolbar = useDeckToolbarItems();
@@ -99,6 +113,18 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
           if (!editor.current) {
             return false;
           }
+          if (collaboration) {
+            // In a room the editor saves nothing: the copy is written here.
+            const checked = validateDeckSpec(editor.current.spec());
+            if (!checked.valid || !checked.spec) {
+              return false;
+            }
+            const taken = changes.current;
+            await write(deckSpecToYaml(checked.spec));
+            written.current = taken;
+            onDirty(changes.current !== written.current);
+            return true;
+          }
           try {
             if (!(await editor.current.save())) {
               return false;
@@ -111,8 +137,15 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
           return true;
         },
       }),
-      [onDirty]
+      [onDirty, collaboration, write]
     );
+    // What the door said: the room's own word makes the editor read only.
+    const viewOnly = collaboration?.readOnly;
+    useEffect(() => {
+      if (viewOnly !== undefined) {
+        onViewOnly?.(viewOnly);
+      }
+    }, [viewOnly, onViewOnly]);
     if ('refusal' in read) {
       return (
         <Notice tone="danger" icon={AlertIcon} sx={{ m: 3 }}>
@@ -125,6 +158,7 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
         <DeckEditor
           ref={editor}
           defaultValue={read.spec}
+          {...(collaboration ? { collaboration } : {})}
           specText={YAML_SPEC_TEXT}
           toolbar={toolbar}
           deckKey={fileKey}
@@ -136,12 +170,20 @@ const DeckFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
           editText
           onChange={() => {
             changes.current += 1;
+            if (collaboration) {
+              onDirty(true);
+            }
           }}
           onSave={spec => {
             written.current = changes.current;
             return write(deckSpecToYaml(spec));
           }}
-          onStateChange={state => onDirty(state.dirty)}
+          // In a room the editor is never "unsaved": the changes are counted above.
+          onStateChange={state => {
+            if (!collaboration) {
+              onDirty(state.dirty);
+            }
+          }}
         />
       </DecksHostProvider>
     );

@@ -42,6 +42,7 @@ import Login from './pages/Login';
 import Environments from './pages/Environments';
 import LoadingScreen from './components/app/LoadingScreen';
 import AppHeader from './components/app/Header';
+import ShareControl from './components/sharing/ShareControl';
 import AppLayout from './components/app/Layout';
 import CommandPalette from './components/app/CommandPalette';
 import ProductSidebar from './components/app/ProductSidebar';
@@ -679,7 +680,19 @@ const App: React.FC = () => {
               overflow: 'hidden',
             }}
           >
-            <BackBar place={notebookPlace(notebook.id)} onPlace={go} />
+            <BackBar
+              place={notebookPlace(notebook.id)}
+              onPlace={go}
+              actions={
+                <ShareControl
+                  target={{
+                    kind: 'notebook',
+                    uid: notebook.id,
+                    name: notebook.name,
+                  }}
+                />
+              }
+            />
             <Box
               sx={{
                 flex: 1,
@@ -717,7 +730,19 @@ const App: React.FC = () => {
               overflow: 'hidden',
             }}
           >
-            <BackBar place={documentPlace(document.id)} onPlace={go} />
+            <BackBar
+              place={documentPlace(document.id)}
+              onPlace={go}
+              actions={
+                <ShareControl
+                  target={{
+                    kind: 'document',
+                    uid: document.id,
+                    name: document.name,
+                  }}
+                />
+              }
+            />
             <Box
               sx={{
                 flex: 1,

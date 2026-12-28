@@ -29,7 +29,8 @@ import type {
 import type { HoldResolution, PermissionChange } from '../server';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import type { LocalJupyterInfo } from '../kernelSources';
-import type { DocumentRoomDoorAnswer } from '../documentRoom';
+import type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
+import type { SharingServices } from '../sharing';
 import type {
   SessionFilter,
   SessionPlace,
@@ -278,13 +279,22 @@ export interface DesktopAPI {
     /** `space-files:rename`: a deck or a spreadsheet renamed. */
     rename: (rename: SpaceFileRename) => Promise<void>;
   };
-  documentRoom: {
+  itemRoom: {
     /**
-     * `document-room:door {uid}`: the door of a document's room, asked by
-     * the main process with the token it holds. Answers where the room is,
-     * the room's own token and the access, or how the door refused.
+     * `item-room:door {kind, uid}`: the door of the room of a space's
+     * document, deck, spreadsheet or notebook, asked by the main process
+     * with the token it holds. Answers where the room is, the room's own
+     * token and the access, or how the door refused.
      */
-    door: (uid: string) => Promise<DocumentRoomDoorAnswer>;
+    door: (kind: ItemRoomKind, uid: string) => Promise<ItemRoomDoorAnswer>;
+  };
+  sharing: {
+    /**
+     * `sharing:services`: Spacer's and IAM's addresses, where the Share
+     * panel keeps the sharing of an item and finds the people to name.
+     * Rejects when nobody is signed in. No request leaves the app for it.
+     */
+    services: () => Promise<SharingServices>;
   };
   attention: {
     /** `attention:front {uid}`: the session the chat shows now, or null — never notified. */

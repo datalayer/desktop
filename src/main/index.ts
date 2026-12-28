@@ -37,7 +37,7 @@ import {
   registerLocalFilesIpc,
 } from './services/local-files';
 import { registerSpaceFilesIpc } from './services/space-files';
-import { registerDocumentRoomIpc } from './services/document-room';
+import { registerItemRoomIpc } from './services/document-room';
 
 // A file opened with the app reaches the launch that runs: a second launch
 // hands its files over and ends here.
@@ -51,6 +51,7 @@ import {
   forgetAppChats,
   lendTokenToAppChats,
   listAppChatDeployments,
+  sharingServicesOf,
 } from './services/app-chat';
 import {
   registerSessionsIpc,
@@ -69,6 +70,7 @@ import { registerServerIpc } from './services/server';
 import { productAttention } from './services/product-attention';
 import { appAccount, registerAccountIpc } from './services/account';
 import { IPC, readSwitch } from '../shared/types/ipc.types';
+import { SHARING_WORDS } from '../shared/sharing';
 import { readMenuState } from '../shared/types/shell.types';
 
 // Type definitions
@@ -559,6 +561,14 @@ function registerIPCHandlers(): void {
   // A deployed application's agent: the person's deployments,
   // listed here with the token the main process holds; their always-on
   // runtimes are the only ones the session lends it to.
+  // Where the Share panel keeps the sharing of an item: the addresses
+  // only; the token is lent to its requests, never handed over.
+  ipcMain.handle(IPC.sharingServices, async () => {
+    if (!sdkBridge.isAuthenticated()) {
+      throw new Error(SHARING_WORDS.signedOut);
+    }
+    return sharingServicesOf();
+  });
   ipcMain.handle('app-chat:list-deployments', async () =>
     listAppChatDeployments()
   );
@@ -717,8 +727,8 @@ async function main(): Promise<void> {
     registerLocalJupyterIpc();
     // The decks and the spreadsheets of a space, on the platform.
     registerSpaceFilesIpc();
-    // The door of a document's room, asked with the token this process holds.
-    registerDocumentRoomIpc();
+    // The door of the room of a space's artifact, asked with the token this process holds.
+    registerItemRoomIpc();
 
     // Lend the person's token to the chats of their applications only
     lendTokenToAppChats();

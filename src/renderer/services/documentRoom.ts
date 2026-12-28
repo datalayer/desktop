@@ -4,52 +4,74 @@
  */
 
 /**
- * The room of a space's document, from its door.
+ * The room of an artifact of a space, from its door.
  *
- * A document of a space is edited with others in a `document` room of
- * `@datalayer/loro-sync`. The room construct is the one of
- * `@datalayer/docs` (`doorRoomOptions`, `readDocRoomDoor`); what is
+ * A document, a deck, a spreadsheet and a notebook of a space are each
+ * edited with others in a room of `@datalayer/loro-sync`. What is
  * Desktop's own is how the door is asked: by the main process, with the
- * token it holds (`desktopAPI.documentRoom.door`). The renderer never has
- * the person's token: it is handed the room's own, which opens that room
- * for an hour and nothing else, and it opens the websocket itself (the
- * window's `connect-src` names Spacer's websocket origin).
+ * token it holds (`desktopAPI.itemRoom.door`). The renderer never asks for
+ * the person's token here: it is handed the room's own, which opens that
+ * room for an hour and nothing else, and it opens the websocket itself
+ * (the window's `connect-src` names Spacer's websocket origin).
  *
- * What it costs: the door is asked once when the document opens, and
- * again by the room only when its token has to be renewed. A door that
- * refused for good (no access, no such document) is not asked again.
+ * What comes out of {@link openItemRoom} is what every editor package
+ * takes as its `collaboration` — `{url, id, user, readOnly, token}`, the
+ * options of `joinRoom` less the kind, which each package says itself.
  *
- * Only the room module of `@datalayer/docs` is imported here: it loads no
- * editor and no CRDT.
+ * What it costs: the door is asked once when the artifact opens, and
+ * again by the room only when it connects again (its token is renewed,
+ * and the access may have changed). A door that refused for good (no
+ * access, no such artifact) is not asked again.
+ *
+ * Types only are taken from `@datalayer/loro-sync` here: importing this
+ * module loads no editor and no CRDT.
  *
  * @module renderer/services/documentRoom
  */
 
-import {
-  doorRoomOptions,
-  readDocRoomDoor,
-  type DocRoomDoor,
-  type DocRoomOptions,
-  type DocRoomUser,
-} from '@datalayer/docs/lib/collaboration/room';
+import type { PresenceUser } from '@datalayer/loro-sync';
 import { collaboratorColor } from '@datalayer/primer-addons/lib/components/appearance/CollaboratorPalette';
-import { DOCUMENT_ROOM_WORDS } from '../../shared/documentRoom';
+import {
+  type ItemRoomDoor,
+  type ItemRoomKind,
+  itemRoomWords,
+  readItemRoomDoor,
+} from '../../shared/documentRoom';
 
 /** A door that did not open. */
-export class DocumentRoomRefusal extends Error {
+export class ItemRoomRefusal extends Error {
   /** The HTTP status; 0 when the door could not be reached. */
   readonly status: number;
 
   constructor(status: number, message: string) {
     super(message);
-    this.name = 'DocumentRoomRefusal';
+    this.name = 'ItemRoomRefusal';
     this.status = status;
   }
 
-  /** Asking again would answer the same: no access, no such document. */
+  /** Asking again would answer the same: no access, no such artifact. */
   get final(): boolean {
     return this.status === 403 || this.status === 404;
   }
+}
+
+/** Who somebody is in a room: the same in every app and on every device. */
+export type ItemRoomUser = PresenceUser;
+
+/**
+ * What it takes to join a room: the `collaboration` of `@datalayer/docs`,
+ * `@datalayer/cells` and `@datalayer/decks` alike, and what a notebook's
+ * provider is told. `token` is called by the room at each connection.
+ */
+export interface ItemRoomOptions {
+  /** The rooms' websocket base: the room is at `<url>/<kind>/<id>`. */
+  url: string;
+  /** The artifact's uid: the room's id. */
+  id: string;
+  user: ItemRoomUser;
+  /** The door let the person view only. */
+  readOnly: boolean;
+  token: () => Promise<string>;
 }
 
 /** The signed-in person, as the auth state has them. */
@@ -72,9 +94,9 @@ type SignedInUser = {
  *
  * @returns The room's user, or undefined when nobody is signed in.
  */
-export function documentRoomUserOf(
+export function itemRoomUserOf(
   user: SignedInUser | null | undefined
-): DocRoomUser | undefined {
+): ItemRoomUser | undefined {
   const id = user?.uid;
   if (!user || !id) {
     return undefined;
@@ -93,62 +115,75 @@ export function documentRoomUserOf(
   };
 }
 
-/** Asks the door through the main process; rejects with a {@link DocumentRoomRefusal}. */
-async function askDoor(uid: string): Promise<DocRoomDoor> {
-  const answer = await window.desktopAPI.documentRoom.door(uid);
+/** Asks the door through the main process; rejects with an {@link ItemRoomRefusal}. */
+async function askDoor(kind: ItemRoomKind, uid: string): Promise<ItemRoomDoor> {
+  const answer = await window.desktopAPI.itemRoom.door(kind, uid);
   if (!answer.ok) {
-    throw new DocumentRoomRefusal(answer.status, answer.message);
+    throw new ItemRoomRefusal(answer.status, answer.message);
   }
-  return readDocRoomDoor(answer.door, answer.doorUrl);
+  return readItemRoomDoor(kind, answer.door, answer.doorUrl);
 }
 
-export interface OpenDocumentRoomOptions {
-  /** Told once when the door refuses for good at a token renewal. */
-  onRefused?: (refusal: DocumentRoomRefusal) => void;
+export interface OpenItemRoomOptions {
+  /** Told once when the door refuses for good at a later connection. */
+  onRefused?: (refusal: ItemRoomRefusal) => void;
 }
 
 /**
- * Asks the door of a document once and answers what it takes to join its
- * room: `{url, id, user, readOnly, token}`, the `collaboration` of the
- * editor of `@datalayer/docs`, or the options of `joinRoom` less the kind.
+ * Asks the door of an artifact once and answers what it takes to join its
+ * room.
  *
- * The person is read beside the door, not before it.
+ * The token of that first answer opens the first connection; each later
+ * connection asks the door again, for a token that is still good. The
+ * person is read beside the door, not before it.
  *
- * @param uid - The document's uid: the room's id.
+ * @param kind - The kind of room: the artifact's.
+ * @param uid - The artifact's uid: the room's id.
  * @param options - What to tell when the door refuses later.
  *
  * @returns The room's options.
  *
- * @throws A {@link DocumentRoomRefusal} when the door refuses or nobody is signed in.
+ * @throws An {@link ItemRoomRefusal} when the door refuses or nobody is signed in.
  */
-export async function openDocumentRoom(
+export async function openItemRoom(
+  kind: ItemRoomKind,
   uid: string,
-  options: OpenDocumentRoomOptions = {}
-): Promise<DocRoomOptions> {
-  let refused: DocumentRoomRefusal | undefined;
-  const door = async (): Promise<DocRoomDoor> => {
+  options: OpenItemRoomOptions = {}
+): Promise<ItemRoomOptions> {
+  let refused: ItemRoomRefusal | undefined;
+  const door = async (): Promise<ItemRoomDoor> => {
     // A door that refused for good is left alone.
     if (refused) {
       throw refused;
     }
     try {
-      return await askDoor(uid);
+      return await askDoor(kind, uid);
     } catch (error) {
-      if (error instanceof DocumentRoomRefusal && error.final) {
+      if (error instanceof ItemRoomRefusal && error.final) {
         refused = error;
         options.onRefused?.(error);
       }
       throw error;
     }
   };
-  const nobody: DocRoomUser = { id: '', name: '', color: '' };
-  const [auth, room] = await Promise.all([
+  const [auth, opened] = await Promise.all([
     window.datalayerClient.getAuthState(),
-    doorRoomOptions(door, uid, nobody),
+    door(),
   ]);
-  const user = documentRoomUserOf(auth.user);
+  const user = itemRoomUserOf(auth.user);
   if (!user) {
-    throw new DocumentRoomRefusal(401, DOCUMENT_ROOM_WORDS.signedOut);
+    throw new ItemRoomRefusal(401, itemRoomWords(kind).signedOut);
   }
-  return { ...room, user };
+  let first: ItemRoomDoor | undefined = opened;
+  return {
+    url: opened.endpoint,
+    id: uid,
+    user,
+    readOnly: opened.access === 'view',
+    token: async () => {
+      const answer = first ?? (await door());
+      first = undefined;
+      return answer.token;
+    },
+  };
 }

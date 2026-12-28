@@ -46,6 +46,20 @@ describe('BackBar', () => {
     ).toBeInTheDocument();
   });
 
+  it('draws what the artifact offers at the end of the bar', () => {
+    render(
+      <BackBar
+        place={notebookPlace('nb1')}
+        onPlace={vi.fn()}
+        actions={<button type="button">Share</button>}
+      />
+    );
+    const bar = screen.getByTestId('artifact-back');
+    expect(bar.lastElementChild).toBe(
+      screen.getByRole('button', { name: 'Share' })
+    );
+  });
+
   it('is not drawn for a place that is no open artifact', () => {
     const quiet = vi
       .spyOn(console, 'error')

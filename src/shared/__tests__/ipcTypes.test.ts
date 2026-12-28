@@ -51,7 +51,7 @@ import {
   readSpaceUid,
   readFilesSavedAll,
   readFilesUnsaved,
-  readDocumentRoomUid,
+  readItemRoomDoor,
 } from '../types/ipc.types';
 import { fileFolderOf } from '../files';
 import { readMenuState } from '../types/shell.types';
@@ -660,17 +660,29 @@ describe('the kernels of this machine', () => {
   });
 });
 
-describe('the room of a document', () => {
-  it('reads the uid of the document whose door is asked', () => {
-    expect(readDocumentRoomUid({ uid: '01JDOC' })).toBe('01JDOC');
-    expect(() => readDocumentRoomUid({ uid: '../x' })).toThrow(
-      'document-room:door takes uid as a uid'
+describe('the room of an artifact', () => {
+  it('reads the kind and the uid of the artifact whose door is asked', () => {
+    expect(readItemRoomDoor({ kind: 'document', uid: '01JDOC' })).toEqual({
+      kind: 'document',
+      uid: '01JDOC',
+    });
+    for (const kind of ['deck', 'spreadsheet', 'notebook']) {
+      expect(readItemRoomDoor({ kind, uid: '01JART' })).toEqual({
+        kind,
+        uid: '01JART',
+      });
+    }
+    expect(() => readItemRoomDoor({ kind: 'space', uid: '01JDOC' })).toThrow(
+      'item-room:door takes kind as one of document, deck, spreadsheet, notebook, not "space".'
     );
-    expect(() => readDocumentRoomUid({})).toThrow(
-      'document-room:door takes uid as a non-empty string.'
+    expect(() => readItemRoomDoor({ kind: 'deck', uid: '../x' })).toThrow(
+      'item-room:door takes uid as a uid'
     );
-    expect(() => readDocumentRoomUid('01JDOC')).toThrow(
-      'document-room:door takes an object'
+    expect(() => readItemRoomDoor({ kind: 'deck' })).toThrow(
+      'item-room:door takes uid as a non-empty string.'
+    );
+    expect(() => readItemRoomDoor('01JDOC')).toThrow(
+      'item-room:door takes an object'
     );
   });
 });

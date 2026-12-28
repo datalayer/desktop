@@ -4,9 +4,10 @@
  */
 
 /**
- * The door of a document's room — the main process's side.
+ * The door of the room of a space's artifact (a document, a deck, a
+ * spreadsheet, a notebook) — the main process's side.
  *
- * The renderer asks (`document-room:door {uid}`); this process asks
+ * The renderer asks (`item-room:door {kind, uid}`); this process asks
  * Spacer's door with the token it holds and hands back the answer:
  * where the room is, the room's own token and what the person may do in
  * it. The person's token never reaches the renderer; the room's token
@@ -15,7 +16,7 @@
  * One request per call, nothing kept: the room asks again only when its
  * token has to be renewed.
  *
- * `DocumentRoomDeps` takes the token, Spacer's address and `fetch` so the
+ * `ItemRoomDeps` takes the token, Spacer's address and `fetch` so the
  * tests run without Electron or the network.
  *
  * @module main/services/document-room
@@ -25,17 +26,18 @@ import { ipcMain } from 'electron';
 import log from 'electron-log/main';
 import { DEFAULT_PLANE_URLS } from '@datalayer/core/lib/config/planes';
 import {
-  DOCUMENT_ROOM_WORDS,
-  documentRoomDoorUrl,
-  documentRoomRefusalWords,
-  type DocumentRoomDoorAnswer,
+  itemRoomDoorUrl,
+  type ItemRoomDoorAnswer,
+  type ItemRoomKind,
+  itemRoomRefusalWords,
+  itemRoomWords,
 } from '../../shared/documentRoom';
-import { IPC, readDocumentRoomUid } from '../../shared/types/ipc.types';
+import { IPC, readItemRoomDoor } from '../../shared/types/ipc.types';
 import { sdkBridge } from './datalayer-sdk-bridge';
 import type { SignedDeps } from './signed-fetch';
 
 /** What the door needs of the world. */
-export interface DocumentRoomDeps extends SignedDeps {
+export interface ItemRoomDeps extends SignedDeps {
   /** Spacer's address. */
   spacerUrl: () => string;
 }
@@ -51,26 +53,29 @@ async function detailOf(response: Response): Promise<string> {
 }
 
 /**
- * Asks the door of a document's room, as the signed-in person.
+ * Asks the door of an artifact's room, as the signed-in person.
  *
  * @param deps - The token, Spacer's address, `fetch`.
- * @param uid - The document's uid.
+ * @param kind - The kind of room: the artifact's.
+ * @param uid - The artifact's uid.
  *
  * @returns The door's answer, or how it refused. Never throws.
  */
-export async function askDocumentRoomDoor(
-  deps: DocumentRoomDeps,
+export async function askItemRoomDoor(
+  deps: ItemRoomDeps,
+  kind: ItemRoomKind,
   uid: string
-): Promise<DocumentRoomDoorAnswer> {
+): Promise<ItemRoomDoorAnswer> {
+  const words = itemRoomWords(kind);
   const token = deps.token();
   if (!token) {
     return {
       ok: false,
       status: 401,
-      message: DOCUMENT_ROOM_WORDS.signedOut,
+      message: words.signedOut,
     };
   }
-  const doorUrl = documentRoomDoorUrl(deps.spacerUrl(), uid);
+  const doorUrl = itemRoomDoorUrl(deps.spacerUrl(), kind, uid);
   let response: Response;
   try {
     response = await deps.fetch(doorUrl, {
@@ -84,7 +89,7 @@ export async function askDocumentRoomDoor(
     return {
       ok: false,
       status: 0,
-      message: `${DOCUMENT_ROOM_WORDS.unreachable}: ${
+      message: `${words.unreachable}: ${
         error instanceof Error ? error.message : String(error)
       }`,
     };
@@ -94,7 +99,8 @@ export async function askDocumentRoomDoor(
       ok: false,
       status: response.status,
       message:
-        (await detailOf(response)) || documentRoomRefusalWords(response.status),
+        (await detailOf(response)) ||
+        itemRoomRefusalWords(kind, response.status),
     };
   }
   try {
@@ -103,13 +109,13 @@ export async function askDocumentRoomDoor(
     return {
       ok: false,
       status: response.status,
-      message: 'The door of this document did not answer a room.',
+      message: words.noRoom,
     };
   }
 }
 
 /** The app's world: the SDK bridge's token and Spacer address. */
-const deps: DocumentRoomDeps = {
+const deps: ItemRoomDeps = {
   token: () =>
     sdkBridge.isAuthenticated() ? sdkBridge.getConfig().token || null : null,
   spacerUrl: () =>
@@ -117,14 +123,15 @@ const deps: DocumentRoomDeps = {
   fetch: (input, init) => fetch(input, init),
 };
 
-/** Registers `document-room:door`. Called once, after the app is ready. */
-export function registerDocumentRoomIpc(): void {
-  ipcMain.handle(IPC.documentRoomDoor, async (_event, argument: unknown) => {
-    const uid = readDocumentRoomUid(argument);
-    const answer = await askDocumentRoomDoor(deps, uid);
+/** Registers `item-room:door`. Called once, after the app is ready. */
+export function registerItemRoomIpc(): void {
+  ipcMain.handle(IPC.itemRoomDoor, async (_event, argument: unknown) => {
+    const { kind, uid } = readItemRoomDoor(argument);
+    const answer = await askItemRoomDoor(deps, kind, uid);
     if (!answer.ok) {
       // The status and the sentence: never the token, never the answer.
-      log.warn('[Document room] the door refused:', {
+      log.warn('[Item room] the door refused:', {
+        kind,
         status: answer.status,
         message: answer.message,
       });

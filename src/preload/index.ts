@@ -418,8 +418,11 @@ const desktopAPI: DesktopAPI = {
     save: save => ipcRenderer.invoke(IPC.spaceFilesSave, save),
     rename: rename => ipcRenderer.invoke(IPC.spaceFilesRename, rename),
   },
-  documentRoom: {
-    door: uid => ipcRenderer.invoke(IPC.documentRoomDoor, { uid }),
+  itemRoom: {
+    door: (kind, uid) => ipcRenderer.invoke(IPC.itemRoomDoor, { kind, uid }),
+  },
+  sharing: {
+    services: () => ipcRenderer.invoke(IPC.sharingServices),
   },
   attention: {
     front: uid => ipcRenderer.invoke(IPC.attentionFront, { uid }),

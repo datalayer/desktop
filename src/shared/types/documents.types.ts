@@ -11,8 +11,7 @@
 
 /** A cloud space of the signed-in account. */
 export interface SpaceInfo {
-  id: string;
-  uid?: string;
+  uid: string;
   name: string;
   handle?: string;
   variant?: string;

@@ -21,7 +21,7 @@ import {
   spaceInfoOf,
 } from '../spaces';
 
-const library = { id: 'sp', uid: 'sp', name: 'Library', handle: 'library' };
+const library = { uid: 'sp', name: 'Library', handle: 'library' };
 
 describe('a space', () => {
   it('is read from a model, from its JSON, or from the platform’s record', () => {
@@ -29,11 +29,10 @@ describe('a space', () => {
       spaceInfoOf({
         toJSON: () => ({ uid: 'a', name: 'Team', handle: 'team' }),
       })
-    ).toMatchObject({ id: 'a', uid: 'a', name: 'Team', handle: 'team' });
+    ).toMatchObject({ uid: 'a', name: 'Team', handle: 'team' });
     expect(
       spaceInfoOf({ uid: 'b', name: 'Plain', variant: 'default' })
     ).toEqual({
-      id: 'b',
       uid: 'b',
       name: 'Plain',
       handle: undefined,
@@ -48,7 +47,7 @@ describe('a space', () => {
   });
 
   it('is the library or the default one first, else the first, else none', () => {
-    const other = { id: 'o', uid: 'o', name: 'Other' };
+    const other = { uid: 'o', name: 'Other' };
     expect(defaultSpaceOf([other, library])).toBe(library);
     expect(defaultSpaceOf([other])).toBe(other);
     expect(defaultSpaceOf([])).toBeNull();

@@ -20,10 +20,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import type { DocRoom } from '@datalayer/docs/lib/collaboration/room';
-import {
-  DocumentRoomRefusal,
-  openDocumentRoom,
-} from '../services/documentRoom';
+import { ItemRoomRefusal, openItemRoom } from '../services/documentRoom';
 
 /** Where a page stands with the room of its document. */
 export interface DocumentRoom {
@@ -63,9 +60,9 @@ export function useDocumentRoom(
       setAnswer({ uid, value: { id: uid, error: sentenceOf(error) } });
     };
     Promise.all([
-      openDocumentRoom(uid, {
+      openItemRoom('document', uid, {
         // The access was taken away while the document was open.
-        onRefused: (refusal: DocumentRoomRefusal) => refuse(refusal),
+        onRefused: (refusal: ItemRoomRefusal) => refuse(refusal),
       }),
       import('@datalayer/loro-sync'),
     ]).then(([options, { joinRoom }]) => {
