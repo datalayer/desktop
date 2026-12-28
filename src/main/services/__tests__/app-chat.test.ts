@@ -13,6 +13,7 @@ import { mkdtempSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LENT_TOKEN } from '../../../shared/sharing';
 
 const electron = vi.hoisted(() => ({
   userData: '',
@@ -100,7 +101,7 @@ describe('the deployments listed', () => {
       ) => void,
     ];
     expect(filter).toEqual({ urls: ['https://*/*'] });
-    const standIn = { Authorization: 'Bearer lent-by-the-main-process' };
+    const standIn = { Authorization: `Bearer ${LENT_TOKEN}` };
     const signed = { Authorization: 'Bearer person-token' };
     const sent = (method: string, url: string) => {
       let headers: Record<string, string> = {};

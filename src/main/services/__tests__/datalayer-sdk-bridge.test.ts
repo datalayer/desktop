@@ -71,6 +71,8 @@ describe('isTokenRefused', () => {
         Object.assign(new Error('x'), { name: 'TokenExpiredError' })
       )
     ).toBe(true);
+    // Core's SDK refuses an expired token before asking IAM.
+    expect(isTokenRefused(new Error('Token has expired'))).toBe(true);
     expect(isTokenRefused(refused(401))).toBe(true);
     expect(isTokenRefused(refused(403))).toBe(true);
     expect(isTokenRefused(refused(503))).toBe(false);

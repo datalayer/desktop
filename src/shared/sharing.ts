@@ -27,8 +27,15 @@
  * What the view sends where the person's token goes: a request that
  * carries it under an address the main process signs leaves with the
  * token in its place, and anywhere else it opens nothing.
+ *
+ * Shaped as a JWT because core's IAM store decodes every token it keeps
+ * (`storeToken`) and signs out on one it cannot read. It is unsigned
+ * (`alg: none`, no signature) and holds nothing but its name
+ * (`{"sub":"lent-by-the-main-process"}`), with no `exp`: IAM refuses it
+ * by itself, and core never reads it as expired.
  */
-export const LENT_TOKEN = 'lent-by-the-main-process';
+export const LENT_TOKEN =
+  'eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJzdWIiOiJsZW50LWJ5LXRoZS1tYWluLXByb2Nlc3MifQ.lent';
 
 /** What is shared: an artifact of a space, or a space. */
 export const SHARED_KINDS = [
