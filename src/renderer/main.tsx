@@ -183,7 +183,11 @@ import { ServiceProvider } from './contexts/ServiceContext';
 import { registerDesktopReactor } from './plugins/desktopReactor';
 import { desktopSessionActions } from './plugins/desktopSessionActions';
 import { desktopWays } from './plugins/sessionWays';
+import { trackInputModality } from './utils/inputModality';
 import './index.css';
+
+// A list entry wears its focus ring only after a key (index.css reads this).
+trackInputModality(document);
 
 // Suppress widget detachment errors that occur during cleanup
 window.addEventListener('error', event => {

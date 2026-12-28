@@ -26,6 +26,7 @@ const ADA: Person = {
   displayName: 'Ada Lovelace',
   email: 'ada@example.com',
   avatarUrl: '',
+  avatarIcon: '',
   origin: 'github',
   memberSince: '2026-03-02T09:00:00Z',
   roles: ['platform_member', 'platform_admin'],
@@ -79,6 +80,33 @@ describe('Profile', () => {
     expect(
       screen.getByRole('heading', { name: 'Profile', level: 2 })
     ).toBeInTheDocument();
+  });
+
+  it('draws the avatar the person chose, before their picture and their initial, and tells the header', async () => {
+    const onRead = vi.fn();
+    const { rerender } = render(
+      <Profile isAuthenticated active onRead={onRead} />
+    );
+    const identity = await screen.findByTestId('profile-identity');
+    // Nothing chosen, no picture: the initial.
+    expect(within(identity).getByRole('img')).toHaveTextContent('A');
+    expect(onRead).toHaveBeenCalledWith(ADA);
+
+    const chosen = {
+      ...ADA,
+      avatarUrl: 'https://example.com/ada.png',
+      avatarIcon: '@datalayer/icons-react:SpaceInvadersAlien1Icon',
+    };
+    account.profile.mockResolvedValue(chosen);
+    rerender(<Profile isAuthenticated active={false} onRead={onRead} />);
+    rerender(<Profile isAuthenticated active onRead={onRead} />);
+    await waitFor(() => expect(onRead).toHaveBeenLastCalledWith(chosen));
+    const avatar = within(screen.getByTestId('profile-identity')).getByRole(
+      'img'
+    );
+    expect(avatar).not.toHaveTextContent('A');
+    expect(avatar.querySelector('img')).toBeNull();
+    expect(account.profile).toHaveBeenCalledTimes(2);
   });
 
   it('lists the organizations and the teams, and says when there is none or they were not read', async () => {

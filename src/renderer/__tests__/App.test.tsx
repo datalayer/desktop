@@ -48,7 +48,7 @@ vi.mock('../contexts/ServiceContext', () => {
     },
     getAuthState: async () => ({
       isAuthenticated: auth.signedIn,
-      user: auth.signedIn ? { handle: 'ada' } : null,
+      user: auth.signedIn ? { uid: 'u-ada', handle: 'ada' } : null,
     }),
     isAuthenticated: () => auth.signedIn,
     logout: async () => undefined,
@@ -220,11 +220,13 @@ import App from '../App';
 const DECK = '/home/ada/q4.deck';
 let menuAction: (action: string) => void = () => undefined;
 const asked = vi.fn();
+const profile = vi.fn();
 
 beforeEach(() => {
   auth.signedIn = true;
   mounted.spaceFileEditors = 0;
   asked.mockReset().mockResolvedValue([]);
+  profile.mockReset().mockResolvedValue({ avatarIcon: 'space-invader' });
   const page = window as unknown as {
     desktopAPI: unknown;
     electronAPI: unknown;
@@ -244,6 +246,7 @@ beforeEach(() => {
       onOpen: () => () => undefined,
     },
     attention: { onFocus: () => () => undefined },
+    account: { profile },
     server: {
       approvals: async () => [],
       onApprovalsChanged: () => () => undefined,
@@ -457,6 +460,19 @@ describe('Spaces in the app', () => {
     );
     await waitFor(() => expect(front()).toBe('spaces/local'));
     expect(spaces().section).toBe('local');
+  });
+});
+
+describe('The chosen avatar', () => {
+  it('is read once for the person signed in, without opening Profile', async () => {
+    await started();
+    await waitFor(() => expect(profile).toHaveBeenCalledTimes(1));
+  });
+
+  it('is not read with nobody signed in', async () => {
+    auth.signedIn = false;
+    await started();
+    expect(profile).not.toHaveBeenCalled();
   });
 });
 

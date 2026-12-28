@@ -409,6 +409,11 @@ export function isTokenRefused(error: unknown): boolean {
   if ((error as { name?: unknown }).name === 'TokenExpiredError') {
     return true;
   }
+  // Core's SDK reads the token's expiry before it sends anything
+  // (`validateToken`): an expired token is refused without IAM being asked.
+  if ((error as { message?: unknown }).message === 'Token has expired') {
+    return true;
+  }
   const status = (error as { response?: { status?: unknown } }).response
     ?.status;
   return status === 401 || status === 403;

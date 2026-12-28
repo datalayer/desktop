@@ -20,7 +20,7 @@ The builds are not signed. On first launch:
 - **macOS**: right-click the app, then **Open** (or System Settings → Privacy
   & Security → **Open Anyway**).
 - **Windows**: on the SmartScreen warning, **More info**, then **Run anyway**.
-- **Linux**: `chmod +x Datalayer.Desktop-*.AppImage`, then run it.
+- **Linux**: `chmod +x Datalayer-Desktop-*.AppImage`, then run it.
 
 The app does not update itself: a new version is a new download.
 

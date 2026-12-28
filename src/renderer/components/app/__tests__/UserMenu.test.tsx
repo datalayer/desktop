@@ -133,6 +133,27 @@ describe('UserMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull();
   });
 
+  it('draws the avatar the person chose in place of their initial, on the button and in the menu', () => {
+    const { unmount } = render(<Host open />);
+    expect(within(avatar()).getByRole('img')).toHaveTextContent('A');
+    unmount();
+
+    render(
+      <Host
+        open
+        user={{
+          ...USER,
+          avatarIcon: '@datalayer/icons-react:SpaceInvadersAlien1Icon',
+        }}
+      />
+    );
+    const drawn = [
+      within(avatar()).getByRole('img'),
+      within(screen.getByTestId('user-menu-identity')).getByRole('img'),
+    ];
+    drawn.forEach(one => expect(one).not.toHaveTextContent('A'));
+  });
+
   it('is reached with the keyboard: Tab comes to the avatar, Enter opens the menu, an entry is chosen with Enter', async () => {
     const user = userEvent.setup();
     render(<Host />);
