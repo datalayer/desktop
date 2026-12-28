@@ -194,16 +194,21 @@
         }
       ],
       "mergeASARs": true,
-      "singleArchFiles": "node_modules/**/*.node"
+      "singleArchFiles": "node_modules/**/*.node",
+      "artifactName": "Datalayer-Desktop-${version}-${arch}.${ext}"
     },
     "linux": {
       "target": "AppImage",
       "category": "Development",
-      "icon": "resources/icon.png"
+      "icon": "resources/icon.png",
+      "artifactName": "Datalayer-Desktop-${version}.${ext}"
     },
     "win": {
       "target": "nsis",
       "icon": "resources/icon.png"
+    },
+    "nsis": {
+      "artifactName": "Datalayer-Desktop-Setup-${version}.${ext}"
     }
   },
   "overrides": {
