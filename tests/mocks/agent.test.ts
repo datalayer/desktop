@@ -191,10 +191,10 @@ describe('the stub agent', () => {
     expect(first.type).toBe('agent.snapshot');
     const pending = (
       first.payload as {
-        approvals: Array<{ id: string; status: string; tool_args: unknown }>;
+        approvals: Array<{ uid: string; status: string; tool_args: unknown }>;
       }
     ).approvals.filter(a => a.status === 'pending');
-    expect(pending.map(a => a.id)).toEqual([`approval-${session.uid}`]);
+    expect(pending.map(a => a.uid)).toEqual([`approval-${session.uid}`]);
     expect(pending[0].tool_args).toEqual({
       command: 'git push',
       _class: 'execute',
@@ -206,14 +206,14 @@ describe('the stub agent', () => {
     socket.send(
       JSON.stringify({
         type: 'tool_approval_decision',
-        approvalId: pending[0].id,
+        approvalId: pending[0].uid,
         approved: false,
       })
     );
     const after = (await next).payload as { pendingApprovalCount: number };
     expect(after.pendingApprovalCount).toBe(0);
     expect((await get('/stub/decisions')).decisions).toEqual([
-      { approvalId: pending[0].id, approved: false },
+      { approvalId: pending[0].uid, approved: false },
     ]);
     socket.close();
   });

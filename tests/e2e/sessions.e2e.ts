@@ -197,7 +197,7 @@ test('an approval raised on this machine is answered from the chat’s banner, a
         ).decisions,
       { timeout: 30_000 }
     )
-    .toContainEqual({ approvalId: approval.id, approved: false });
+    .toContainEqual({ approvalId: approval.uid, approved: false });
   // The banner is gone; the page says what was decided, in the place's words.
   await expect(window.getByText(/tool approvals? pending/)).toHaveCount(0, {
     timeout: 30_000,
