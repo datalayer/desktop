@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.17
+
+0.1.16 was not released: its release stopped on a missing changelog section. 0.1.17 carries its changes.
+
+- **JupyterLab 4.7**: the app builds on JupyterLab 4.7 (`@jupyterlab/services` 7.7); 4.6 is no longer supported.
+- `@datalayer/loro-sync` 2.2.2, on `loro-crdt` 1.21.3: importing many updates into a shared document no longer slows down as the document grows.
+
 ## 0.1.15
 
 - **Share opens for the person signed in.** The Share panel said "Sign in to Datalayer to share" to everybody, signed in or not: it now opens on who has access, as on the web.
