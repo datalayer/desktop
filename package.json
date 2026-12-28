@@ -1,6 +1,6 @@
 {
   "name": "@datalayer/desktop",
-  "version": "0.1.15",
+  "version": "0.1.16",
   "description": "Datalayer Desktop - Official desktop application",
   "main": "dist/main/index.js",
   "author": "Datalayer",
@@ -63,7 +63,7 @@
     "@datalayer/loro-sync": "^2.2.1",
     "@datalayer/primer-addons": "^1.0.68",
     "@datalayer/reactor": "^1.5.11",
-    "@jupyterlab/services": "^7.0.0",
+    "@jupyterlab/services": "^7.7.0",
     "@lexical/code": "0.49.0",
     "@lexical/link": "0.49.0",
     "@lexical/list": "0.49.0",
