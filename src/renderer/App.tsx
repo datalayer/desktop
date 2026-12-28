@@ -318,6 +318,35 @@ const App: React.FC = () => {
     };
   }, [authService]);
 
+  // The client's own copy of the person carries no chosen avatar: read IAM's
+  // whole profile once for each person signed in or restored, so the header
+  // and its menu show it from launch, not only once Profile has been opened.
+  const signedInUid = isAuthenticated ? user?.uid : undefined;
+  useEffect(() => {
+    if (!signedInUid) {
+      return;
+    }
+    let current = true;
+    window.desktopAPI.account.profile().then(
+      person => {
+        if (!current) {
+          return;
+        }
+        setUser(shown =>
+          shown &&
+          shown.uid === signedInUid &&
+          (shown.avatarIcon ?? '') !== person.avatarIcon
+            ? { ...shown, avatarIcon: person.avatarIcon }
+            : shown
+        );
+      },
+      error => logger.warn('[Auth] The profile could not be read:', error)
+    );
+    return () => {
+      current = false;
+    };
+  }, [signedInUid]);
+
   // Preload components and listen for menu actions
   useEffect(() => {
     const initializeApp = async () => {
