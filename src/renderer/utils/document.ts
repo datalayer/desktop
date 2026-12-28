@@ -4,7 +4,7 @@
  */
 
 /**
- * Document editor utility functions for runtime connectivity and collaboration.
+ * Document editor utility functions for runtime connectivity.
  *
  * @module renderer/utils/document
  */
@@ -88,22 +88,4 @@ export async function waitForRuntimeReady(
  */
 export function onLexicalError(_error: Error): void {
   // Lexical error handling (logging removed)
-}
-
-/**
- * Build WebSocket URL for collaboration.
- * @param spacerRunUrl - Base spacer service URL
- * @param token - Authentication token
- * @param documentId - Document identifier
- * @returns WebSocket URL or null if inputs invalid
- */
-export function buildCollaborationWebSocketUrl(
-  spacerRunUrl: string | undefined,
-  token: string | undefined,
-  documentId: string
-): string | null {
-  if (!spacerRunUrl || !token) return null;
-
-  const spacerWsUrl = spacerRunUrl.replace(/^http/, 'ws');
-  return `${spacerWsUrl}/api/spacer/v1/lexical/ws/${documentId}?token=${token}`;
 }

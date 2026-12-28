@@ -1044,7 +1044,7 @@ export default defineConfig({
         'electron-log/renderer',
         'prismjs',
         // Collaboration dependencies
-        '@datalayer/lexical-loro',
+        '@datalayer/loro-sync',
       ],
       exclude: [
         'react-router-dom',

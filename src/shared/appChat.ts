@@ -44,6 +44,7 @@ import {
 } from '@datalayer/agent-runtimes/lib/agents/agents/agentspec';
 import type { ProtocolConfig } from '@datalayer/agent-runtimes/lib/types/protocol';
 import { sessionsPathOf } from '@datalayer/agent-runtimes/lib/portable/addresses';
+import { LENT_TOKEN } from './sharing';
 
 /** A deployment of the person's that can be talked to now. */
 export type AppChatHandle = {
@@ -1031,10 +1032,10 @@ export function pendingApprovalsOf(
       approval =>
         approval.status === 'pending' &&
         text(approval.agent_id) === agentId &&
-        text(approval.id)
+        text(approval.uid)
     )
     .map(approval => ({
-      id: text(approval.id),
+      id: text(approval.uid),
       toolName: text(approval.tool_name),
       ...(text(approval.note) ? { toolDescription: text(approval.note) } : {}),
       args: record(approval.tool_args),
@@ -1121,15 +1122,38 @@ export function lentHeaders(
   token: string | null | undefined,
   prefixes: readonly string[]
 ): Record<string, string> {
-  if (!token || !signsRequest(url, prefixes)) {
+  if (!signsRequest(url, prefixes)) {
+    return headers;
+  }
+  return withLentToken(headers, token);
+}
+
+/**
+ * The headers of a request the main process signs: the person's token
+ * where the view sent none, an empty bearer, or the stand-in it holds in
+ * the token's place ({@link LENT_TOKEN}). A request that carries a bearer
+ * of its own keeps it.
+ *
+ * @param headers - The headers the view sent.
+ * @param token - The person's Datalayer token, held by the main process.
+ *
+ * @returns The headers to send.
+ */
+export function withLentToken(
+  headers: Record<string, string>,
+  token: string | null | undefined
+): Record<string, string> {
+  if (!token) {
     return headers;
   }
   const sent = Object.keys(headers).find(
     key => key.toLowerCase() === 'authorization'
   );
+  const bearer = sent === undefined ? '' : (headers[sent] ?? '');
   const unsigned =
     sent === undefined ||
-    /^bearer\s*(undefined|null)?\s*$/i.test(headers[sent] ?? '');
+    /^bearer\s*(undefined|null)?\s*$/i.test(bearer) ||
+    bearer.replace(/^bearer\s+/i, '').trim() === LENT_TOKEN;
   if (!unsigned) {
     return headers;
   }

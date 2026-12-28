@@ -46,7 +46,7 @@ const snapshot = (approvals: unknown[]) =>
   });
 
 const A1 = {
-  id: 'a1',
+  uid: 'a1',
   agent_id: 'default',
   tool_name: 'Run git push',
   tool_args: { command: 'git push', _class: 'execute' },
@@ -153,7 +153,7 @@ describe('the approvals', () => {
     }> = [];
     let readAgain: { status: number; body: unknown } = {
       status: 200,
-      body: { approval: { id: 'd1', status: 'pending' } },
+      body: { approval: { uid: 'd1', status: 'pending' } },
     };
     const fetchFake = (async (
       input: string | URL | Request,
@@ -171,7 +171,7 @@ describe('the approvals', () => {
           JSON.stringify({
             approvals: [
               {
-                id: 'd1',
+                uid: 'd1',
                 agent_id: 'desk',
                 tool_name: 'send_email',
                 tool_args: { to: 'ada@example.com' },
@@ -238,7 +238,7 @@ describe('the approvals', () => {
 
     readAgain = {
       status: 200,
-      body: { approval: { id: 'd1', status: 'approved' } },
+      body: { approval: { uid: 'd1', status: 'approved' } },
     };
     expect(
       (

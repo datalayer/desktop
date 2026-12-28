@@ -4,23 +4,25 @@
  */
 
 /**
- * A document of a space, edited with others: its code cells run where the
- * toolbar says (`hooks/useKernelSource`) — the live cloud runtime started
- * last by default, Pyodide in the app or this machine when picked. The
- * editor is rebuilt when the source changes.
+ * A document of a space, edited with others in its room: the door is asked
+ * once when the document opens (`hooks/useDocumentRoom`), the people who
+ * are there and a *View only* label are drawn above the text, and a door
+ * that refuses is said in place of the document.
+ *
+ * Its code cells run where the toolbar says (`hooks/useKernelSource`) —
+ * the live cloud runtime started last by default, Pyodide in the app or
+ * this machine when picked. The editor is rebuilt when the source changes;
+ * the room is not.
  *
  * @module renderer/pages/DocumentEditor
  */
 
-import React, { useEffect, useRef, useState } from 'react';
+import React from 'react';
 import { Box } from '@datalayer/primer-addons';
 import { DocumentViewProps } from '../../shared/types';
 import { LexicalEditor } from '../components/lexical/LexicalEditor';
 import { KernelSourceNotice } from '../components/runtime/KernelSourceNotice';
-import {
-  LexicalCollaborationService,
-  type LexicalCollaborationConfig,
-} from '../services/lexicalCollaboration';
+import { useDocumentRoom } from '../hooks/useDocumentRoom';
 import { useSpaceKernelSource } from '../hooks/useKernelSource';
 
 /**
@@ -29,30 +31,11 @@ import { useSpaceKernelSource } from '../hooks/useKernelSource';
 const DocumentEditor: React.FC<DocumentViewProps> = ({ selectedDocument }) => {
   const kernelSource = useSpaceKernelSource();
   const serviceManager = kernelSource.manager;
-  const [collaborationConfig, setCollaborationConfig] =
-    useState<LexicalCollaborationConfig | null>(null);
-
-  // Setup collaboration, once for a document: renamed, it is the same one.
-  const documentNow = useRef(selectedDocument);
-  documentNow.current = selectedDocument;
-  const documentId = selectedDocument?.id;
-  useEffect(() => {
-    const setup = async () => {
-      const document = documentNow.current;
-      if (!document) return;
-
-      try {
-        const collabService = LexicalCollaborationService.getInstance();
-        // Setup collaboration with document (supports both DocumentData and LexicalJSON)
-        const config = await collabService.setupCollaboration(document);
-        setCollaborationConfig(config || null);
-      } catch (err) {
-        console.error('[DocumentEditor] Collaboration setup error:', err);
-      }
-    };
-
-    setup();
-  }, [documentId]);
+  // The room, once for a document: renamed, it is the same one.
+  const uid = selectedDocument?.uid;
+  const collaboration = useDocumentRoom(
+    typeof uid === 'string' && uid ? uid : selectedDocument?.id
+  );
 
   // The source is starting: the editor is drawn with its manager.
   if (!serviceManager) {
@@ -91,7 +74,7 @@ const DocumentEditor: React.FC<DocumentViewProps> = ({ selectedDocument }) => {
       >
         <LexicalEditor
           key={`lexical-${selectedDocument?.uid || 'new'}-${kernelSource.key}`}
-          collaboration={collaborationConfig || undefined}
+          collaboration={collaboration}
           editable={true}
           source={kernelSource.source}
           onSourceSelected={kernelSource.pick}

@@ -30,6 +30,7 @@ import {
   readHoldResolution,
   readPermissionChange,
   readProductUid,
+  readSharedItem,
   readSiteOrigin,
   readSwitch,
   readAgentPath,
@@ -51,6 +52,7 @@ import {
   readSpaceUid,
   readFilesSavedAll,
   readFilesUnsaved,
+  readItemRoomDoor,
 } from '../types/ipc.types';
 import { fileFolderOf } from '../files';
 import { readMenuState } from '../types/shell.types';
@@ -655,6 +657,64 @@ describe('the kernels of this machine', () => {
     );
     expect(() => readLocalJupyterEnsure(null)).toThrow(
       'jupyter:ensure takes an object'
+    );
+  });
+});
+
+describe('the room of an artifact', () => {
+  it('reads the kind and the uid of the artifact whose door is asked', () => {
+    expect(readItemRoomDoor({ kind: 'document', uid: '01JDOC' })).toEqual({
+      kind: 'document',
+      uid: '01JDOC',
+    });
+    for (const kind of ['deck', 'spreadsheet', 'notebook']) {
+      expect(readItemRoomDoor({ kind, uid: '01JART' })).toEqual({
+        kind,
+        uid: '01JART',
+      });
+    }
+    expect(() => readItemRoomDoor({ kind: 'space', uid: '01JDOC' })).toThrow(
+      'item-room:door takes kind as one of document, deck, spreadsheet, notebook, not "space".'
+    );
+    expect(() => readItemRoomDoor({ kind: 'deck', uid: '../x' })).toThrow(
+      'item-room:door takes uid as a uid'
+    );
+    expect(() => readItemRoomDoor({ kind: 'deck' })).toThrow(
+      'item-room:door takes uid as a non-empty string.'
+    );
+    expect(() => readItemRoomDoor('01JDOC')).toThrow(
+      'item-room:door takes an object'
+    );
+  });
+});
+
+describe('the item the Share panel shows', () => {
+  it('reads a kind that is shared and a uid, and refuses anything else', () => {
+    for (const kind of [
+      'notebook',
+      'document',
+      'deck',
+      'spreadsheet',
+      'space',
+    ]) {
+      expect(
+        readSharedItem({ kind, uid: '01JART' }, 'sharing:services')
+      ).toEqual({ kind, uid: '01JART' });
+    }
+    // Only the kind and the uid are kept.
+    expect(
+      readSharedItem({ kind: 'deck', uid: '01J', name: 'x' }, 'sharing:closed')
+    ).toEqual({ kind: 'deck', uid: '01J' });
+    expect(() =>
+      readSharedItem({ kind: 'team', uid: '01J' }, 'sharing:services')
+    ).toThrow(
+      'sharing:services takes kind as one of notebook, document, deck, spreadsheet, space, not "team".'
+    );
+    expect(() =>
+      readSharedItem({ kind: 'deck', uid: '../x' }, 'sharing:services')
+    ).toThrow('sharing:services takes uid as a uid');
+    expect(() => readSharedItem(undefined, 'sharing:services')).toThrow(
+      'sharing:services takes an object'
     );
   });
 });

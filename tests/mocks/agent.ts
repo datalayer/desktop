@@ -29,8 +29,9 @@
  * - `POST /api/v1/agents/agents/{agent}/ag-ui/`: one turn answered by the
  *   fake harness as AG-UI events, a diff display on the second turn;
  * - the approvals websocket `/api/v1/tool-approvals/ws`: `agent.snapshot`
- *   out, `tool_approval_decision` in; one approval raised
- *   per session opened, `git push`, pending until decided;
+ *   out (each approval named by its `uid`), `tool_approval_decision` in;
+ *   one approval raised per session opened, `git push`, pending until
+ *   decided;
  * - `GET /stub/decisions`, `POST /stub/sessions` and `POST /stub/approvals`
  *   `{uid}` (the suite's own back door: the decisions taken, a session
  *   planted, an approval raised for a session that exists).
@@ -270,12 +271,12 @@ function serve(): Promise<void> {
       if (socket.readyState === 1) socket.send(message);
     }
   };
-  const raise = (uid: string) => {
+  const raise = (sessionUid: string) => {
     approvals.push({
-      id: `approval-${uid}`,
+      uid: `approval-${sessionUid}`,
       agent_id: 'default',
       tool_name: 'Run git push',
-      tool_call_id: `call-${uid}`,
+      tool_call_id: `call-${sessionUid}`,
       tool_args: { command: 'git push', _class: 'execute' },
       status: 'pending',
       created_at: new Date().toISOString(),
@@ -645,7 +646,7 @@ function serve(): Promise<void> {
           typeof message.approvalId === 'string' &&
           typeof message.approved === 'boolean'
         ) {
-          const approval = approvals.find(a => a.id === message.approvalId);
+          const approval = approvals.find(a => a.uid === message.approvalId);
           if (approval && approval.status === 'pending') {
             approval.status = message.approved ? 'approved' : 'rejected';
             decisions.push({

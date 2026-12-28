@@ -86,6 +86,14 @@ export type {
 } from '../apps';
 
 export type { FileKind, RecentFile, SaveRefusal } from '../files';
+import {
+  isItemRoomKind,
+  ITEM_ROOM_KINDS,
+  type ItemRoomKind,
+} from '../documentRoom';
+export type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
+import { isSharedKind, SHARED_KINDS, type SharedItem } from '../sharing';
+export type { SharedItem, SharingServices } from '../sharing';
 export type {
   SpaceFile,
   SpaceFileCreate,
@@ -278,6 +286,14 @@ export const IPC = {
   spaceFilesSave: 'space-files:save',
   /** {@link SpaceFileRename} → void: a deck or a spreadsheet renamed. */
   spaceFilesRename: 'space-files:rename',
+  /** `{kind, uid}` → {@link ItemRoomDoorAnswer}: the door of the room of a space's artifact, asked with the token the main process holds. */
+  itemRoomDoor: 'item-room:door',
+  /** {@link SharedItem} → {@link SharingServices}: the Share panel opens on an item — its sharing is the one signed; Spacer's and IAM's addresses; rejects signed out. */
+  sharingServices: 'sharing:services',
+  /** {@link SharedItem} → void: the Share panel of that item closed; its sharing is signed no longer. */
+  sharingClosed: 'sharing:closed',
+  /** → {@link Identity}: who is signed in, from what the main process holds; never the token. */
+  accountIdentity: 'account:identity',
 } as const;
 
 /** One of the channels. */
@@ -1107,4 +1123,30 @@ export function readSpaceFileRename(value: unknown): SpaceFileRename {
     name: text(given, 'name', channel),
     description: optionalText(given, 'description', channel) ?? '',
   };
+}
+
+/** `item-room:door {kind, uid}`: the kind and the uid of a space's artifact. */
+export function readItemRoomDoor(value: unknown): {
+  kind: ItemRoomKind;
+  uid: string;
+} {
+  const channel = IPC.itemRoomDoor;
+  const kind = text(record(value, channel), 'kind', channel);
+  if (!isItemRoomKind(kind)) {
+    throw new Error(
+      `${channel} takes kind as one of ${ITEM_ROOM_KINDS.join(', ')}, not ${JSON.stringify(kind)}.`
+    );
+  }
+  return { kind, uid: readProductUid(value, channel) };
+}
+
+/** `sharing:services` and `sharing:closed` `{kind, uid}`: the item the Share panel shows. */
+export function readSharedItem(value: unknown, channel: string): SharedItem {
+  const kind = text(record(value, channel), 'kind', channel);
+  if (!isSharedKind(kind)) {
+    throw new Error(
+      `${channel} takes kind as one of ${SHARED_KINDS.join(', ')}, not ${JSON.stringify(kind)}.`
+    );
+  }
+  return { kind, uid: readProductUid(value, channel) };
 }

@@ -37,6 +37,7 @@ import {
   registerLocalFilesIpc,
 } from './services/local-files';
 import { registerSpaceFilesIpc } from './services/space-files';
+import { registerItemRoomIpc } from './services/document-room';
 
 // A file opened with the app reaches the launch that runs: a second launch
 // hands its files over and ends here.
@@ -45,12 +46,14 @@ const onlyLaunch = followFilesTheOsAsks();
 // Services
 import { sdkBridge } from './services/datalayer-sdk-bridge';
 import { websocketProxy } from './services/websocket-proxy';
-import { LoroWebSocketAdapter } from './services/loro-websocket-adapter';
 import {
   appChatUserToken,
   forgetAppChats,
   lendTokenToAppChats,
   listAppChatDeployments,
+  sharingClosedOn,
+  sharingOpenedOn,
+  sharingServicesOf,
 } from './services/app-chat';
 import {
   registerSessionsIpc,
@@ -68,7 +71,8 @@ import { registerReadyIpc } from './services/ready';
 import { registerServerIpc } from './services/server';
 import { productAttention } from './services/product-attention';
 import { appAccount, registerAccountIpc } from './services/account';
-import { IPC, readSwitch } from '../shared/types/ipc.types';
+import { IPC, readSharedItem, readSwitch } from '../shared/types/ipc.types';
+import { SHARING_WORDS } from '../shared/sharing';
 import { readMenuState } from '../shared/types/shell.types';
 
 // Type definitions
@@ -424,8 +428,8 @@ function registerIPCHandlers(): void {
     if (Array.isArray(spaces)) {
       for (const space of spaces) {
         try {
-          if (space && typeof space === 'object' && 'id' in space) {
-            const items = await sdkBridge.call('get_space_items', space.id);
+          if (space && typeof space === 'object' && 'uid' in space) {
+            const items = await sdkBridge.call('get_space_items', space.uid);
             if (Array.isArray(items)) {
               const notebooks = items.filter(
                 (item): item is Record<string, unknown> =>
@@ -559,6 +563,20 @@ function registerIPCHandlers(): void {
   // A deployed application's agent: the person's deployments,
   // listed here with the token the main process holds; their always-on
   // runtimes are the only ones the session lends it to.
+  // Where the Share panel keeps the sharing of the item it opens on: the
+  // addresses only; the token is lent to the requests of that item's
+  // sharing, never handed over.
+  ipcMain.handle(IPC.sharingServices, async (_event, argument: unknown) => {
+    const item = readSharedItem(argument, IPC.sharingServices);
+    if (!sdkBridge.isAuthenticated()) {
+      throw new Error(SHARING_WORDS.signedOut);
+    }
+    sharingOpenedOn(item);
+    return sharingServicesOf();
+  });
+  ipcMain.handle(IPC.sharingClosed, async (_event, argument: unknown) => {
+    sharingClosedOn(readSharedItem(argument, IPC.sharingClosed));
+  });
   ipcMain.handle('app-chat:list-deployments', async () =>
     listAppChatDeployments()
   );
@@ -692,87 +710,6 @@ function registerIPCHandlers(): void {
 
     return { success: true };
   });
-
-  // Loro collaboration handlers
-  const loroAdapters = new Map<string, LoroWebSocketAdapter>();
-
-  ipcMain.handle(
-    'loro:connect',
-    async (
-      _,
-      {
-        adapterId,
-        websocketUrl,
-        token,
-      }: { adapterId: string; websocketUrl: string; token?: string }
-    ) => {
-      const mainWindow = getMainWindow();
-      if (!mainWindow) {
-        throw new Error('Main window not available');
-      }
-
-      // Check if adapter already exists
-      let adapter = loroAdapters.get(adapterId);
-      if (adapter) {
-        // Adapter already exists, check if connected
-        if (adapter.isConnected()) {
-          return { success: true, status: 'already-connected' };
-        } else {
-          // Dispose old adapter and create new one
-          adapter.dispose();
-        }
-      }
-
-      // Create new adapter with auth token
-      adapter = new LoroWebSocketAdapter(
-        adapterId,
-        websocketUrl,
-        mainWindow,
-        token
-      );
-      loroAdapters.set(adapterId, adapter);
-      adapter.connect();
-
-      log.debug(`[Loro] Created adapter ${adapterId} for ${websocketUrl}`);
-      return { success: true, status: 'connecting' };
-    }
-  );
-
-  ipcMain.handle(
-    'loro:disconnect',
-    async (_, { adapterId }: { adapterId: string }) => {
-      const adapter = loroAdapters.get(adapterId);
-      if (adapter) {
-        adapter.dispose();
-        loroAdapters.delete(adapterId);
-        log.debug(`[Loro] Disposed adapter ${adapterId}`);
-      }
-      return { success: true };
-    }
-  );
-
-  ipcMain.handle(
-    'loro:send-message',
-    async (_, { adapterId, data }: { adapterId: string; data: unknown }) => {
-      const adapter = loroAdapters.get(adapterId);
-      if (!adapter) {
-        throw new Error(`Loro adapter ${adapterId} not found`);
-      }
-
-      adapter.send(data);
-      return { success: true };
-    }
-  );
-
-  // Clean up adapters when window is closed
-  const mainWindow = getMainWindow();
-  if (mainWindow) {
-    mainWindow.on('close', () => {
-      loroAdapters.forEach(adapter => adapter.dispose());
-      loroAdapters.clear();
-      log.debug('[Loro] Cleaned up all adapters on window close');
-    });
-  }
 }
 
 /**
@@ -798,6 +735,8 @@ async function main(): Promise<void> {
     registerLocalJupyterIpc();
     // The decks and the spreadsheets of a space, on the platform.
     registerSpaceFilesIpc();
+    // The door of the room of a space's artifact, asked with the token this process holds.
+    registerItemRoomIpc();
 
     // Lend the person's token to the chats of their applications only
     lendTokenToAppChats();

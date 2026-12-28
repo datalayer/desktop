@@ -25,6 +25,7 @@ import {
   type AgentFound,
   type DesktopSettings,
   groupsOf,
+  identityOf,
   namesAsked,
   type Profile,
   type ProfileNames,
@@ -234,6 +235,12 @@ export function registerAccountIpc(account: AccountCalls): void {
       });
       throw error;
     });
+  // Who is signed in, from the session held here: the token stays here.
+  ipcMain.handle(IPC.accountIdentity, async () => {
+    // A stored token kept while IAM did not answer is checked again first.
+    await sdkBridge.retryRestore();
+    return identityOf(sdkBridge.getAuthState());
+  });
   ipcMain.handle(IPC.accountProfile, () =>
     logged('profile', () => account.profile())
   );

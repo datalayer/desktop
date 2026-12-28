@@ -12,10 +12,22 @@
  * was typed meanwhile: the changes are counted here (`onChange`), and one
  * made while the file was being written keeps the file unsaved.
  *
+ * A spreadsheet of a space is given its room (`collaboration`): the grid
+ * joins it (the CRDT is loaded then, not with this module), the people in
+ * it are at the end of the grid's toolbar, and the grid says itself when
+ * it is view only or offline. What the room brings when it is first synced
+ * is what is kept, not a change to save.
+ *
  * @module renderer/components/files/CellsFileBody
  */
 
-import { forwardRef, useImperativeHandle, useMemo, useRef } from 'react';
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+} from 'react';
 import { Notice } from '@datalayer/primer-addons';
 import { AlertIcon } from '@primer/octicons-react';
 import {
@@ -40,7 +52,7 @@ export function workbookOfText(
 }
 
 const CellsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
-  ({ text, stem, write, onDirty }, ref) => {
+  ({ text, stem, write, onDirty, collaboration, onViewOnly }, ref) => {
     const read = useMemo(() => workbookOfText(text), [text]);
     const editor = useRef<SpreadsheetEditorHandle>(null);
     // The changes of the workbook, counted; the count the last write took;
@@ -62,6 +74,39 @@ const CellsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
       }),
       [onDirty]
     );
+    // In a room: told when the room's state changes, never on a cell edit.
+    const inRoom = collaboration !== undefined;
+    const refused = 'refusal' in read;
+    useEffect(() => {
+      const model = inRoom && !refused ? editor.current?.model() : undefined;
+      if (!model) {
+        return;
+      }
+      let synced = false;
+      let settled: ReturnType<typeof setTimeout> | undefined;
+      const stop = model.subscribeCollaboration(state => {
+        // Only a synced room says what the person may do: connecting or
+        // cut off, what was last known (the door's, or the room's) stays.
+        if (state?.synced) {
+          onViewOnly?.(Boolean(state.readOnly));
+        }
+        if (state?.synced && !synced) {
+          synced = true;
+          // The room says it is synced, then hands the model its workbook:
+          // "nothing to save" is said once that has landed.
+          settled = setTimeout(() => {
+            written.current = changes.current;
+            changedSince.current = false;
+            editor.current?.markSaved();
+            onDirty(false);
+          }, 0);
+        }
+      });
+      return () => {
+        clearTimeout(settled);
+        stop();
+      };
+    }, [inRoom, refused, onDirty, onViewOnly]);
     if ('refusal' in read) {
       return (
         <Notice tone="danger" icon={AlertIcon} sx={{ m: 3 }}>
@@ -73,6 +118,7 @@ const CellsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
       <SpreadsheetEditor
         ref={editor}
         defaultValue={read.workbook}
+        {...(collaboration ? { collaboration } : {})}
         fileName={stem}
         height="100%"
         hideSave

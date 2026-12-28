@@ -4,15 +4,25 @@
  */
 
 /**
- * A deck or a spreadsheet of a Datalayer space, edited: the item's content
- * read from the platform (`space-files:read`), drawn in the editor of the
- * file of its kind (`pages/FileEditor`'s bodies: a deck's YAML in the deck
- * editor, a workbook's JSON in the spreadsheet editor), and saved back to
- * the platform whole (`space-files:save`).
+ * A deck or a spreadsheet of a Datalayer space, edited with others in its
+ * room: the item's content read from the platform (`space-files:read`),
+ * drawn in the editor of the file of its kind (`pages/FileEditor`'s
+ * bodies: a deck's YAML in the deck editor, a workbook's JSON in the
+ * spreadsheet editor), which joins the item's room (`hooks/useItemRoom`).
  *
- * - **Save** (the button, ⌘S / Ctrl+S while the page shows) sends what the
- *   editor holds. A save the platform refuses is said in its own sentence,
- *   and the changes stay unsaved.
+ * - **The room.** Its door is asked once, beside the read of the item.
+ *   Everybody with the item open edits one deck or one workbook: who else
+ *   is there is in the editor's own bar, and the room keeps every change
+ *   as it is made. Nothing is drawn outside the room — an edit made there
+ *   would be one nobody else sees — and a door that refuses is said in
+ *   place of the item. Somebody the item is shared with to view reads it:
+ *   the header says *View only* and offers no save.
+ * - **Save** (the button, ⌘S / Ctrl+S while the page shows) writes what
+ *   the editor holds as the item's content on the platform
+ *   (`space-files:save`): the copy its readers, the Library and agents
+ *   read. A save the platform refuses is said in its own sentence, and the
+ *   changes stay unsaved.
+ * - **Share** opens who the item is shared with (`components/sharing`).
  * - **Back to Cloud spaces** asks first when changes are not saved: save
  *   and leave, leave without saving, or stay. The sidebar's close asks the
  *   same (`SpaceFileEditorHandle.leave`).
@@ -47,7 +57,10 @@ import {
   type SpaceFile,
   SPACE_FILES_WORDS,
 } from '../../shared/spaceFiles';
+import { ITEM_ROOM_WORDS } from '../../shared/documentRoom';
 import type { FileBodyHandle } from '../components/files/types';
+import ShareControl from '../components/sharing/ShareControl';
+import { useItemRoom } from '../hooks/useItemRoom';
 import { useUnsavedGuard } from '../contexts/UnsavedGuardContext';
 import { saveKeyOf } from '../hooks/useLocalFiles';
 import { FILE_ICONS } from '../navigation/icons';
@@ -85,6 +98,13 @@ const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
     const [dirty, setDirty] = useState(false);
     const [saving, setSaving] = useState(false);
     const [leaving, setLeaving] = useState(false);
+    // The room, asked once for an item, beside its read.
+    const room = useItemRoom(file.kind, file.uid);
+    const collaboration =
+      room.state === 'room' ? room.collaboration : undefined;
+    // What the room says once joined; what its door said until then.
+    const [roomViewOnly, setRoomViewOnly] = useState<boolean>();
+    const viewOnly = roomViewOnly ?? collaboration?.readOnly ?? false;
     const [said, setSaid] = useState<{ tone: NoticeTone; text: string } | null>(
       null
     );
@@ -147,7 +167,8 @@ const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
     );
 
     const save = useCallback(async (): Promise<boolean> => {
-      if (!body.current || busy.current) {
+      // Only somebody who may change the item saves it.
+      if (!body.current || busy.current || viewOnly) {
         return false;
       }
       busy.current = true;
@@ -166,7 +187,7 @@ const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
         busy.current = false;
         setSaving(false);
       }
-    }, [file.name]);
+    }, [file.name, viewOnly]);
 
     // The window does not close over this page's unsaved changes unasked,
     // from its showing to its leaving. The save asked there is the one of
@@ -273,19 +294,28 @@ const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
               {SPACE_FILES_WORDS.onDatalayer}
             </Text>
           </Box>
-          {dirty ? (
+          {viewOnly ? (
+            <Label variant="secondary" data-testid="space-file-view-only">
+              {ITEM_ROOM_WORDS.viewOnly}
+            </Label>
+          ) : dirty ? (
             <Label variant="attention" data-testid="space-file-unsaved">
               {SPACE_FILES_WORDS.unsaved}
             </Label>
           ) : null}
-          <Button
-            size="small"
-            variant={dirty ? 'primary' : 'default'}
-            disabled={saving || read.status !== 'read'}
-            onClick={() => void save()}
-          >
-            {SPACE_FILES_WORDS.save}
-          </Button>
+          {viewOnly ? null : (
+            <Button
+              size="small"
+              variant={dirty ? 'primary' : 'default'}
+              disabled={saving || read.status !== 'read' || !collaboration}
+              onClick={() => void save()}
+            >
+              {SPACE_FILES_WORDS.save}
+            </Button>
+          )}
+          <ShareControl
+            target={{ kind: file.kind, uid: file.uid, name: file.name }}
+          />
         </Box>
 
         {said ? (
@@ -320,7 +350,18 @@ const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
               {SPACE_FILES_WORDS.notRead(file.name, read.why)}
             </Notice>
           ) : null}
-          {read.status === 'reading' ? (
+          {room.state === 'refused' && read.status !== 'refused' ? (
+            <Notice
+              tone="danger"
+              icon={AlertIcon}
+              data-testid="space-file-room-refused"
+              sx={{ m: 3 }}
+            >
+              {ITEM_ROOM_WORDS.notOpened(file.kind, room.error)}
+            </Notice>
+          ) : null}
+          {read.status === 'reading' ||
+          (read.status === 'read' && room.state === 'joining') ? (
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, p: 4 }}>
               <Spinner size="small" />
               <Text sx={{ color: 'fg.muted' }}>
@@ -328,7 +369,7 @@ const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
               </Text>
             </Box>
           ) : null}
-          {read.status === 'read' ? (
+          {read.status === 'read' && collaboration ? (
             <Suspense
               fallback={
                 <Box
@@ -348,6 +389,8 @@ const SpaceFileEditor = forwardRef<SpaceFileEditorHandle, SpaceFileEditorProps>(
                 stem={file.name}
                 write={write}
                 onDirty={markDirty}
+                collaboration={collaboration}
+                onViewOnly={setRoomViewOnly}
               />
             </Suspense>
           ) : null}

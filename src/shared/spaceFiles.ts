@@ -115,7 +115,8 @@ export const SPACE_FILES_WORDS = {
   back: 'Back to Cloud spaces',
   save: 'Save',
   unsaved: 'Not saved',
-  onDatalayer: 'Saved on Datalayer, in the space.',
+  onDatalayer:
+    'Edited with whoever has it open, and kept as it is typed. Save updates the copy readers see.',
   reading: (name: string): string => `Reading ${name}…`,
   saved: (name: string): string => `${name} saved on Datalayer.`,
   notRead: (name: string, why: string): string =>

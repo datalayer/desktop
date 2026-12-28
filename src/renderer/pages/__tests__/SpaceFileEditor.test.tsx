@@ -10,7 +10,9 @@
  * editor holds; a save the platform refuses is said in its sentence and
  * the changes stay unsaved; leaving over unsaved changes asks first; the
  * page joins the guard of unsaved changes while it is shown, so the window
- * does not close over its changes unasked.
+ * does not close over its changes unasked. The item is edited in its room:
+ * the editor is given it, nothing is drawn outside it, a door that refuses
+ * is said, and a room that may only be viewed offers no save.
  */
 
 import { createRef } from 'react';
@@ -33,6 +35,8 @@ const stubBody = vi.hoisted(() => async (kind: string) => {
     stem: string;
     write: (text: string) => Promise<void>;
     onDirty: (dirty: boolean) => void;
+    collaboration?: { id: string };
+    onViewOnly?: (viewOnly: boolean) => void;
   }
   return {
     default: forwardRef<{ save: () => Promise<boolean> }, Props>(
@@ -55,12 +59,18 @@ const stubBody = vi.hoisted(() => async (kind: string) => {
             'data-kind': kind,
             'data-key': props.fileKey,
             'data-stem': props.stem,
+            'data-room': props.collaboration?.id,
           },
           createElement('span', { 'data-testid': 'body-text' }, props.text),
           createElement(
             'button',
             { type: 'button', onClick: () => props.onDirty(true) },
             'type something'
+          ),
+          createElement(
+            'button',
+            { type: 'button', onClick: () => props.onViewOnly?.(true) },
+            'the room says view only'
           )
         );
       }
@@ -72,6 +82,18 @@ vi.mock('../../components/files/DeckFileBody', () => stubBody('deck'));
 vi.mock('../../components/files/CellsFileBody', () => stubBody('cells'));
 vi.mock('../../components/files/DocsFileBody', () => stubBody('docs'));
 vi.mock('../../components/files/NotebookFileBody', () => stubBody('ipynb'));
+const rooms = vi.hoisted(() => ({ use: vi.fn() }));
+vi.mock('../../hooks/useItemRoom', () => ({ useItemRoom: rooms.use }));
+vi.mock('../../components/sharing/ShareControl', async () => {
+  const { createElement } = await import('react');
+  return {
+    default: (props: { target?: { kind: string; uid: string } }) =>
+      createElement('div', {
+        'data-testid': 'share',
+        'data-share': `${props.target?.kind}:${props.target?.uid}`,
+      }),
+  };
+});
 const installDeckPlugins = vi.hoisted(() => vi.fn());
 vi.mock('../../plugins/desktopReactor', () => ({ installDeckPlugins }));
 
@@ -117,6 +139,16 @@ const SHEET: SpaceFile = {
   description: '',
 };
 
+/** A room's options, the same object for an item: as the hook hands them. */
+const held = new Map<string, { id: string; readOnly: boolean }>();
+const roomOf = (uid: string, readOnly = false) => {
+  const key = `${uid}:${readOnly}`;
+  if (!held.has(key)) {
+    held.set(key, { id: uid, readOnly });
+  }
+  return held.get(key);
+};
+
 const api = { read: vi.fn(), save: vi.fn() };
 const onClose = vi.fn();
 
@@ -130,6 +162,10 @@ beforeEach(() => {
   guard.setUnsaved.mockClear();
   installDeckPlugins.mockReset();
   installDeckPlugins.mockResolvedValue(undefined);
+  rooms.use.mockReset().mockImplementation((_kind: string, uid: string) => ({
+    state: 'room',
+    collaboration: roomOf(uid),
+  }));
   api.read.mockResolvedValue('v1');
   api.save.mockResolvedValue(undefined);
   (window as unknown as { desktopAPI: unknown }).desktopAPI = {
@@ -322,6 +358,81 @@ describe('SpaceFileEditor', () => {
     unmount();
     expect(joined.size).toBe(0);
     expect(unsaved.has('space-deck-d1')).toBe(false);
+  });
+
+  it('asks for the room of the item beside its read, and gives it to the editor', async () => {
+    render(<SpaceFileEditor file={DECK} onClose={onClose} />);
+    const body = await screen.findByTestId('body');
+
+    expect(rooms.use).toHaveBeenCalledWith('deck', 'd1');
+    expect(body.getAttribute('data-room')).toBe('d1');
+    expect(api.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('draws no editor outside the room: not while the door is asked', async () => {
+    rooms.use.mockReturnValue({ state: 'joining' });
+    render(<SpaceFileEditor file={SHEET} onClose={onClose} />);
+    await waitFor(() => expect(api.read).toHaveBeenCalled());
+    await act(async () => undefined);
+
+    expect(screen.getByText('Reading Budget…')).toBeInTheDocument();
+    expect(screen.queryByTestId('body')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('says a door that refused in place of the item', async () => {
+    rooms.use.mockReturnValue({
+      state: 'refused',
+      error: 'You do not have access to this spreadsheet.',
+    });
+    render(<SpaceFileEditor file={SHEET} onClose={onClose} />);
+
+    expect(
+      (await screen.findByTestId('space-file-room-refused')).textContent
+    ).toBe(
+      'This spreadsheet cannot be opened: You do not have access to this spreadsheet.'
+    );
+    expect(screen.queryByTestId('body')).toBeNull();
+  });
+
+  it('offers no save where the door lets the person view only', async () => {
+    rooms.use.mockImplementation((_kind: string, uid: string) => ({
+      state: 'room',
+      collaboration: roomOf(uid, true),
+    }));
+    render(<SpaceFileEditor file={DECK} onClose={onClose} />);
+    await screen.findByTestId('body');
+
+    expect(screen.getByTestId('space-file-view-only').textContent).toBe(
+      'View only'
+    );
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
+  it('offers no save once the room says view only, and saves nothing', async () => {
+    const user = userEvent.setup();
+    const page = createRef<SpaceFileEditorHandle>();
+    render(<SpaceFileEditor ref={page} file={DECK} onClose={onClose} />);
+    await screen.findByTestId('body');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
+
+    await user.click(
+      screen.getByRole('button', { name: 'the room says view only' })
+    );
+
+    expect(screen.getByTestId('space-file-view-only')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    expect(await joined.get('space-deck-d1')?.save()).toBe(false);
+    expect(api.save).not.toHaveBeenCalled();
+  });
+
+  it('has the Share button of the item, the last of its header', async () => {
+    render(<SpaceFileEditor file={SHEET} onClose={onClose} />);
+    await screen.findByTestId('body');
+
+    const share = screen.getByTestId('share');
+    expect(share.dataset.share).toBe('spreadsheet:s1');
+    expect(share.parentElement?.lastElementChild).toBe(share);
   });
 
   it('is not drawn outside the guard: its changes would be lost unasked', () => {

@@ -46,7 +46,14 @@ import {
   lentHeaders,
   type SignedUser,
   signedPrefixesOf,
+  withLentToken,
 } from '../../shared/appChat';
+import {
+  type SharedItem,
+  type SharingServices,
+  signsSharingRequest,
+} from '../../shared/sharing';
+import { websocketOriginOf } from '../../shared/documentRoom';
 import { sdkBridge } from './datalayer-sdk-bridge';
 
 /**
@@ -55,6 +62,12 @@ import { sdkBridge } from './datalayer-sdk-bridge';
  * listed.
  */
 let signedPrefixes: string[] = [];
+
+/**
+ * The item whose sharing the Share panel shows: the only one of Spacer
+ * whose sharing is signed. None while the panel is closed.
+ */
+let sharingShown: SharedItem | undefined;
 
 /** Whether the session's `webRequest` lends the token yet. */
 let lending = false;
@@ -106,7 +119,8 @@ function httpsOrigin(url: string | undefined): string {
 /**
  * What the window's `connect-src` names for the chats of applications: the
  * Datalayer domains and the configured services' HTTPS origins (IAM, the
- * runtimes, Spacer, ai-agents) — validated, so nothing else is let in.
+ * runtimes, Spacer, ai-agents) — validated, so nothing else is let in —
+ * and Spacer's websocket origin, where the rooms of documents are.
  *
  * @returns The sources, without duplicates.
  */
@@ -121,7 +135,16 @@ export function appChatConnectSources(): string[] {
   ]
     .map(httpsOrigin)
     .filter(Boolean);
-  return [...new Set([...DATALAYER_CONNECT_SOURCES, ...configured])];
+  // The rooms of documents are websockets on Spacer's host, which the
+  // renderer opens itself.
+  const rooms = websocketOriginOf(config.spacerUrl);
+  return [
+    ...new Set([
+      ...DATALAYER_CONNECT_SOURCES,
+      ...configured,
+      ...(rooms ? [rooms] : []),
+    ]),
+  ];
 }
 
 /**
@@ -183,9 +206,46 @@ function reachableChoices(choices: AppChatChoice[]): AppChatChoice[] {
 }
 
 /**
+ * Spacer's and IAM's addresses, from the client's configuration: where the
+ * Share panel keeps the sharing of an item and finds the people to name.
+ *
+ * @returns The two base URLs.
+ */
+export function sharingServicesOf(): SharingServices {
+  const config = sdkBridge.getConfig();
+  return {
+    spacerUrl: config.spacerUrl || DEFAULT_PLANE_URLS.spacerUrl,
+    iamUrl: config.iamUrl || DEFAULT_PLANE_URLS.iamUrl,
+  };
+}
+
+/**
+ * The Share panel opens on an item: its sharing is the one signed, and
+ * that of the item shown before no longer is.
+ *
+ * @param item - What the panel shows the sharing of.
+ */
+export function sharingOpenedOn(item: SharedItem): void {
+  sharingShown = { kind: item.kind, uid: item.uid };
+}
+
+/**
+ * The Share panel of an item closed: its sharing is signed no longer. A
+ * panel opened on another item since is left as it is.
+ *
+ * @param item - What the panel showed the sharing of.
+ */
+export function sharingClosedOn(item: SharedItem): void {
+  if (sharingShown?.kind === item.kind && sharingShown.uid === item.uid) {
+    sharingShown = undefined;
+  }
+}
+
+/**
  * Lends the person's token to the renderer's requests under the signed
- * prefixes, once: Electron takes one `onBeforeSendHeaders` listener per
- * session, and this is the app's only one.
+ * prefixes, and to the Share panel's own (`signsSharingRequest`), once:
+ * Electron takes one `onBeforeSendHeaders` listener per session, and this
+ * is the app's only one.
  */
 export function lendTokenToAppChats(): void {
   if (lending) {
@@ -195,13 +255,25 @@ export function lendTokenToAppChats(): void {
   session.defaultSession.webRequest.onBeforeSendHeaders(
     { urls: ['https://*/*'] },
     (details, callback) => {
+      const token = sdkBridge.isAuthenticated()
+        ? sdkBridge.getConfig().token
+        : undefined;
+      if (
+        signsSharingRequest(
+          { url: details.url, method: details.method },
+          sharingServicesOf(),
+          sharingShown
+        )
+      ) {
+        callback({
+          requestHeaders: withLentToken(details.requestHeaders, token),
+        });
+        return;
+      }
       if (signedPrefixes.length === 0) {
         callback({ requestHeaders: details.requestHeaders });
         return;
       }
-      const token = sdkBridge.isAuthenticated()
-        ? sdkBridge.getConfig().token
-        : undefined;
       callback({
         requestHeaders: lentHeaders(
           details.url,
@@ -214,9 +286,13 @@ export function lendTokenToAppChats(): void {
   );
 }
 
-/** Forgets the prefixes: nothing is signed until the deployments are listed again. */
+/**
+ * Forgets the prefixes and the item shared: nothing is signed until the
+ * deployments are listed again, or the Share panel opened again.
+ */
 export function forgetAppChats(): void {
   signedPrefixes = [];
+  sharingShown = undefined;
 }
 
 /**

@@ -55,6 +55,26 @@ export interface Profile {
   teams: ProfileGroup[] | null;
 }
 
+/** The signed-in person, as the app shows them: nothing that opens anything. */
+export interface IdentityPerson {
+  uid: string;
+  /** First and last name, else the display name; empty when IAM gave neither. */
+  displayName: string;
+  handle: string;
+  email: string;
+  avatarUrl: string;
+}
+
+/**
+ * Who is signed in, as the main process answers the renderer: the person,
+ * never their token.
+ */
+export interface Identity {
+  signedIn: boolean;
+  /** The person; null when nobody is signed in. */
+  person: IdentityPerson | null;
+}
+
 /** A first and a last name, as the person changes them. */
 export interface ProfileNames {
   firstName: string;
@@ -63,6 +83,43 @@ export interface ProfileNames {
 
 const said = (value: unknown): string =>
   typeof value === 'string' ? value.trim() : '';
+
+/**
+ * Who is signed in, from the session the main process holds. Each field
+ * is copied by name: the session's token is not among them, nor anything
+ * else it holds.
+ *
+ * @param session - Whether somebody is signed in, and the person.
+ * @param session.isAuthenticated - Whether somebody is signed in.
+ * @param session.user - The person, as the client has them.
+ *
+ * @returns The identity: nobody when signed out or the person has no uid.
+ */
+export function identityOf(session: {
+  isAuthenticated: boolean;
+  user: unknown;
+}): Identity {
+  const read =
+    session.isAuthenticated && session.user && typeof session.user === 'object'
+      ? (session.user as Record<string, unknown>)
+      : undefined;
+  const uid = said(read?.uid);
+  if (!read || !uid) {
+    return { signedIn: false, person: null };
+  }
+  return {
+    signedIn: true,
+    person: {
+      uid,
+      displayName:
+        `${said(read.firstName)} ${said(read.lastName)}`.trim() ||
+        said(read.displayName),
+      handle: said(read.handle),
+      email: said(read.email),
+      avatarUrl: said(read.avatarUrl),
+    },
+  };
+}
 
 /**
  * The person, from what `whoami` answers.

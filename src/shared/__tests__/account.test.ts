@@ -14,6 +14,7 @@ import {
   ACCOUNT_WEB_LINKS,
   daySaid,
   groupsOf,
+  identityOf,
   namesAsked,
   profileOf,
   roleSaid,
@@ -68,6 +69,58 @@ describe('the person', () => {
       'IAM answered without a profile.'
     );
     expect(() => profileOf(null)).toThrow('IAM answered without a profile.');
+  });
+});
+
+describe('who is signed in, as the renderer is answered', () => {
+  const user = {
+    uid: '01ADA',
+    firstName: 'Ada',
+    lastName: 'Lovelace',
+    displayName: 'ada-l',
+    handle: 'ada',
+    email: 'ada@example.com',
+    avatarUrl: 'https://example.com/ada.png',
+    emoji: '',
+  };
+
+  it('is the person and nothing else: never the token of the session', () => {
+    const identity = identityOf({
+      isAuthenticated: true,
+      user,
+      token: 'person-token',
+      runUrl: 'https://iam.example',
+    } as Parameters<typeof identityOf>[0]);
+
+    expect(identity).toEqual({
+      signedIn: true,
+      person: {
+        uid: '01ADA',
+        displayName: 'Ada Lovelace',
+        handle: 'ada',
+        email: 'ada@example.com',
+        avatarUrl: 'https://example.com/ada.png',
+      },
+    });
+    expect(JSON.stringify(identity)).not.toContain('person-token');
+  });
+
+  it('names the person by their display name with no first or last name', () => {
+    expect(
+      identityOf({
+        isAuthenticated: true,
+        user: { ...user, firstName: '', lastName: '' },
+      }).person?.displayName
+    ).toBe('ada-l');
+  });
+
+  it('is nobody signed out, or with no uid', () => {
+    const nobody = { signedIn: false, person: null };
+    expect(identityOf({ isAuthenticated: false, user })).toEqual(nobody);
+    expect(identityOf({ isAuthenticated: true, user: null })).toEqual(nobody);
+    expect(
+      identityOf({ isAuthenticated: true, user: { ...user, uid: '' } })
+    ).toEqual(nobody);
   });
 });
 

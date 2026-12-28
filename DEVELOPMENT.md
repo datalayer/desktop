@@ -485,14 +485,15 @@ desktop/
 │   │   ├── services/             # Frontend services
 │   │   │   ├── proxyServiceManager.ts    # Jupyter proxy
 │   │   │   ├── serviceManagerLoader.ts   # Dynamic loader
-│   │   │   └── collaborationWebSocketAdapter.ts
+│   │   │   ├── documentRoom.ts           # The room of a document, from its door
+│   │   │   └── electronCollaborationProvider.ts  # Notebooks over Yjs
 │   │   ├── stores/               # Zustand state management
 │   │   │   ├── runtimeStore.ts   # Runtime lifecycle
 │   │   │   └── environmentStore.ts # Environments
 │   │   ├── hooks/                # Custom React hooks
 │   │   │   ├── usePreload.ts     # Component preloading
 │   │   │   ├── useRuntimeManagement.ts
-│   │   │   └── useCollaboration.ts
+│   │   │   └── useDocumentRoom.ts  # Joins a document's room once per open
 │   │   ├── utils/                # Utilities
 │   │   │   ├── logger.ts         # Logging
 │   │   │   ├── app.ts            # App utilities
@@ -639,6 +640,7 @@ const kernel = await serviceManager.kernels.startNew();
 
 **Notebook Editor** ([`NotebookEditor.tsx`](src/renderer/pages/NotebookEditor.tsx)):
 - Uses `@datalayer/jupyter-react` for native Jupyter cells
+- Edited with others in a `notebook` room of `@datalayer/loro-sync`: the room's door is asked once (`useItemRoom('notebook', uid)`) and the notebook joins through jupyter-react's Loro provider (`createCollaborationProvider({ backend: 'loro', room, user })`), one websocket, read only for a viewer
 - Runtime management via `runtimeStore`
 - Kernel selection dialog
 - Save functionality
@@ -646,10 +648,19 @@ const kernel = await serviceManager.kernels.startNew();
 
 **Document Editor** ([`DocumentEditor.tsx`](src/renderer/pages/DocumentEditor.tsx)):
 - Lexical editor for rich text + Jupyter cells
-- Real-time collaboration via Loro CRDT
+- Edited with others in a `document` room of `@datalayer/loro-sync`: the main process asks the room's door with the token it holds (`item-room:door {kind, uid}`, one door for documents, decks, spreadsheets and notebooks), the renderer joins the room once per document opened (`useDocumentRoom`) and draws the people in it and a *View only* label with the binding and header of `@datalayer/docs`
 - Auto-creates runtimes for documents
 - Runtime readiness polling (waits for Jupyter server to be accessible)
 - Multi-tab support for multiple open documents
+
+**Decks and spreadsheets of a space** ([`SpaceFileEditor.tsx`](src/renderer/pages/SpaceFileEditor.tsx)):
+- The item is read once and its room's door asked once, side by side (`useItemRoom(kind, uid)`); the editor of its kind (`@datalayer/decks`' `DeckEditor`, `@datalayer/cells`' `SpreadsheetEditor`) is given the answer as its `collaboration` and joins the room itself, one websocket per open item
+- The CRDT is loaded by the editor when it joins, never with the app
+- *Save* writes the copy readers see (`space-files:save`); the room keeps every change as it is made
+
+**Share** ([`components/sharing`](src/renderer/components/sharing)):
+- `ShareControl` is the button (no request, no import of the panel); `ShareDialog`, loaded on its first press, draws `@datalayer/core`'s `ShareAccessComponent` on `<spacer>/api/spacer/v1/{notebooks|lexicals|decks|spaces}/<uid>/sharing`
+- The panel sends its requests itself with a stand-in in the token's place; the main process puts the person's token on exactly those requests as they leave (`signsSharingRequest` in [`shared/sharing.ts`](src/shared/sharing.ts)), as it does for the chats of applications
 
 **Runtimes Manager** ([`Runtimes.tsx`](src/renderer/pages/Runtimes.tsx)):
 - Dashboard view of all active runtimes

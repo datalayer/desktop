@@ -25,6 +25,14 @@ const seen = vi.hoisted(() => ({
   deckHost: null as null | Record<string, unknown>,
   deckAsks: {} as { variant?: string; colorMode?: string },
   docs: null as null | Record<string, unknown>,
+  /** What the spreadsheet's model was asked to tell of its room. */
+  cellsRoom: null as null | ((state: unknown) => void),
+  /** How many times the spreadsheet editor was told its workbook is the saved one. */
+  cellsMarked: 0,
+  /** The deck on screen, as the deck editor's handle answers it. */
+  deckSpec: { slides: ['on screen'] } as unknown,
+  /** Whether the deck on screen has errors. */
+  deckInvalid: false,
   /** The app's Jupyter service manager, as jupyter-react's store holds it. */
   manager: undefined as unknown,
 }));
@@ -59,6 +67,17 @@ vi.mock('@datalayer/cells/editor', async () => {
             });
             return true;
           },
+          model: () => ({
+            subscribeCollaboration: (listener: (state: unknown) => void) => {
+              seen.cellsRoom = listener;
+              return () => {
+                seen.cellsRoom = null;
+              };
+            },
+          }),
+          markSaved: () => {
+            seen.cellsMarked += 1;
+          },
         }));
         return null;
       }
@@ -71,6 +90,10 @@ vi.mock('@datalayer/decks', async () => {
   return {
     YAML_SPEC_TEXT: { parse: (text: string) => ({ value: JSON.parse(text) }) },
     deckSpecToYaml: (spec: unknown) => JSON.stringify(spec),
+    validateDeckSpec: (spec: unknown) =>
+      seen.deckInvalid
+        ? { valid: false, issues: [{ where: 'slides', message: 'no' }] }
+        : { valid: true, spec, issues: [] },
     DecksHostProvider: ({
       host,
       children,
@@ -91,6 +114,7 @@ vi.mock('@datalayer/decks', async () => {
           });
           return true;
         },
+        spec: () => seen.deckSpec,
       }));
       return null;
     }),
@@ -143,6 +167,19 @@ beforeEach(() => {
   seen.deckAsks = {};
   seen.docs = null;
   seen.manager = undefined;
+  seen.cellsRoom = null;
+  seen.cellsMarked = 0;
+  seen.deckSpec = { slides: ['on screen'] };
+  seen.deckInvalid = false;
+});
+
+/** The room of a space's artifact, as its door answered. */
+const roomOf = (id: string, readOnly = false) => ({
+  url: 'wss://spacer.example/api/spacer/v1/sync',
+  id,
+  user: { id: 'u1', name: 'Ada', color: '#8250df' },
+  readOnly,
+  token: async () => 'room-token',
 });
 
 describe('a document', () => {
@@ -420,6 +457,178 @@ describe('a spreadsheet', () => {
     expect(onDirty).toHaveBeenLastCalledWith(false);
     said({ dirty: false, saving: false });
     expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('a spreadsheet of a space, in its room', () => {
+  const onViewOnly = vi.fn();
+  const shown = () => {
+    const room = roomOf('s1');
+    onViewOnly.mockReset();
+    render(
+      <CellsFileBody
+        text={JSON.stringify({ sheets: [] })}
+        fileKey="space-s1"
+        stem="Budget"
+        write={vi.fn()}
+        onDirty={onDirty}
+        collaboration={room}
+        onViewOnly={onViewOnly}
+      />
+    );
+    return room;
+  };
+
+  it('gives the grid the room as its door answered it, and the workbook an empty room starts from', () => {
+    const room = shown();
+
+    expect(seen.cells?.collaboration).toBe(room);
+    expect(seen.cells?.defaultValue).toEqual({ sheets: [] });
+  });
+
+  it('joins no room for a file of this machine', () => {
+    render(
+      <CellsFileBody
+        text={JSON.stringify({ sheets: [] })}
+        fileKey="c1"
+        stem="budget"
+        write={vi.fn()}
+        onDirty={onDirty}
+      />
+    );
+
+    expect(seen.cells).not.toHaveProperty('collaboration');
+    expect(seen.cellsRoom).toBeNull();
+  });
+
+  it('takes what the room brings when it is first synced as kept, not as a change to save', async () => {
+    vi.useFakeTimers();
+    try {
+      shown();
+      // The room's workbook lands in the model: a change, as any other.
+      (seen.cells?.onChange as () => void)();
+      (seen.cells?.onStateChange as (state: unknown) => void)({ dirty: true });
+      expect(onDirty).toHaveBeenLastCalledWith(true);
+
+      act(() => seen.cellsRoom?.({ synced: true, readOnly: false }));
+      await act(async () => {
+        vi.runAllTimers();
+      });
+
+      expect(seen.cellsMarked).toBe(1);
+      expect(onDirty).toHaveBeenLastCalledWith(false);
+      // Synced again after a reconnection: what was typed since stays unsaved.
+      (seen.cells?.onStateChange as (state: unknown) => void)({ dirty: true });
+      act(() => seen.cellsRoom?.({ synced: true, readOnly: false }));
+      await act(async () => {
+        vi.runAllTimers();
+      });
+      expect(seen.cellsMarked).toBe(1);
+      expect(onDirty).toHaveBeenLastCalledWith(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('tells the page when the room lets the person view only', () => {
+    shown();
+
+    // Not synced yet: the room has said nothing, the door's word stays.
+    act(() => seen.cellsRoom?.({ synced: false, readOnly: false }));
+    act(() => seen.cellsRoom?.(null));
+    expect(onViewOnly).not.toHaveBeenCalled();
+    act(() => seen.cellsRoom?.({ synced: true, readOnly: true }));
+    expect(onViewOnly).toHaveBeenLastCalledWith(true);
+    // Cut off, then connecting again: view only until the room says otherwise.
+    act(() => seen.cellsRoom?.(null));
+    act(() => seen.cellsRoom?.({ synced: false, readOnly: false }));
+    expect(onViewOnly).toHaveBeenCalledTimes(1);
+    act(() => seen.cellsRoom?.({ synced: true, readOnly: false }));
+    expect(onViewOnly).toHaveBeenLastCalledWith(false);
+  });
+});
+
+describe('a deck of a space, in its room', () => {
+  const onViewOnly = vi.fn();
+  const shown = (
+    write: (text: string) => Promise<void>,
+    room = roomOf('k1')
+  ) => {
+    const ref = createRef<FileBodyHandle>();
+    onViewOnly.mockReset();
+    render(
+      <DeckFileBody
+        ref={ref}
+        text={JSON.stringify({ deck: {}, slides: [] })}
+        fileKey="space-k1"
+        stem="Roadmap"
+        write={write}
+        onDirty={onDirty}
+        collaboration={room}
+        onViewOnly={onViewOnly}
+      />
+    );
+    return { ref, room };
+  };
+  const edit = () => (seen.deck?.onChange as () => void)();
+
+  it('gives the editor the room as its door answered it, and the deck an empty room starts from', () => {
+    const { room } = shown(vi.fn());
+
+    expect(seen.deck?.collaboration).toBe(room);
+    expect(seen.deck?.defaultValue).toEqual({ deck: {}, slides: [] });
+    expect(onViewOnly).toHaveBeenLastCalledWith(false);
+  });
+
+  it('counts the person’s own changes as unsaved: the editor has nothing to save in a room', () => {
+    shown(vi.fn());
+    // In a room the editor always says "saved".
+    (seen.deck?.onStateChange as (state: unknown) => void)({ dirty: false });
+    expect(onDirty).not.toHaveBeenCalled();
+
+    edit();
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    (seen.deck?.onStateChange as (state: unknown) => void)({ dirty: false });
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+  });
+
+  it('saves the deck on screen as the copy the space keeps, not through the editor', async () => {
+    const { write, texts, end } = slowWrite();
+    const { ref } = shown(write);
+    edit();
+    const saving = ref.current?.save();
+    edit();
+    end();
+    await act(async () => {
+      expect(await saving).toBe(true);
+    });
+
+    expect(texts).toEqual([JSON.stringify({ slides: ['on screen'] })]);
+    // A change made while it was written is still unsaved.
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+    const again = ref.current?.save();
+    end();
+    await act(async () => {
+      expect(await again).toBe(true);
+    });
+    expect(onDirty).toHaveBeenLastCalledWith(false);
+  });
+
+  it('writes nothing of a deck with errors', async () => {
+    seen.deckInvalid = true;
+    const write = vi.fn();
+    const { ref } = shown(write);
+    edit();
+
+    expect(await ref.current?.save()).toBe(false);
+    expect(write).not.toHaveBeenCalled();
+    expect(onDirty).toHaveBeenLastCalledWith(true);
+  });
+
+  it('tells the page what the door said: view only', () => {
+    shown(vi.fn(), roomOf('k1', true));
+
+    expect(onViewOnly).toHaveBeenLastCalledWith(true);
   });
 });
 

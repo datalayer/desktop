@@ -29,6 +29,8 @@ import type {
 import type { HoldResolution, PermissionChange } from '../server';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import type { LocalJupyterInfo } from '../kernelSources';
+import type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
+import type { SharedItem, SharingServices } from '../sharing';
 import type {
   SessionFilter,
   SessionPlace,
@@ -68,6 +70,7 @@ import type {
 import type {
   AgentFound,
   DesktopSettings,
+  Identity,
   Profile,
   ProfileNames,
   SettingSwitch,
@@ -182,6 +185,12 @@ export interface DesktopAPI {
     setAgentPath: (path: string) => Promise<AgentFound>;
   };
   account: {
+    /**
+     * `account:identity`: who is signed in, from what the main process
+     * holds — their uid, name, handle, email and picture, never their
+     * token. No request leaves the app for it.
+     */
+    identity: () => Promise<Identity>;
     /** `account:profile`: who is signed in, with their organizations and teams. */
     profile: () => Promise<Profile>;
     /** `account:rename {firstName, lastName}`: the name changed at IAM, the person read again. */
@@ -276,6 +285,27 @@ export interface DesktopAPI {
     save: (save: SpaceFileSave) => Promise<void>;
     /** `space-files:rename`: a deck or a spreadsheet renamed. */
     rename: (rename: SpaceFileRename) => Promise<void>;
+  };
+  itemRoom: {
+    /**
+     * `item-room:door {kind, uid}`: the door of the room of a space's
+     * document, deck, spreadsheet or notebook, asked by the main process
+     * with the token it holds. Answers where the room is, the room's own
+     * token and the access, or how the door refused.
+     */
+    door: (kind: ItemRoomKind, uid: string) => Promise<ItemRoomDoorAnswer>;
+  };
+  sharing: {
+    /**
+     * `sharing:services {kind, uid}`: the Share panel opens on an item.
+     * Answers Spacer's and IAM's addresses, where the panel keeps the
+     * sharing of the item and finds the people to name; from then the
+     * main process signs the sharing of that item and of no other.
+     * Rejects when nobody is signed in. No request leaves the app for it.
+     */
+    services: (item: SharedItem) => Promise<SharingServices>;
+    /** `sharing:closed {kind, uid}`: the panel of that item closed; its sharing is signed no longer. */
+    closed: (item: SharedItem) => Promise<void>;
   };
   attention: {
     /** `attention:front {uid}`: the session the chat shows now, or null — never notified. */

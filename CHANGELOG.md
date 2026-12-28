@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.14
+
+- **Decks, spreadsheets and notebooks of a space are edited together**, as documents already were: everybody with one open, in Desktop, on the web or in VS Code, edits the same deck, workbook or notebook, and sees the others' changes as they are made and where they are. Something shared with you to view only says *View only*; something you may not open says why. A deck or a spreadsheet keeps *Save*, which now updates the copy readers see; the changes themselves are shared and kept as you make them.
+- **Share**: a *Share* button on every artifact of a space and on the space picked in *Cloud spaces* opens the same panel as on the web: who has access and at what level, an invitation by email for somebody without an account, a view-only link.
+- A notebook of a space no longer uses the earlier collaboration: while somebody still has it open with it elsewhere, the notebook says so and opens by itself once it is closed there.
+- `@datalayer/core` 1.3.9, `@datalayer/docs` 1.0.13, `@datalayer/decks` 1.0.46, `@datalayer/loro-sync` 2.2.0, `@datalayer/jupyter-react` 2.0.33, `@datalayer/agent-runtimes` 1.14.16, `@datalayer/primer-addons` 1.0.68.
+
 ## 0.1.13
 
 - **Home**: your agents, sessions and recent files come first; the ring of the three products sits below them, as on the web's home.

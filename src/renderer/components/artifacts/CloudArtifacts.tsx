@@ -9,7 +9,8 @@
  * manager (`ArtifactsManager`). An artifact is created under a name,
  * opened in the editor of its kind (a place of Spaces), renamed, deleted
  * from the space once the person confirms (its editor closed), and copied
- * to this machine as a file of its kind.
+ * to this machine as a file of its kind. **Share**, beside the space
+ * picked, opens who that space is shared with.
  *
  * Mounted only while somebody is signed in: it reads the account.
  *
@@ -34,6 +35,7 @@ import { cloudArtifactText } from '../../files/artifactCopies';
 import { useCloudSpaces } from '../../hooks/useCloudSpaces';
 import { saidOf } from '../../utils/spaces';
 import AskTextDialog from '../sessions/AskTextDialog';
+import ShareControl from '../sharing/ShareControl';
 import ArtifactsManager from './ArtifactsManager';
 
 /** A notebook or a document of a space, as its editor is given it. */
@@ -134,7 +136,14 @@ const CloudArtifacts: React.FC<CloudArtifactsProps> = ({
         }
         canCreate={cloud.space !== null}
         tools={
-          <Box sx={{ minWidth: 200 }}>
+          <Box
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 2,
+              minWidth: 200,
+            }}
+          >
             <FormControl disabled={!cloud.spaces || cloud.spaces.length === 0}>
               <FormControl.Label visuallyHidden>
                 {ARTIFACTS_WORDS.cloud.space}
@@ -145,12 +154,24 @@ const CloudArtifacts: React.FC<CloudArtifactsProps> = ({
                 onChange={event => cloud.pick(event.target.value)}
               >
                 {(cloud.spaces ?? []).map(space => (
-                  <Select.Option key={space.uid} value={space.uid ?? ''}>
+                  <Select.Option key={space.uid} value={space.uid}>
                     {space.name}
                   </Select.Option>
                 ))}
               </Select>
             </FormControl>
+            {/* Who the space picked is shared with */}
+            <ShareControl
+              target={
+                cloud.space?.uid
+                  ? {
+                      kind: 'space',
+                      uid: cloud.space.uid,
+                      name: cloud.space.name ?? '',
+                    }
+                  : undefined
+              }
+            />
           </Box>
         }
         onNew={setCreating}

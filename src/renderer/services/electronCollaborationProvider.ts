@@ -10,7 +10,7 @@
  * @module renderer/services/electronCollaborationProvider
  */
 
-import { YNotebook } from '@jupyter/ydoc';
+import { YNotebook, type ISharedNotebook } from '@jupyter/ydoc';
 import { WebsocketProvider } from 'y-websocket';
 import { URLExt } from '@jupyterlab/coreutils';
 import { Signal } from '@lumino/signaling';
@@ -45,6 +45,7 @@ export class ElectronCollaborationProvider implements ICollaborationProvider {
   private _statusChanged = new Signal<this, CollaborationStatus>(this);
   private _errorOccurred = new Signal<this, Error>(this);
   private _syncStateChanged = new Signal<this, boolean>(this);
+  private _readOnlyChanged = new Signal<this, boolean>(this);
   private _isDisposed = false;
 
   private _config: IElectronCollaborationConfig;
@@ -73,7 +74,17 @@ export class ElectronCollaborationProvider implements ICollaborationProvider {
       statusChanged: this._statusChanged,
       errorOccurred: this._errorOccurred,
       syncStateChanged: this._syncStateChanged,
+      readOnlyChanged: this._readOnlyChanged,
     };
+  }
+
+  /** A Yjs room here is always writable. */
+  get readOnly(): boolean {
+    return false;
+  }
+
+  createSharedModel(): YNotebook {
+    return new YNotebook();
   }
 
   private setStatus(status: CollaborationStatus): void {
@@ -84,7 +95,7 @@ export class ElectronCollaborationProvider implements ICollaborationProvider {
   }
 
   async connect(
-    sharedModel: YNotebook,
+    sharedModel: ISharedNotebook,
     documentId: string,
     options?: Record<string, unknown>
   ): Promise<void> {
@@ -139,7 +150,9 @@ export class ElectronCollaborationProvider implements ICollaborationProvider {
         }
       }
 
-      const { ydoc, awareness } = sharedModel;
+      // The model is the one `createSharedModel` made: a Yjs notebook.
+      const notebook = sharedModel as YNotebook;
+      const { ydoc, awareness } = notebook;
 
       // Build WebSocket URL for collaboration
       const documentURL = URLExt.join(runUrl, '/api/spacer/v1/documents/ws');
@@ -207,7 +220,7 @@ export class ElectronCollaborationProvider implements ICollaborationProvider {
         ...options,
       });
 
-      this._sharedModel = sharedModel;
+      this._sharedModel = notebook;
 
       // Set up event handlers
       this._onSync = (isSynced: boolean) => {

@@ -7,7 +7,8 @@
  * The bar above an artifact open in its editor: *Back* to the section of
  * Spaces it belongs to — Cloud spaces for a notebook or a document of a
  * space, This machine for a file. The artifact stays open, listed in the
- * sidebar.
+ * sidebar. A notebook or a document of a space has its Share button at the
+ * end of the bar.
  *
  * @module renderer/components/artifacts/BackBar
  */
@@ -28,9 +29,11 @@ export interface BackBarProps {
   /** The open artifact's place. */
   place: PlaceId;
   onPlace: (place: PlaceId) => void;
+  /** What the artifact offers at the end of the bar: Share, for one of a space. */
+  actions?: React.ReactNode;
 }
 
-const BackBar: React.FC<BackBarProps> = ({ place, onPlace }) => {
+const BackBar: React.FC<BackBarProps> = ({ place, onPlace, actions }) => {
   const back = sectionOfArtifact(place);
   if (!back) {
     throw new Error(`${place} is no open artifact of Spaces.`);
@@ -43,6 +46,8 @@ const BackBar: React.FC<BackBarProps> = ({ place, onPlace }) => {
       sx={{
         display: 'flex',
         alignItems: 'center',
+        justifyContent: 'space-between',
+        gap: 2,
         px: 2,
         py: 1,
         flexShrink: 0,
@@ -59,6 +64,7 @@ const BackBar: React.FC<BackBarProps> = ({ place, onPlace }) => {
       >
         {ARTIFACTS_WORDS.back(sectionAt(back)?.label ?? '')}
       </Button>
+      {actions}
     </Box>
   );
 };
