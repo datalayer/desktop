@@ -5,8 +5,9 @@
 
 /**
  * Sharing: where the sharing of each kind is kept, which requests of the
- * view the main process signs (the sharing of one item and the panel's
- * reads of IAM, nothing else of either service), how the token takes the
+ * view the main process signs (the sharing of the item shown and the
+ * panel's reads of IAM by their own methods, nothing else of either
+ * service), how the token takes the
  * stand-in's place, and what the Share button says.
  */
 
@@ -46,52 +47,109 @@ describe('where the sharing of something is kept', () => {
 });
 
 describe('the requests the main process signs for the Share panel', () => {
-  const signs = (url: string) => signsSharingRequest(url, SERVICES);
+  const DECK = { kind: 'deck', uid: '01J' } as const;
+  const signs = (
+    method: string,
+    url: string,
+    shown: Parameters<typeof signsSharingRequest>[2] = DECK
+  ) => signsSharingRequest({ url, method }, SERVICES, shown);
+  /** With no panel shown. */
+  const signsUnshown = (method: string, url: string) =>
+    signsSharingRequest({ url, method }, SERVICES, undefined);
+  const SHARING = 'https://spacer.example/api/spacer/v1/decks/01J/sharing';
+  const IAM = 'https://iam.example/api/iam/v1';
 
-  it('signs the sharing of one item, its invites and its links', () => {
-    for (const collection of ['notebooks', 'lexicals', 'decks', 'spaces']) {
+  it('signs the sharing of the item shown, its invites and its links, read and changed', () => {
+    expect(signs('GET', SHARING)).toBe(true);
+    expect(signs('put', SHARING)).toBe(true);
+    expect(signs('PATCH', SHARING)).toBe(true);
+    expect(signs('POST', `${SHARING}/invites`)).toBe(true);
+    expect(signs('POST', `${SHARING}/links`)).toBe(true);
+    expect(signs('DELETE', `${SHARING}/links/l1`)).toBe(true);
+    expect(signs('DELETE', `${SHARING}/invites/i1`)).toBe(true);
+  });
+
+  it('signs the sharing of each kind where Spacer keeps it', () => {
+    for (const [kind, collection] of [
+      ['notebook', 'notebooks'],
+      ['document', 'lexicals'],
+      ['spreadsheet', 'lexicals'],
+      ['deck', 'decks'],
+      ['space', 'spaces'],
+    ] as const) {
       const sharing = `https://spacer.example/api/spacer/v1/${collection}/01J/sharing`;
-      expect(signs(sharing)).toBe(true);
-      expect(signs(`${sharing}/invites`)).toBe(true);
-      expect(signs(`${sharing}/links`)).toBe(true);
-      expect(signs(`${sharing}/links/l1`)).toBe(true);
+      expect(signs('GET', sharing, { kind, uid: '01J' })).toBe(true);
+      expect(signs('GET', `${sharing}/links`, { kind, uid: '01J' })).toBe(true);
     }
   });
 
-  it('signs the reads of IAM the panel names people with', () => {
-    for (const path of [
-      'whoami',
-      'principals/shareable',
-      'principals/search',
-      'users/bulk',
-      'teams/01JTEAM',
-    ]) {
-      expect(signs(`https://iam.example/api/iam/v1/${path}`)).toBe(true);
+  it('signs the sharing of no other item, and of none while no panel is shown', () => {
+    expect(
+      signs('GET', 'https://spacer.example/api/spacer/v1/decks/01K/sharing')
+    ).toBe(false);
+    expect(
+      signs('PUT', 'https://spacer.example/api/spacer/v1/notebooks/01J/sharing')
+    ).toBe(false);
+    expect(
+      signs('GET', 'https://spacer.example/api/spacer/v1/decks/01JJ/sharing')
+    ).toBe(false);
+    expect(signs('GET', `${SHARING}s`)).toBe(false);
+    expect(signs('GET', `${SHARING}/other`)).toBe(false);
+    expect(signs('GET', `${SHARING}/links/a/b`)).toBe(false);
+    expect(signsUnshown('GET', SHARING)).toBe(false);
+    expect(signs('OPTIONS', SHARING)).toBe(false);
+  });
+
+  it('signs the reads of IAM the panel names people with, each by its own method', () => {
+    expect(signs('GET', `${IAM}/whoami`)).toBe(true);
+    expect(signs('GET', `${IAM}/principals/shareable`)).toBe(true);
+    expect(signs('POST', `${IAM}/principals/search`)).toBe(true);
+    expect(signs('POST', `${IAM}/users/bulk`)).toBe(true);
+    expect(signs('GET', `${IAM}/teams/01JTEAM`)).toBe(true);
+    // Read with no item shown too: who the person is.
+    expect(signsUnshown('GET', `${IAM}/whoami`)).toBe(true);
+  });
+
+  it('signs no change of IAM: a read’s route by another method is not signed', () => {
+    for (const method of ['DELETE', 'PATCH', 'PUT', 'POST']) {
+      expect(signs(method, `${IAM}/teams/01JTEAM`)).toBe(false);
+      expect(signs(method, `${IAM}/whoami`)).toBe(false);
+      expect(signs(method, `${IAM}/principals/shareable`)).toBe(false);
+    }
+    for (const method of ['DELETE', 'PATCH', 'PUT', 'GET']) {
+      expect(signs(method, `${IAM}/principals/search`)).toBe(false);
+      expect(signs(method, `${IAM}/users/bulk`)).toBe(false);
     }
   });
 
   it('signs nothing else of Spacer or IAM, and nothing elsewhere', () => {
     for (const url of [
-      'https://spacer.example/api/spacer/v1/notebooks/01J',
-      'https://spacer.example/api/spacer/v1/notebooks/01J/sharing/other',
-      'https://spacer.example/api/spacer/v1/sync/notebook/01J',
+      'https://spacer.example/api/spacer/v1/decks/01J',
+      'https://spacer.example/api/spacer/v1/sync/deck/01J',
       'https://spacer.example/api/spacer/v1/spaces',
       'https://iam.example/api/iam/v1/usage/credits',
       'https://iam.example/api/iam/v1/users/01J',
-      'https://iam.example/api/spacer/v1/notebooks/01J/sharing',
+      'https://iam.example/api/iam/v1/whoami/x',
+      'https://iam.example/api/iam/v1/teams/01T/members/01U',
+      'https://iam.example/api/spacer/v1/decks/01J/sharing',
       'https://spacer.example/api/iam/v1/whoami',
-      'https://evil.example/api/spacer/v1/notebooks/01J/sharing',
-      'https://spacer.example.evil.test/api/spacer/v1/notebooks/01J/sharing',
-      'http://spacer.example/api/spacer/v1/notebooks/01J/sharing',
-      'https://u:p@spacer.example/api/spacer/v1/notebooks/01J/sharing',
+      'https://evil.example/api/spacer/v1/decks/01J/sharing',
+      'https://spacer.example.evil.test/api/spacer/v1/decks/01J/sharing',
+      'http://spacer.example/api/spacer/v1/decks/01J/sharing',
+      'https://u:p@spacer.example/api/spacer/v1/decks/01J/sharing',
+      'http://iam.example/api/iam/v1/whoami',
       'not a url',
     ]) {
-      expect(signs(url)).toBe(false);
+      expect(signs('GET', url)).toBe(false);
     }
     expect(
       signsSharingRequest(
-        'http://localhost/api/spacer/v1/notebooks/01J/sharing',
-        { spacerUrl: 'http://localhost', iamUrl: 'http://localhost' }
+        {
+          url: 'http://localhost/api/spacer/v1/decks/01J/sharing',
+          method: 'GET',
+        },
+        { spacerUrl: 'http://localhost', iamUrl: 'http://localhost' },
+        DECK
       )
     ).toBe(false);
   });

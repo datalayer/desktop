@@ -25,8 +25,17 @@ vi.mock('electron', () => ({
 vi.mock('electron-log/main', () => ({
   default: { warn: vi.fn(), info: vi.fn(), error: vi.fn(), debug: vi.fn() },
 }));
+const bridge = vi.hoisted(() => ({
+  retryRestore: vi.fn(async () => undefined),
+  getAuthState: vi.fn(),
+}));
 vi.mock('../datalayer-sdk-bridge', () => ({
-  sdkBridge: { isAuthenticated: () => false, getConfig: () => ({}) },
+  sdkBridge: {
+    isAuthenticated: () => false,
+    getConfig: () => ({}),
+    retryRestore: bridge.retryRestore,
+    getAuthState: bridge.getAuthState,
+  },
 }));
 vi.mock('../app-chat', () => ({
   servicesOf: () => ({ aiAgentsUrl: '', runtimesUrl: '' }),
@@ -38,7 +47,13 @@ vi.mock('../../app/environment', () => ({ isDevelopment: () => false }));
 
 import type { AgentFound } from '../../../shared/account';
 import { DESKTOP_SETTINGS_FILE } from '../../../shared/appChat';
-import { ACCOUNT_SIGNED_OUT, accountCalls, type AccountDeps } from '../account';
+import { ipcMain } from 'electron';
+import {
+  ACCOUNT_SIGNED_OUT,
+  accountCalls,
+  type AccountDeps,
+  registerAccountIpc,
+} from '../account';
 
 const IAM = 'https://iam.example';
 
@@ -286,5 +301,45 @@ describe('the settings', () => {
     state.agent = FOUND;
     expect(await account.setAgentPath('')).toEqual(FOUND);
     expect((await world([]).account.settings()).agentPath).toBe('');
+  });
+});
+
+describe('who is signed in, asked by the renderer', () => {
+  it('answers the person from the session held here, never its token', async () => {
+    bridge.getAuthState.mockReturnValue({
+      isAuthenticated: true,
+      token: 'person-token',
+      runUrl: IAM,
+      user: {
+        uid: '01ADA',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        displayName: 'ada-l',
+        handle: 'ada',
+        email: 'ada@example.com',
+        avatarUrl: '',
+      },
+    });
+    registerAccountIpc(world([]).account);
+    const handler = vi
+      .mocked(ipcMain.handle)
+      .mock.calls.find(([channel]) => channel === 'account:identity')?.[1] as
+      (() => Promise<unknown>) | undefined;
+
+    const identity = await handler?.();
+
+    expect(identity).toEqual({
+      signedIn: true,
+      person: {
+        uid: '01ADA',
+        displayName: 'Ada Lovelace',
+        handle: 'ada',
+        email: 'ada@example.com',
+        avatarUrl: '',
+      },
+    });
+    expect(JSON.stringify(identity)).not.toContain('person-token');
+    // A stored token IAM has not judged yet is checked first, as for the auth state.
+    expect(bridge.retryRestore).toHaveBeenCalledTimes(1);
   });
 });

@@ -343,6 +343,7 @@ const desktopAPI: DesktopAPI = {
       ipcRenderer.invoke(IPC.settingsSetAgentPath, { path }),
   },
   account: {
+    identity: () => ipcRenderer.invoke(IPC.accountIdentity),
     profile: () => ipcRenderer.invoke(IPC.accountProfile),
     rename: names => ipcRenderer.invoke(IPC.accountRename, names),
   },
@@ -422,7 +423,8 @@ const desktopAPI: DesktopAPI = {
     door: (kind, uid) => ipcRenderer.invoke(IPC.itemRoomDoor, { kind, uid }),
   },
   sharing: {
-    services: () => ipcRenderer.invoke(IPC.sharingServices),
+    services: item => ipcRenderer.invoke(IPC.sharingServices, item),
+    closed: item => ipcRenderer.invoke(IPC.sharingClosed, item),
   },
   attention: {
     front: uid => ipcRenderer.invoke(IPC.attentionFront, { uid }),

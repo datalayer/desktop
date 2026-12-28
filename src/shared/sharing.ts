@@ -13,8 +13,9 @@
  * by name or handle, somebody without an account invited by email, a
  * view-only link. It sends its requests itself, so the main process lends
  * the person's token to exactly those ({@link signsSharingRequest}) — the
- * sharing of one item on Spacer, and the four reads of IAM the panel finds
- * people with — as it does for the chats of applications. The view holds a
+ * sharing of the item the panel shows on Spacer, and the five reads of IAM
+ * the panel finds people with, each by its own method — as it does for the
+ * chats of applications. The view holds a
  * stand-in ({@link LENT_TOKEN}), never the token.
  *
  * Pure: no Electron, no React.
@@ -93,32 +94,60 @@ export interface SharingServices {
   iamUrl: string;
 }
 
-/** The sharing of one item on Spacer: itself, its invites, its links. */
-const SPACER_SHARING =
-  /^\/api\/spacer\/v1\/(notebooks|lexicals|decks|spaces)\/[^/]+\/sharing(\/(invites|links)(\/[^/]+)?)?$/;
+/** The item whose sharing the panel shows. */
+export type SharedItem = Pick<ShareTarget, 'kind' | 'uid'>;
 
-/** What the panel reads of IAM: who the person is, and who can be named. */
-const IAM_READS =
-  /^\/api\/iam\/v1\/(whoami|principals\/shareable|principals\/search|users\/bulk|teams\/[^/]+)$/;
+/** Whether a value names something that is shared. */
+export const isSharedKind = (value: unknown): value is SharedKind =>
+  (SHARED_KINDS as readonly unknown[]).includes(value);
+
+/** Under an item's sharing address: itself, its invites, its links. */
+const SHARING_REST = /^(\/(invites|links)(\/[^/]+)?)?$/;
+
+/** How the panel reads and changes the sharing of the item it shows. */
+const SHARING_METHODS: readonly string[] = [
+  'GET',
+  'POST',
+  'PUT',
+  'PATCH',
+  'DELETE',
+];
+
+/**
+ * What the panel reads of IAM, each with the method it is read by: who the
+ * person is, and who can be named. No other method of these routes.
+ */
+const IAM_READS: readonly (readonly [string, RegExp])[] = [
+  ['GET', /^\/api\/iam\/v1\/whoami$/],
+  ['GET', /^\/api\/iam\/v1\/principals\/shareable$/],
+  ['POST', /^\/api\/iam\/v1\/principals\/search$/],
+  ['POST', /^\/api\/iam\/v1\/users\/bulk$/],
+  ['GET', /^\/api\/iam\/v1\/teams\/[^/]+$/],
+];
 
 /**
  * Whether a request of the view is one of the Share panel's, signed with
- * the person's token: an HTTPS address on Spacer's own origin that is the
- * sharing of one item, or on IAM's own origin one of the panel's reads.
- * Nothing else of either service is signed.
+ * the person's token: over HTTPS, on Spacer's own origin the sharing of
+ * the item the panel shows (and of no other item), or on IAM's own origin
+ * one of the panel's reads by its own method. Nothing else of either
+ * service is signed: no change of IAM, whatever its route.
  *
- * @param url - Where the request goes.
+ * @param request - The request of the view.
+ * @param request.url - Where it goes.
+ * @param request.method - Its HTTP method.
  * @param services - Spacer's and IAM's addresses.
+ * @param shown - The item the panel shows the sharing of, or nothing.
  *
  * @returns Whether the token goes with it.
  */
 export function signsSharingRequest(
-  url: string,
-  services: SharingServices
+  request: { url: string; method: string },
+  services: SharingServices,
+  shown: SharedItem | undefined
 ): boolean {
   let target: URL;
   try {
-    target = new URL(url);
+    target = new URL(request.url);
   } catch {
     return false;
   }
@@ -133,9 +162,22 @@ export function signsSharingRequest(
       return false;
     }
   };
+  const method = request.method.toUpperCase();
+  if (shown && SHARING_METHODS.includes(method) && on(services.spacerUrl)) {
+    const sharing = new URL(sharingUrlOf(target.origin, shown.kind, shown.uid))
+      .pathname;
+    if (
+      target.pathname.startsWith(sharing) &&
+      SHARING_REST.test(target.pathname.slice(sharing.length))
+    ) {
+      return true;
+    }
+  }
   return (
-    (on(services.spacerUrl) && SPACER_SHARING.test(target.pathname)) ||
-    (on(services.iamUrl) && IAM_READS.test(target.pathname))
+    on(services.iamUrl) &&
+    IAM_READS.some(
+      ([read, route]) => read === method && route.test(target.pathname)
+    )
   );
 }
 

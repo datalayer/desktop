@@ -44,13 +44,16 @@ interface NotebookEditorProps {
 
 /** Where a notebook stands with its room, as far as the page says it. */
 interface NotebookRoomStanding {
-  /** The room lets this connection view only. */
-  viewOnly: boolean;
+  /**
+   * The room lets this connection view only, as it last said; undefined
+   * until it has said anything: the door's word holds until then.
+   */
+  viewOnly?: boolean;
   /** Why the room is not joined, said until it is synced again. */
   problem?: string;
 }
 
-const NO_STANDING: NotebookRoomStanding = { viewOnly: false };
+const NO_STANDING: NotebookRoomStanding = {};
 
 /** What a room's error says to the person: `<code>: <sentence>` is its sentence. */
 export function notebookRoomProblem(error: unknown): string {
@@ -150,7 +153,9 @@ const NotebookEditor: React.FC<NotebookEditorProps> = ({ notebookId }) => {
     [collaborationProvider]
   );
   const standing = useNotebookRoomStanding(collaborationProvider);
-  const viewOnly = Boolean(collaboration?.readOnly || standing.viewOnly);
+  // The room's latest word, once it has one: a person let in to view and
+  // then given the edit is no longer held to the door's first answer.
+  const viewOnly = standing.viewOnly ?? collaboration?.readOnly ?? false;
   // Run was asked with nowhere to run: the picker is shown to.
   const [asked, setAsked] = useState(false);
   const picker = useRef<HTMLSelectElement>(null);

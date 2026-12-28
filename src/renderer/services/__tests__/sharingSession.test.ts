@@ -28,7 +28,7 @@ const world = vi.hoisted(() => {
     core: { getState: () => ({ setConfiguration }) },
     whoami: vi.fn(),
     services: vi.fn(),
-    getAuthState: vi.fn(),
+    identity: vi.fn(),
   };
 });
 
@@ -45,17 +45,17 @@ const SERVICES = {
   iamUrl: 'https://iam.example',
 };
 
+const DECK = { kind: 'deck', uid: 'k1' } as const;
+
 const signedIn = (uid: string) => ({
-  isAuthenticated: true,
-  token: 'person-token',
-  runUrl: SERVICES.iamUrl,
-  user: { uid },
+  signedIn: true,
+  person: { uid, displayName: '', handle: '', email: '', avatarUrl: '' },
 });
 
 beforeEach(() => {
   world.setConfiguration.mockReset();
   world.services.mockReset().mockResolvedValue(SERVICES);
-  world.getAuthState.mockReset().mockResolvedValue(signedIn('u1'));
+  world.identity.mockReset().mockResolvedValue(signedIn('u1'));
   // As core's store: the person is who IAM says the token is.
   world.whoami.mockReset().mockImplementation(async (token: string) => {
     world.iam.setState({ token, user: { uid: 'u1' } });
@@ -69,14 +69,23 @@ beforeEach(() => {
     refreshUserByToken: world.whoami,
   };
   Object.assign(window, {
-    desktopAPI: { sharing: { services: world.services } },
-    datalayerClient: { getAuthState: world.getAuthState },
+    desktopAPI: {
+      sharing: { services: world.services },
+      account: { identity: world.identity },
+    },
   });
 });
 
 describe('the session of the Share panel', () => {
   it('gives core the services’ addresses and reads the person once, with the stand-in', async () => {
-    expect(await openSharingSession()).toEqual(SERVICES);
+    // As the panel's target: only its kind and uid are told.
+    const roadmap = { ...DECK, name: 'Roadmap' };
+    expect(await openSharingSession(roadmap)).toEqual(SERVICES);
+
+    // The main process is told the item, by kind and uid, in the one call.
+    expect(world.services).toHaveBeenCalledTimes(1);
+    expect(world.services).toHaveBeenCalledWith(DECK);
+    expect(world.identity).toHaveBeenCalledTimes(1);
 
     expect(world.setConfiguration).toHaveBeenCalledWith({
       iamUrl: SERVICES.iamUrl,
@@ -85,26 +94,26 @@ describe('the session of the Share panel', () => {
     expect(world.whoami).toHaveBeenCalledTimes(1);
     expect(world.whoami).toHaveBeenCalledWith(LENT_TOKEN);
     expect(world.iam.state.iamUrl).toBe(SERVICES.iamUrl);
-    // The person's token never reaches core's store.
-    expect(JSON.stringify(world.iam.state)).not.toContain('person-token');
+    // The store holds the stand-in: no token was answered to hold.
+    expect(world.iam.state.token).toBe(LENT_TOKEN);
   });
 
   it('reads nothing again while the person stays signed in', async () => {
-    await openSharingSession();
-    await openSharingSession();
-    await openSharingSession();
+    await openSharingSession(DECK);
+    await openSharingSession(DECK);
+    await openSharingSession(DECK);
 
     expect(world.whoami).toHaveBeenCalledTimes(1);
   });
 
   it('reads the person again when somebody else signed in', async () => {
-    await openSharingSession();
-    world.getAuthState.mockResolvedValue(signedIn('u2'));
+    await openSharingSession(DECK);
+    world.identity.mockResolvedValue(signedIn('u2'));
     world.whoami.mockImplementation(async (token: string) => {
       world.iam.setState({ token, user: { uid: 'u2' } });
     });
 
-    await openSharingSession();
+    await openSharingSession(DECK);
 
     expect(world.whoami).toHaveBeenCalledTimes(2);
     expect(world.iam.state.user).toEqual({ uid: 'u2' });
@@ -115,7 +124,7 @@ describe('the session of the Share panel', () => {
       string,
       ReturnType<typeof vi.fn>
     >;
-    await openSharingSession();
+    await openSharingSession(DECK);
 
     const held = world.iam.state as Record<string, () => Promise<void>>;
     await held.refreshCredits();
@@ -125,14 +134,9 @@ describe('the session of the Share panel', () => {
   });
 
   it('refuses signed out, and reads nothing', async () => {
-    world.getAuthState.mockResolvedValue({
-      isAuthenticated: false,
-      token: null,
-      runUrl: '',
-      user: null,
-    });
+    world.identity.mockResolvedValue({ signedIn: false, person: null });
 
-    await expect(openSharingSession()).rejects.toThrow(
+    await expect(openSharingSession(DECK)).rejects.toThrow(
       'Sign in to Datalayer to share.'
     );
     expect(world.whoami).not.toHaveBeenCalled();
@@ -145,7 +149,7 @@ describe('the session of the Share panel', () => {
       world.iam.setState({ token: undefined, user: undefined });
     });
 
-    await expect(openSharingSession()).rejects.toThrow(
+    await expect(openSharingSession(DECK)).rejects.toThrow(
       'Sign in to Datalayer to share.'
     );
   });

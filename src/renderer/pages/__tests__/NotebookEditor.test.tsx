@@ -209,6 +209,30 @@ describe('NotebookEditor', () => {
     expect(screen.getByTestId('notebook').dataset.readonly).toBe('false');
   });
 
+  it('follows the room once it has spoken: the door’s view only ends when the room gives the edit', () => {
+    world.room.mockReturnValue({
+      state: 'room',
+      collaboration: roomOf('n1', true),
+    });
+    render(<NotebookEditor notebookId="n1" />);
+    const [provider] = world.providers;
+
+    // An error is no word on the access: the door's holds.
+    act(() => provider.events.errorOccurred.emit(new Error('x: cut off')));
+    expect(screen.getByTestId('notebook').dataset.readonly).toBe('true');
+
+    // Synced, the room lets the person edit.
+    act(() => provider.events.syncStateChanged.emit(true));
+    expect(screen.getByTestId('notebook').dataset.readonly).toBe('false');
+    expect(screen.queryByTestId('notebook-view-only')).toBeNull();
+
+    act(() => provider.events.readOnlyChanged.emit(true));
+    expect(screen.getByTestId('notebook-view-only')).toBeInTheDocument();
+    act(() => provider.events.readOnlyChanged.emit(false));
+    expect(screen.getByTestId('notebook').dataset.readonly).toBe('false');
+    expect(screen.queryByTestId('notebook-view-only')).toBeNull();
+  });
+
   it('says why the room is not joined, until it is synced again', () => {
     render(<NotebookEditor notebookId="n1" />);
     const [provider] = world.providers;

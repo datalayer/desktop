@@ -51,6 +51,8 @@ import {
   forgetAppChats,
   lendTokenToAppChats,
   listAppChatDeployments,
+  sharingClosedOn,
+  sharingOpenedOn,
   sharingServicesOf,
 } from './services/app-chat';
 import {
@@ -69,7 +71,7 @@ import { registerReadyIpc } from './services/ready';
 import { registerServerIpc } from './services/server';
 import { productAttention } from './services/product-attention';
 import { appAccount, registerAccountIpc } from './services/account';
-import { IPC, readSwitch } from '../shared/types/ipc.types';
+import { IPC, readSharedItem, readSwitch } from '../shared/types/ipc.types';
 import { SHARING_WORDS } from '../shared/sharing';
 import { readMenuState } from '../shared/types/shell.types';
 
@@ -561,13 +563,19 @@ function registerIPCHandlers(): void {
   // A deployed application's agent: the person's deployments,
   // listed here with the token the main process holds; their always-on
   // runtimes are the only ones the session lends it to.
-  // Where the Share panel keeps the sharing of an item: the addresses
-  // only; the token is lent to its requests, never handed over.
-  ipcMain.handle(IPC.sharingServices, async () => {
+  // Where the Share panel keeps the sharing of the item it opens on: the
+  // addresses only; the token is lent to the requests of that item's
+  // sharing, never handed over.
+  ipcMain.handle(IPC.sharingServices, async (_event, argument: unknown) => {
+    const item = readSharedItem(argument, IPC.sharingServices);
     if (!sdkBridge.isAuthenticated()) {
       throw new Error(SHARING_WORDS.signedOut);
     }
+    sharingOpenedOn(item);
     return sharingServicesOf();
+  });
+  ipcMain.handle(IPC.sharingClosed, async (_event, argument: unknown) => {
+    sharingClosedOn(readSharedItem(argument, IPC.sharingClosed));
   });
   ipcMain.handle('app-chat:list-deployments', async () =>
     listAppChatDeployments()

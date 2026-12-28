@@ -19,6 +19,7 @@ import userEvent from '@testing-library/user-event';
 const world = vi.hoisted(() => ({
   panel: vi.fn(),
   session: vi.fn(),
+  closed: vi.fn(),
 }));
 
 vi.mock(
@@ -77,6 +78,8 @@ beforeAll(async () => {
 }, 60_000);
 
 beforeEach(() => {
+  world.closed.mockReset().mockResolvedValue(undefined);
+  Object.assign(window, { desktopAPI: { sharing: { closed: world.closed } } });
   world.panel.mockReset();
   world.session.mockReset().mockResolvedValue({
     spacerUrl: 'https://spacer.example',
@@ -104,6 +107,8 @@ describe('ShareControl', () => {
       'https://spacer.example/api/spacer/v1/decks/k1/sharing'
     );
     expect(world.session).toHaveBeenCalledTimes(1);
+    expect(world.session).toHaveBeenCalledWith({ kind: 'deck', uid: 'k1' });
+    expect(world.closed).not.toHaveBeenCalled();
     expect(world.panel).toHaveBeenLastCalledWith(
       expect.objectContaining({
         isOpen: true,
@@ -136,6 +141,9 @@ describe('ShareControl', () => {
       'Shared with 2'
     );
     expect(world.session).toHaveBeenCalledTimes(1);
+    // The main process is told the panel closed: its sharing is signed no longer.
+    expect(world.closed).toHaveBeenCalledTimes(1);
+    expect(world.closed).toHaveBeenCalledWith({ kind: 'deck', uid: 'k1' });
   });
 
   it('shares a space with people, teams and organizations', async () => {

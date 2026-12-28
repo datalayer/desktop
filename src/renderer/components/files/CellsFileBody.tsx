@@ -85,7 +85,11 @@ const CellsFileBody = forwardRef<FileBodyHandle, FileBodyProps>(
       let synced = false;
       let settled: ReturnType<typeof setTimeout> | undefined;
       const stop = model.subscribeCollaboration(state => {
-        onViewOnly?.(Boolean(state?.synced && state.readOnly));
+        // Only a synced room says what the person may do: connecting or
+        // cut off, what was last known (the door's, or the room's) stays.
+        if (state?.synced) {
+          onViewOnly?.(Boolean(state.readOnly));
+        }
         if (state?.synced && !synced) {
           synced = true;
           // The room says it is synced, then hands the model its workbook:

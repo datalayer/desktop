@@ -59,7 +59,7 @@ const ShareDialog = ({
   useEffect(() => {
     let alive = true;
     setSession({ state: 'opening' });
-    openSharingSession().then(
+    openSharingSession({ kind, uid }).then(
       services => {
         if (alive) {
           setSession({
@@ -79,6 +79,8 @@ const ShareDialog = ({
     );
     return () => {
       alive = false;
+      // The sharing of this item is signed no longer.
+      void window.desktopAPI.sharing.closed({ kind, uid });
     };
   }, [kind, uid]);
 

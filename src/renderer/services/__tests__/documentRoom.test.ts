@@ -17,7 +17,7 @@ import { ItemRoomRefusal, itemRoomUserOf, openItemRoom } from '../documentRoom';
 const DOOR_URL = 'https://spacer.example/api/spacer/v1/sync/document/d1';
 
 const door = vi.fn();
-const getAuthState = vi.fn();
+const identity = vi.fn();
 
 const answer = (token: string, access: 'update' | 'view' = 'update') => ({
   ok: true as const,
@@ -27,15 +27,18 @@ const answer = (token: string, access: 'update' | 'view' = 'update') => ({
 
 beforeEach(() => {
   door.mockReset().mockResolvedValue(answer('room-1'));
-  getAuthState.mockReset().mockResolvedValue({
-    isAuthenticated: true,
-    token: 'person-token',
-    runUrl: 'https://spacer.example',
-    user: { uid: 'u1', firstName: 'Ada', lastName: 'Lovelace' },
+  identity.mockReset().mockResolvedValue({
+    signedIn: true,
+    person: {
+      uid: 'u1',
+      displayName: 'Ada Lovelace',
+      handle: 'ada',
+      email: 'ada@example.com',
+      avatarUrl: '',
+    },
   });
   Object.assign(window, {
-    desktopAPI: { itemRoom: { door } },
-    datalayerClient: { getAuthState },
+    desktopAPI: { itemRoom: { door }, account: { identity } },
   });
 });
 
@@ -50,6 +53,8 @@ describe('the room of a document', () => {
     expect(room.readOnly).toBe(false);
     expect(room.user).toMatchObject({ id: 'u1', name: 'Ada Lovelace' });
     expect(room.user?.color).toMatch(/^#|^rgb|^hsl|^var/);
+    // Who the person is was asked once, of the answer that has no token.
+    expect(identity).toHaveBeenCalledTimes(1);
   });
 
   it('gives the room the token of the first answer, then asks the door at each renewal', async () => {
@@ -178,12 +183,7 @@ describe('the room of a document', () => {
   });
 
   it('refuses when nobody is signed in', async () => {
-    getAuthState.mockResolvedValue({
-      isAuthenticated: false,
-      token: null,
-      runUrl: '',
-      user: null,
-    });
+    identity.mockResolvedValue({ signedIn: false, person: null });
 
     await expect(openItemRoom('document', 'd1')).rejects.toMatchObject({
       status: 401,

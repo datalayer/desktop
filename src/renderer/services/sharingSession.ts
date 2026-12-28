@@ -15,7 +15,8 @@
  * (`whoami`, signed the same way).
  *
  * What it costs: one call to the main process for the addresses and one
- * for who is signed in (neither leaves the app), and one `whoami` the
+ * for who is signed in (neither leaves the app, neither answers the
+ * token), and one `whoami` the
  * first time the panel opens for a person — not again while they stay
  * signed in. Core's store would also read the credits every minute and
  * the person again at each address change: both are turned off here, the
@@ -30,6 +31,7 @@
 import { coreStore, iamStore } from '@datalayer/core/lib/state';
 import {
   LENT_TOKEN,
+  type SharedItem,
   SHARING_WORDS,
   type SharingServices,
 } from '../../shared/sharing';
@@ -37,19 +39,24 @@ import {
 const nothing = async (): Promise<void> => undefined;
 
 /**
- * Makes core's stores ready for the Share panel, for the person signed in
- * now.
+ * Makes core's stores ready for the Share panel of an item, for the
+ * person signed in now. The main process is told the item: it signs the
+ * sharing of that one, and of no other.
+ *
+ * @param item - What the panel shows the sharing of.
  *
  * @returns Spacer's and IAM's addresses.
  *
  * @throws When nobody is signed in, or IAM does not say who the person is.
  */
-export async function openSharingSession(): Promise<SharingServices> {
-  const [services, auth] = await Promise.all([
-    window.desktopAPI.sharing.services(),
-    window.datalayerClient.getAuthState(),
+export async function openSharingSession(
+  item: SharedItem
+): Promise<SharingServices> {
+  const [services, identity] = await Promise.all([
+    window.desktopAPI.sharing.services({ kind: item.kind, uid: item.uid }),
+    window.desktopAPI.account.identity(),
   ]);
-  const uid = auth.isAuthenticated ? auth.user?.uid : undefined;
+  const uid = identity.person?.uid;
   if (!uid) {
     throw new Error(SHARING_WORDS.signedOut);
   }

@@ -91,43 +91,68 @@ describe('the deployments listed', () => {
     const [filter, listener] = electron.onBeforeSendHeaders.mock.calls[0] as [
       { urls: string[] },
       (
-        details: { url: string; requestHeaders: Record<string, string> },
+        details: {
+          url: string;
+          method: string;
+          requestHeaders: Record<string, string>;
+        },
         callback: (answer: { requestHeaders: Record<string, string> }) => void
       ) => void,
     ];
     expect(filter).toEqual({ urls: ['https://*/*'] });
-    const sent = (url: string, requestHeaders: Record<string, string>) => {
+    const standIn = { Authorization: 'Bearer lent-by-the-main-process' };
+    const signed = { Authorization: 'Bearer person-token' };
+    const sent = (method: string, url: string) => {
       let headers: Record<string, string> = {};
-      listener({ url, requestHeaders }, answer => {
+      listener({ url, method, requestHeaders: standIn }, answer => {
         headers = answer.requestHeaders;
       });
       return headers;
     };
-    const standIn = { Authorization: 'Bearer lent-by-the-main-process' };
+    const CORE = 'https://core1.datalayer.run';
+    const DECK = `${CORE}/api/spacer/v1/decks/01J/sharing`;
 
     expect(chat.sharingServicesOf()).toEqual({
-      spacerUrl: 'https://core1.datalayer.run',
-      iamUrl: 'https://core1.datalayer.run',
+      spacerUrl: CORE,
+      iamUrl: CORE,
     });
-    expect(
-      sent(
-        'https://core1.datalayer.run/api/spacer/v1/decks/01J/sharing',
-        standIn
-      )
-    ).toEqual({ Authorization: 'Bearer person-token' });
-    expect(
-      sent('https://core1.datalayer.run/api/iam/v1/principals/search', standIn)
-    ).toEqual({ Authorization: 'Bearer person-token' });
+    // No panel shown: the sharing of no item is signed; IAM's reads are.
+    expect(sent('GET', DECK)).toEqual(standIn);
+    expect(sent('POST', `${CORE}/api/iam/v1/principals/search`)).toEqual(
+      signed
+    );
+
+    chat.sharingOpenedOn({ kind: 'deck', uid: '01J' });
+    expect(sent('GET', DECK)).toEqual(signed);
+    expect(sent('DELETE', `${DECK}/links/l1`)).toEqual(signed);
+    // Another item's sharing leaves as the view sent it.
+    expect(sent('GET', `${CORE}/api/spacer/v1/decks/01K/sharing`)).toEqual(
+      standIn
+    );
+    // No change of IAM is signed, on a read's route or another.
+    for (const method of ['DELETE', 'PATCH', 'PUT', 'POST']) {
+      expect(sent(method, `${CORE}/api/iam/v1/teams/01JTEAM`)).toEqual(standIn);
+    }
+    expect(sent('GET', `${CORE}/api/iam/v1/teams/01JTEAM`)).toEqual(signed);
+    expect(sent('GET', `${CORE}/api/iam/v1/principals/search`)).toEqual(
+      standIn
+    );
     // Anything else of the services leaves as the view sent it.
+    expect(sent('GET', `${CORE}/api/spacer/v1/decks/01J`)).toEqual(standIn);
+    expect(sent('GET', `${CORE}/api/iam/v1/usage/credits`)).toEqual(standIn);
     expect(
-      sent('https://core1.datalayer.run/api/spacer/v1/decks/01J', standIn)
+      sent('GET', 'https://evil.example/api/spacer/v1/decks/01J/sharing')
     ).toEqual(standIn);
-    expect(
-      sent('https://core1.datalayer.run/api/iam/v1/usage/credits', standIn)
-    ).toEqual(standIn);
-    expect(
-      sent('https://evil.example/api/spacer/v1/decks/01J/sharing', standIn)
-    ).toEqual(standIn);
+
+    // Another panel's closing leaves this one; its own ends the signing.
+    chat.sharingClosedOn({ kind: 'deck', uid: '01K' });
+    expect(sent('GET', DECK)).toEqual(signed);
+    chat.sharingClosedOn({ kind: 'deck', uid: '01J' });
+    expect(sent('GET', DECK)).toEqual(standIn);
+    // Signed out: nothing of the item shown stays.
+    chat.sharingOpenedOn({ kind: 'deck', uid: '01J' });
+    chat.forgetAppChats();
+    expect(sent('GET', DECK)).toEqual(standIn);
   });
 
   it('on, lists the deployments; one not always on is closed, saying why', async () => {

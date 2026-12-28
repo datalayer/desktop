@@ -31,6 +31,7 @@
 
 import type { PresenceUser } from '@datalayer/loro-sync';
 import { collaboratorColor } from '@datalayer/primer-addons/lib/components/appearance/CollaboratorPalette';
+import type { IdentityPerson } from '../../shared/account';
 import {
   type ItemRoomDoor,
   type ItemRoomKind,
@@ -74,16 +75,8 @@ export interface ItemRoomOptions {
   token: () => Promise<string>;
 }
 
-/** The signed-in person, as the auth state has them. */
-type SignedInUser = {
-  uid?: string;
-  handle?: string;
-  email?: string;
-  displayName?: string;
-  firstName?: string;
-  lastName?: string;
-  avatarUrl?: string;
-};
+/** The signed-in person, as the main process answers them. */
+type SignedInUser = Partial<IdentityPerson>;
 
 /**
  * Who the person is in a room: the same in every app and on every device.
@@ -101,12 +94,7 @@ export function itemRoomUserOf(
   if (!user || !id) {
     return undefined;
   }
-  const name =
-    [user.firstName, user.lastName].filter(Boolean).join(' ') ||
-    user.displayName ||
-    user.handle ||
-    user.email ||
-    'Someone';
+  const name = user.displayName || user.handle || user.email || 'Someone';
   return {
     id,
     name,
@@ -166,11 +154,11 @@ export async function openItemRoom(
       throw error;
     }
   };
-  const [auth, opened] = await Promise.all([
-    window.datalayerClient.getAuthState(),
+  const [identity, opened] = await Promise.all([
+    window.desktopAPI.account.identity(),
     door(),
   ]);
-  const user = itemRoomUserOf(auth.user);
+  const user = itemRoomUserOf(identity.person);
   if (!user) {
     throw new ItemRoomRefusal(401, itemRoomWords(kind).signedOut);
   }

@@ -533,11 +533,17 @@ describe('a spreadsheet of a space, in its room', () => {
   it('tells the page when the room lets the person view only', () => {
     shown();
 
-    act(() => seen.cellsRoom?.({ synced: false, readOnly: true }));
-    expect(onViewOnly).toHaveBeenLastCalledWith(false);
+    // Not synced yet: the room has said nothing, the door's word stays.
+    act(() => seen.cellsRoom?.({ synced: false, readOnly: false }));
+    act(() => seen.cellsRoom?.(null));
+    expect(onViewOnly).not.toHaveBeenCalled();
     act(() => seen.cellsRoom?.({ synced: true, readOnly: true }));
     expect(onViewOnly).toHaveBeenLastCalledWith(true);
+    // Cut off, then connecting again: view only until the room says otherwise.
     act(() => seen.cellsRoom?.(null));
+    act(() => seen.cellsRoom?.({ synced: false, readOnly: false }));
+    expect(onViewOnly).toHaveBeenCalledTimes(1);
+    act(() => seen.cellsRoom?.({ synced: true, readOnly: false }));
     expect(onViewOnly).toHaveBeenLastCalledWith(false);
   });
 });
