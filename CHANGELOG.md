@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.15
+
+- **Share opens for the person signed in.** The Share panel said "Sign in to Datalayer to share" to everybody, signed in or not: it now opens on who has access, as on the web.
+- **An expired sign-in is cleared at launch**, instead of being kept and tried again: the app opens signed out and asks to sign in once.
+- **Your avatar**: the one you chose (an icon such as the space invader, or an emoji) is drawn on the Profile page, the header and its menu, before your picture or your initial.
+- **Focus rings only after a key**: a menu opened by hovering, or a sidebar entry clicked, no longer wears a thick border; Tab and the arrows still show where you are.
+- **Six theme swatches a line** in the appearance menu.
+- **Download names without spaces**: `Datalayer-Desktop-0.1.15.AppImage`, `Datalayer-Desktop-0.1.15-universal.dmg` and `.zip`, `Datalayer-Desktop-Setup-0.1.15.exe`.
+- `@datalayer/cells` 1.0.15, `@datalayer/loro-sync` 2.2.1.
+
 ## 0.1.14
 
 - **Decks, spreadsheets and notebooks of a space are edited together**, as documents already were: everybody with one open, in Desktop, on the web or in VS Code, edits the same deck, workbook or notebook, and sees the others' changes as they are made and where they are. Something shared with you to view only says *View only*; something you may not open says why. A deck or a spreadsheet keeps *Save*, which now updates the copy readers see; the changes themselves are shared and kept as you make them.
