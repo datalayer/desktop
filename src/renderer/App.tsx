@@ -902,6 +902,15 @@ const App: React.FC = () => {
               <Profile
                 isAuthenticated={isAuthenticated}
                 active={place === PROFILE_PLACE}
+                onRead={person =>
+                  // IAM's whole profile carries the chosen avatar, which
+                  // the client's own copy of the person does not.
+                  setUser(current =>
+                    current && (current.avatarIcon ?? '') !== person.avatarIcon
+                      ? { ...current, avatarIcon: person.avatarIcon }
+                      : current
+                  )
+                }
                 onRenamed={person =>
                   setUser(current =>
                     current

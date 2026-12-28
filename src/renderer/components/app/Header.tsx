@@ -24,6 +24,9 @@ import ProductSwitch from './ProductSwitch';
 import UserMenu from './UserMenu';
 import { User } from '../../../shared/types';
 
+/** How many theme swatches the appearance menu lays on a line, at most. */
+export const THEMES_PER_LINE = 6;
+
 export interface AppHeaderProps {
   /** The product in front. */
   product: ProductKey;
@@ -119,7 +122,10 @@ const AppHeader: React.FC<AppHeaderProps> = ({
       </Header.Item>
 
       <Header.Item sx={{ mr: 2 }}>
-        <AppearanceMenuWithStore useStore={useThemeStore} themesPerLine={5} />
+        <AppearanceMenuWithStore
+          useStore={useThemeStore}
+          themesPerLine={THEMES_PER_LINE}
+        />
       </Header.Item>
 
       {isAuthenticated && user && (

@@ -3,8 +3,8 @@
  * Distributed under the terms of the Modified BSD License.
  */
 
-import { describe, it, expect } from 'vitest';
-import { avatarInitialOf, avatarSourceOf } from '../userAvatar';
+import { describe, it, expect, vi } from 'vitest';
+import { avatarInitialOf, avatarShownOf, avatarSourceOf } from '../userAvatar';
 
 describe('avatarSourceOf', () => {
   it('keeps an https picture', () => {
@@ -39,5 +39,46 @@ describe('avatarInitialOf', () => {
       'A'
     );
     expect(avatarInitialOf({})).toBe('?');
+  });
+});
+
+describe('avatarShownOf', () => {
+  const picture = 'https://media.example.com/photo.jpg';
+  const invader = '@datalayer/icons-react:SpaceInvadersAlien1Icon';
+
+  it('draws the chosen avatar before the picture and the initial', () => {
+    expect(
+      avatarShownOf({ avatarIcon: invader, avatarUrl: picture, handle: 'ada' })
+    ).toEqual({ kind: 'chosen', avatar: invader });
+    expect(avatarShownOf({ avatarIcon: 'emoji:👾', handle: 'ada' })).toEqual({
+      kind: 'chosen',
+      avatar: 'emoji:👾',
+    });
+  });
+
+  it('draws the picture with no chosen avatar, the initial kept for a dead link', () => {
+    expect(avatarShownOf({ avatarUrl: picture, handle: 'ada' })).toEqual({
+      kind: 'picture',
+      src: picture,
+      initial: 'A',
+    });
+    expect(
+      avatarShownOf({ avatarIcon: '  ', avatarUrl: picture, handle: 'ada' })
+    ).toEqual({ kind: 'picture', src: picture, initial: 'A' });
+  });
+
+  it('draws the initial with neither, or with an avatar outside the set', () => {
+    expect(avatarShownOf({ handle: 'ada' })).toEqual({
+      kind: 'initial',
+      initial: 'A',
+    });
+    const said = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    expect(
+      avatarShownOf({
+        avatarIcon: '@datalayer/icons-react:NoSuchIcon',
+        handle: 'ada',
+      })
+    ).toEqual({ kind: 'initial', initial: 'A' });
+    said.mockRestore();
   });
 });

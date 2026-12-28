@@ -43,6 +43,8 @@ export interface Profile {
   displayName: string;
   email: string;
   avatarUrl: string;
+  /** The avatar the person chose (`@datalayer/icons-react:…`, `emoji:…`); empty when none. */
+  avatarIcon: string;
   /** Where the account comes from: `github`, `linkedin`, a password… empty when IAM does not say. */
   origin: string;
   /** Since when the person is a member, ISO; empty when IAM does not say. */
@@ -148,6 +150,7 @@ export function profileOf(answer: unknown): Profile {
     displayName: `${firstName} ${lastName}`.trim() || handle,
     email: said(read.email_s),
     avatarUrl: said(read.avatar_url_s),
+    avatarIcon: said(read.avatar_icon_s),
     origin: said(read.origin_s),
     memberSince: said(read.join_ts_dt) || said(read.creation_ts_dt),
     roles: Array.isArray(read.roles_ss)

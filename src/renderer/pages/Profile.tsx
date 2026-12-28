@@ -17,7 +17,7 @@
  * @module renderer/pages/Profile
  */
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Button,
   FormControl,
@@ -27,7 +27,7 @@ import {
   Text,
   TextInput,
 } from '@primer/react';
-import { Box, Card, EntityAvatar } from '@datalayer/primer-addons';
+import { Box, Card } from '@datalayer/primer-addons';
 import { SyncIcon } from '@primer/octicons-react';
 import {
   ACCOUNT_WORDS,
@@ -40,7 +40,7 @@ import {
 } from '../../shared/account';
 import { PROFILE_PLACE, sectionAt, webUrlOf } from '../../shared/navigation';
 import OpenOnWeb from '../components/apps/OpenOnWeb';
-import { avatarInitialOf, avatarSourceOf } from '../components/app/userAvatar';
+import PersonAvatar from '../components/app/PersonAvatar';
 import PageHeader from '../components/products/PageHeader';
 import { useAccountReads } from '../hooks/useAccountReads';
 
@@ -53,6 +53,8 @@ export interface ProfileProps {
   active: boolean;
   /** The person's name changed: the header shows it too. */
   onRenamed?: (person: Person) => void;
+  /** The person was read: the header draws the avatar they chose too. */
+  onRead?: (person: Person) => void;
 }
 
 const message = (error: unknown): string =>
@@ -128,6 +130,7 @@ const Profile: React.FC<ProfileProps> = ({
   isAuthenticated,
   active,
   onRenamed,
+  onRead,
 }) => {
   const [person, setPerson] = useState<Person | null>(null);
   const [problem, setProblem] = useState('');
@@ -140,6 +143,10 @@ const Profile: React.FC<ProfileProps> = ({
   const [refused, setRefused] = useState('');
 
   const begin = useAccountReads(isAuthenticated);
+
+  // Told through a ref: a new callback is no reason to read again.
+  const told = useRef(onRead);
+  told.current = onRead;
 
   const show = useCallback((read: Person) => {
     setPerson(read);
@@ -156,6 +163,7 @@ const Profile: React.FC<ProfileProps> = ({
       // Signed out meanwhile: the profile is of the person before.
       if (current()) {
         show(read);
+        told.current?.(read);
       }
     } catch (error) {
       if (current()) {
@@ -275,16 +283,7 @@ const Profile: React.FC<ProfileProps> = ({
                 data-testid="profile-identity"
                 sx={{ p: 4, gap: 4, alignItems: 'center', flexWrap: 'wrap' }}
               >
-                <EntityAvatar
-                  src={avatarSourceOf(person.avatarUrl)}
-                  alt=""
-                  size={72}
-                  shape="circle"
-                  ground="emphasis"
-                  sx={{ flexShrink: 0 }}
-                >
-                  {avatarInitialOf(person)}
-                </EntityAvatar>
+                <PersonAvatar person={person} size={72} />
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Heading as="h3" sx={{ fontSize: 4, m: 0 }}>
                     {person.displayName}

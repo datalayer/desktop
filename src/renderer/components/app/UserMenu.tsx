@@ -19,10 +19,10 @@
 
 import React, { useEffect, useRef } from 'react';
 import { ActionList, ActionMenu, Header, Text } from '@primer/react';
-import { Box, EntityAvatar } from '@datalayer/primer-addons';
+import { Box } from '@datalayer/primer-addons';
 import { GearIcon, PersonIcon, SignOutIcon } from '@primer/octicons-react';
 import { UserMenuProps } from '../../../shared/types';
-import { avatarInitialOf, avatarSourceOf } from './userAvatar';
+import PersonAvatar from './PersonAvatar';
 
 /** The words of the menu. */
 export const USER_MENU_WORDS = {
@@ -42,19 +42,7 @@ const UserMenu: React.FC<UserMenuProps> = ({
   onSettings,
   onLogout,
 }) => {
-  // The picture when it loads, the initial when there is none or it fails.
-  const avatar = (size: number) => (
-    <EntityAvatar
-      src={avatarSourceOf(user.avatarUrl)}
-      alt=""
-      size={size}
-      shape="circle"
-      ground="emphasis"
-      sx={{ flexShrink: 0 }}
-    >
-      {avatarInitialOf(user)}
-    </EntityAvatar>
-  );
+  const avatar = (size: number) => <PersonAvatar person={user} size={size} />;
 
   // Opens on hover like the appearance menu; closes a moment after the
   // pointer leaves both the avatar and the menu, so it can be crossed.

@@ -30,6 +30,7 @@ const WHOAMI = {
     last_name_t: 'Lovelace',
     email_s: 'ada@example.com',
     avatar_url_s: 'https://example.com/ada.png',
+    avatar_icon_s: '@datalayer/icons-react:SpaceInvadersAlien1Icon',
     origin_s: 'github',
     join_ts_dt: '2026-03-02T09:00:00Z',
     creation_ts_dt: '2026-03-01T09:00:00Z',
@@ -47,6 +48,7 @@ describe('the person', () => {
       displayName: 'Ada Lovelace',
       email: 'ada@example.com',
       avatarUrl: 'https://example.com/ada.png',
+      avatarIcon: '@datalayer/icons-react:SpaceInvadersAlien1Icon',
       origin: 'github',
       memberSince: '2026-03-02T09:00:00Z',
       roles: ['platform_member', 'platform_admin'],
@@ -59,6 +61,7 @@ describe('the person', () => {
     const person = profileOf({ profile: { uid: 'u', handle_s: 'ada' } });
     expect(person.displayName).toBe('ada');
     expect(person.email).toBe('');
+    expect(person.avatarIcon).toBe('');
     expect(person.origin).toBe('');
     expect(person.memberSince).toBe('');
     expect(person.roles).toEqual([]);

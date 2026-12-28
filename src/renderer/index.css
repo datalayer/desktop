@@ -143,21 +143,6 @@ body {
   border-color: transparent !important;
 }
 
-/* Remove webkit/safari default blue outline */
-*::-webkit-focus-ring-color {
-  outline-color: transparent !important;
-}
-
-/* Disable webkit focus ring on ActionList items specifically */
-.ActionList-item::-webkit-focus-ring-color {
-  outline-color: transparent !important;
-}
-
-.ActionList-item {
-  -webkit-tap-highlight-color: transparent !important;
-  -webkit-focus-ring-color: transparent !important;
-}
-
 /* Force Primer theme to use green for ActionList focus */
 [data-color-mode] {
   --color-border-accent-emphasis: var(
@@ -172,58 +157,22 @@ body {
   ) !important;
 }
 
-/* Override ActionList focus completely - single green border only */
-.ActionList-item {
-  position: relative !important;
-}
+/* Lists (the sidebar's sections, a menu's entries) keep Primer's own ring
+   too, which is :focus-visible on the entry alone. The rules that stood here
+   ringed :focus and :focus-within: a clicked row kept a green frame, so did
+   the group around it (a group is a list item holding its rows), and so did a
+   menu's first entry, which Primer focuses when the menu opens.
 
-/* Maximum specificity to override Primer's focus styles */
-body .ActionList .ActionList-item:focus,
-body .ActionList .ActionList-item:focus-visible,
-body .ActionList .ActionList-item:focus:hover,
-body .ActionList .ActionList-item:focus-visible:hover,
-body .ActionList .ActionList-item:focus:not(:hover),
-body .ActionList .ActionList-item:focus-visible:not(:hover),
-.ActionList-item:focus,
-.ActionList-item:focus-visible,
-.ActionList-item:focus:hover,
-.ActionList-item:focus-visible:hover,
-.ActionList-item:focus:not(:hover),
-.ActionList-item:focus-visible:not(:hover) {
-  /* Remove ALL focus styles */
-  outline: 0 !important;
-  outline-width: 0 !important;
-  outline-style: none !important;
-  outline-color: transparent !important;
-  outline-offset: 0 !important;
-
-  /* Use only green inset shadow */
-  box-shadow: inset 0 0 0 2px var(--datalayer-green-accessible-dark) !important;
-  -webkit-box-shadow: inset 0 0 0 2px var(--datalayer-green-accessible-dark) !important;
-  -moz-box-shadow: inset 0 0 0 2px var(--datalayer-green-accessible-dark) !important;
-
-  /* Ensure no borders */
-  border: none !important;
-  border-color: transparent !important;
-}
-
-/* Remove any pseudo-element focus indicators */
-.ActionList-item::after,
-.ActionList-item::before,
-.ActionList-item:focus::after,
-.ActionList-item:focus::before,
-.ActionList-item:focus-visible::after,
-.ActionList-item:focus-visible::before {
-  display: none !important;
-  content: none !important;
+   Chromium also marks an entry focused by script :focus-visible when no
+   pointer was pressed since the last key, which is a menu opened by hovering
+   after typing. The app says which of the two was used last
+   (utils/inputModality), and an entry is ringed only after a key. */
+html[data-input-modality='pointer'] [class*='prc-ActionList-']:focus-visible,
+html[data-input-modality='pointer']
+  [class*='prc-ActionList-']
+  :focus-visible:not(input, textarea, select) {
+  outline: none !important;
   box-shadow: none !important;
-  outline: none !important;
-}
-
-/* Ensure no blue color leaks through */
-.ActionList-item:focus-within {
-  outline: none !important;
-  box-shadow: inset 0 0 0 2px var(--datalayer-green-accessible-dark) !important;
 }
 
 /* Inputs, textareas and selects keep Primer's own focus ring: a second
@@ -258,24 +207,4 @@ body .ActionList .ActionList-item:focus-visible:not(:hover),
 /* Ensure active navigation items stay green */
 .Header-item .Header-link[aria-current='page'] {
   color: var(--datalayer-green-accessible-dark) !important;
-}
-
-/* NUCLEAR OPTION: Remove ALL outlines and use only box-shadow for ActionList.
-   Not the segmented control: it is a ul of li too, and this framed its focused
-   segment in green. */
-li[role='none'] > *:focus,
-li[role='none'] > *:focus-visible,
-li[role='none'] > *:focus-within,
-ul:not([class*='prc-SegmentedControl']) > li:focus,
-ul:not([class*='prc-SegmentedControl']) > li:focus-visible,
-ul:not([class*='prc-SegmentedControl']) > li:focus-within,
-.ActionList li:focus,
-.ActionList li:focus-visible,
-.ActionList li:focus-within {
-  outline: 0 !important;
-  outline: none !important;
-  outline-width: 0 !important;
-  outline-color: transparent !important;
-  border: 0 !important;
-  box-shadow: inset 0 0 0 2px var(--datalayer-green-accessible-dark) !important;
 }
