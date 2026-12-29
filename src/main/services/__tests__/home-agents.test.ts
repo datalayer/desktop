@@ -216,9 +216,7 @@ describe('the lists', () => {
           ]),
       })
     ).read();
-    expect(read.apps).toEqual([
-      { uid: APP, name: 'reports-agent' },
-    ]);
+    expect(read.apps).toEqual([{ uid: APP, name: 'reports-agent' }]);
     expect(read.appsRead).toBe(true);
     expect(read.runtimeApps).toEqual({ [RUNNING]: APP });
     expect(read.sessions[0]).toMatchObject({

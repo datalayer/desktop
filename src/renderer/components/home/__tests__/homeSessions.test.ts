@@ -130,7 +130,11 @@ describe('the names', () => {
 
   it('says a saved agent’s name unavailable, neither shared nor theirs, when the agents could not be read', () => {
     const { lines } = homeSessionLinesOf(
-      [session('S1', REPORTS), session('S2', SHARED), session('S3', 'agent:writer')],
+      [
+        session('S1', REPORTS),
+        session('S2', SHARED),
+        session('S3', 'agent:writer'),
+      ],
       { apps: [], appsRead: false }
     );
     expect(lines.map(line => [line.appName, line.ownApp])).toEqual([
@@ -185,9 +189,7 @@ describe('the names', () => {
   });
 
   it('names a runtime by the agent it runs, else as agent-runtimes does', () => {
-    expect(agentNameOf(agents[0], runtimeApps, apps)).toBe(
-      'reports-agent'
-    );
+    expect(agentNameOf(agents[0], runtimeApps, apps)).toBe('reports-agent');
     expect(agentNameOf(agents[0], {}, apps)).toBe('always-on-01ABC009');
   });
 });
@@ -379,13 +381,23 @@ describe('the groups', () => {
     // Its sessions on the paused runtime only: the running one is its own row.
     const paused = homeSessionGroupsOf(
       homeSessionLinesOf(
-        [session('S1', REPORTS, { state: 'paused', actions: ['open', 'resume'] })],
+        [
+          session('S1', REPORTS, {
+            state: 'paused',
+            actions: ['open', 'resume'],
+          }),
+        ],
         named
       ).lines,
       { agents: two, runtimeApps: twoApps, apps }
     );
     expect(
-      paused.map(group => [group.key, group.state, group.runtime?.uid, group.lines.length])
+      paused.map(group => [
+        group.key,
+        group.state,
+        group.runtime?.uid,
+        group.lines.length,
+      ])
     ).toEqual([
       [`${REPORTS}|${RUNTIME_E}`, 'paused', RUNTIME_E, 1],
       [`runtime:${RUNNING_E}`, 'running', RUNNING_E, 0],
@@ -395,7 +407,10 @@ describe('the groups', () => {
       homeSessionLinesOf(
         [
           session('S1', REPORTS, { runtimeUid: RUNNING_E.toUpperCase() }),
-          session('S2', REPORTS, { state: 'paused', actions: ['open', 'resume'] }),
+          session('S2', REPORTS, {
+            state: 'paused',
+            actions: ['open', 'resume'],
+          }),
         ],
         named
       ).lines,
@@ -413,12 +428,18 @@ describe('the groups', () => {
     ]);
     // A runtime not listed is no runtime: never another of the agent's in its place.
     const unresolved = homeSessionGroupsOf(
-      homeSessionLinesOf([session('S1', REPORTS, { runtimeUid: ELSEWHERE })], named)
-        .lines,
+      homeSessionLinesOf(
+        [session('S1', REPORTS, { runtimeUid: ELSEWHERE })],
+        named
+      ).lines,
       { agents: two, runtimeApps: twoApps, apps }
     );
     expect(
-      unresolved.map(group => [group.state, group.runtime?.uid ?? '', group.lines.length])
+      unresolved.map(group => [
+        group.state,
+        group.runtime?.uid ?? '',
+        group.lines.length,
+      ])
     ).toEqual([
       ['stopped', '', 1],
       ['running', RUNNING_E, 0],
@@ -467,7 +488,11 @@ describe('the groups', () => {
     // Held and unheld sessions of one agent: two groups, one agent on.
     const mixed = homeSessionLinesOf(
       [
-        session('L1', 'writer', { key: 'local:/p:L1', place: local, heldIn: '/p' }),
+        session('L1', 'writer', {
+          key: 'local:/p:L1',
+          place: local,
+          heldIn: '/p',
+        }),
         session('L2', 'writer', { key: 'local:/p:L2', place: local }),
       ],
       named

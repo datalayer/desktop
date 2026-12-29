@@ -128,9 +128,7 @@ beforeEach(() => {
 const shown = async () => {
   render(<AgentsAndSessions isAuthenticated active onPlace={onPlace} />);
   await waitFor(() =>
-    expect(
-      screen.getAllByText('reports-agent').length
-    ).toBeGreaterThan(0)
+    expect(screen.getAllByText('reports-agent').length).toBeGreaterThan(0)
   );
 };
 
@@ -151,9 +149,7 @@ describe('Home’s sessions, by agent', () => {
       `[data-home-group="${GROUP}"]`
     ) as HTMLElement;
     expect(group).not.toBeNull();
-    expect(
-      within(group).getByText('reports-agent')
-    ).toBeInTheDocument();
+    expect(within(group).getByText('reports-agent')).toBeInTheDocument();
     expect(
       within(group).getByText(HOME_SESSIONS_WORDS.groupKind.agent)
     ).toBeInTheDocument();
@@ -267,16 +263,12 @@ describe('Home’s sessions, by agent', () => {
       within(group).getAllByText(HOME_SESSIONS_WORDS.unreadApp).length
     ).toBeGreaterThan(0);
     expect(group.textContent).not.toContain(HOME_SESSIONS_WORDS.sharedApp);
-    expect(
-      group.querySelector('[data-home-session-link="plays"]')
-    ).toBeNull();
+    expect(group.querySelector('[data-home-session-link="plays"]')).toBeNull();
   });
 
   it('removes an agent only once confirmed, named as Agent Studio names it', async () => {
     await shown();
-    await userEvent.click(
-      screen.getByLabelText('Remove reports-agent')
-    );
+    await userEvent.click(screen.getByLabelText('Remove reports-agent'));
     expect(api.act).not.toHaveBeenCalled();
     expect(screen.getByTestId('home-remove-confirm').textContent).toBe(
       HOME_WORDS.confirmRemoveAgent({
@@ -286,9 +278,7 @@ describe('Home’s sessions, by agent', () => {
     );
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(api.act).not.toHaveBeenCalled();
-    await userEvent.click(
-      screen.getByLabelText('Remove reports-agent')
-    );
+    await userEvent.click(screen.getByLabelText('Remove reports-agent'));
     await userEvent.click(
       screen.getByRole('button', { name: HOME_WORDS.actions.remove })
     );
@@ -340,9 +330,7 @@ describe('Home’s sessions, by agent', () => {
 
   it('asks the Sessions page for a new session on that agent, by its runtime’s address', async () => {
     await shown();
-    await userEvent.click(
-      screen.getByLabelText('New session reports-agent')
-    );
+    await userEvent.click(screen.getByLabelText('New session reports-agent'));
     expect(onPlace).toHaveBeenCalledWith(SESSIONS_PLACE);
     expect(takeNewSessionOn()).toEqual({
       name: 'reports-agent',
@@ -364,9 +352,7 @@ describe('Home’s sessions, separate', () => {
     const agentRow = block.querySelector(
       `[data-home-agent="${RUNNING}"]`
     ) as HTMLElement;
-    expect(
-      within(agentRow).getByText('reports-agent')
-    ).toBeInTheDocument();
+    expect(within(agentRow).getByText('reports-agent')).toBeInTheDocument();
     expect(within(agentRow).getByText(HOME_WORDS.alwaysOn)).toBeInTheDocument();
     expect(within(block).getByText('analyst')).toBeInTheDocument();
     expect(block.textContent).not.toContain('always-on-01ABC009');
