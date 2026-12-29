@@ -302,7 +302,7 @@ function spacesMenu(state: MenuState): MenuEntry {
   return { label: productOf('spaces').label, submenu: entries };
 }
 
-function viewMenu(state: MenuState): MenuEntry {
+function viewMenu(): MenuEntry {
   const entries: MenuEntry[] = [
     commandEntry('open-home', 'Home'),
     commandEntry('go-home-profile', 'Profile'),
@@ -389,7 +389,7 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           appMenu(state),
           fileMenu(state),
           editMenu(state),
-          viewMenu(state),
+          viewMenu(),
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),
@@ -400,7 +400,7 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
       : [
           fileMenu(state),
           editMenu(state),
-          viewMenu(state),
+          viewMenu(),
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),
