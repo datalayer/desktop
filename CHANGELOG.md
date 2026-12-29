@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.19
+
+- **Icons as on the web**: History for sessions, Agent for running agents, Rows for notebooks, Alert for approvals.
+- **An agent with no session keeps its row and its actions** on Home, where it used to disappear.
+- **Starting, pausing and resuming show their phase**, no longer _Running_.
+- **A local session is shown running only when a runtime holds it.**
+
 ## 0.1.18
 
 - **Home shows your agents by name, with their sessions under them.** The Sessions block reads like the web's signed-in Home: "N agents on · N sessions open", a By agent / Separate toggle, and See all sessions. Agents carry the name you gave them, no longer their runtime's technical name. Each session row has the same actions as on the web: Chat opens it, Plays opens the agent's activity, Pause and Resume, and Remove.
