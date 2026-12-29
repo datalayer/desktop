@@ -84,7 +84,7 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
         user={user}
         readNotebook={readNotebook}
         openUid={target.uid || undefined}
-        sessionTitle={target.title}
+        sessionName={target.name}
         sessionState={target.state}
         sessionActions={sessionActions}
         pendingApprovals={pendingApprovals}
@@ -107,7 +107,7 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
         agentId={target.agent}
         thread={{ id: target.uid, messages: [], fromRuntime: true }}
         sessionActions={sessionActions}
-        title={target.title || target.uid}
+        title={target.name || target.uid}
         {...chatTheme}
         height="100%"
         showHeader={true}

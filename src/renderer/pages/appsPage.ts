@@ -238,7 +238,7 @@ export function closedSentencesOf(
 /** A session as Activity lists it. */
 export interface ActivityRow {
   entry: SessionEntry;
-  title: string;
+  name: string;
   /** *Open · answering · coder · Datalayer*. */
   said: string;
   /** Where it comes from: *Cloned from … at turn 3*; empty for one opened here. */
@@ -270,7 +270,7 @@ export function activityRowsOf(
         }
         rows.push({
           entry,
-          title: entry.row.title || entry.row.uid,
+          name: entry.row.name || entry.row.uid,
           said: [
             sessionStateSaid(entry.row),
             sessionAgentSaid(entry.row),

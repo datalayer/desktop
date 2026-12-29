@@ -56,7 +56,7 @@ function listed(raw: Record<string, unknown>, workspace = '') {
       held: true,
       agent: 'shield-mvp-claude-code',
       harness: 'claude-code',
-      title: 'Fix the tests',
+      name: 'Fix the tests',
       turns: 3,
       agent_uid: '01JQ0000000000000000000AAA',
       agentspec_uid: 'app-1',
@@ -82,7 +82,7 @@ function entry(
 describe('the list paged', () => {
   it('shows the first page across the places and counts the rest', () => {
     const many = Array.from({ length: PAGE_SIZE + 5 }, (_, i) =>
-      listed({ uid: `l-${i}`, title: `Local ${i}` }, '/home/me/work/app')
+      listed({ uid: `l-${i}`, name: `Local ${i}` }, '/home/me/work/app')
     );
     const places = mergePlaces([
       {
@@ -347,7 +347,7 @@ describe('a new session on a running agent of Home', () => {
       kind: 'datalayer',
       uid: '',
       state: 'open',
-      title: 'Analyst',
+      name: 'Analyst',
       handle: { uid: 'd-Analyst' },
     });
     expect(decision.said).toBe(SESSIONS_WORDS.newSessionOn('Analyst'));

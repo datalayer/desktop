@@ -427,8 +427,8 @@ const desktopAPI: DesktopAPI = {
     save: (address, sharing) =>
       ipcRenderer.invoke(IPC.sessionSharingSave, { address, sharing }),
     info: address => ipcRenderer.invoke(IPC.sessionInfoRead, { address }),
-    renameEnded: (address, title) =>
-      ipcRenderer.invoke(IPC.sessionRenameEnded, { address, title }),
+    renameEnded: (address, name) =>
+      ipcRenderer.invoke(IPC.sessionRenameEnded, { address, name }),
   },
   sharing: {
     services: item => ipcRenderer.invoke(IPC.sharingServices, item),

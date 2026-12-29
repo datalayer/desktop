@@ -174,7 +174,7 @@ describe('Activity', () => {
     listedSessionOf({
       uid,
       state: 'open',
-      title: `Session ${uid}`,
+      name: `Session ${uid}`,
       agent: 'desk-agent',
       agentspec_uid: 'u1',
       version: 3,

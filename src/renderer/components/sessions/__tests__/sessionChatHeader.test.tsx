@@ -62,7 +62,7 @@ function Harness({
             ? 'loading'
             : header.members.map(m => `${m.name}:${m.role}`).join('|')}
       </div>
-      <div data-testid="title">{header?.title}</div>
+      <div data-testid="name">{header?.name}</div>
       {header?.rename ? (
         <button type="button" onClick={() => void header.rename?.(' New ')}>
           rename
@@ -91,7 +91,7 @@ function apiOf(
     info: vi.fn(
       async (_address: string) => ({ turns: 2 }) as unknown as SessionInfo
     ),
-    rename: vi.fn(async (_address: string, title: string) => title.trim()),
+    rename: vi.fn(async (_address: string, name: string) => name.trim()),
   };
   return api;
 }
@@ -168,14 +168,14 @@ describe('a session’s chat title bar', () => {
     expect(screen.queryByRole('combobox')).toBeNull();
   });
 
-  it('draws its title, renamed in place by its person alone', async () => {
+  it('draws its name, renamed in place by its person alone', async () => {
     const user = userEvent.setup();
     const api = apiOf(READ);
     render(<Harness api={api} address={ADDRESS} />);
-    expect(screen.getByTestId('title').textContent).toBe('A session');
+    expect(screen.getByTestId('name').textContent).toBe('A session');
     await user.click(await screen.findByRole('button', { name: 'rename' }));
     await waitFor(() =>
-      expect(screen.getByTestId('title').textContent).toBe('New')
+      expect(screen.getByTestId('name').textContent).toBe('New')
     );
     expect(api.rename).toHaveBeenCalledWith(ADDRESS, ' New ');
     expect(api.read).toHaveBeenCalledTimes(1);

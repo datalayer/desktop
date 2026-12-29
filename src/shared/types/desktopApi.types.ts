@@ -308,8 +308,8 @@ export interface DesktopAPI {
     save: (address: string, sharing: SessionSharing) => Promise<void>;
     /** `session-info:read {address}`: its information as ai-agents answers it, for agent-runtimes' `sessionInfoOf`. */
     info: (address: string) => Promise<unknown>;
-    /** `session-rename:ended {address, title}`: an ended session renamed at ai-agents; the title kept. */
-    renameEnded: (address: string, title: string) => Promise<string>;
+    /** `session-rename:ended {address, name}`: an ended session renamed at ai-agents; the name kept. */
+    renameEnded: (address: string, name: string) => Promise<string>;
   };
   sharing: {
     /**

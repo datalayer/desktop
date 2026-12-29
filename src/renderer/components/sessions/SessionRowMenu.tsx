@@ -56,7 +56,7 @@ export function SessionRowMenu(props: SessionRowMenuProps): React.JSX.Element {
       <ActionMenu.Anchor>
         <IconButton
           icon={KebabHorizontalIcon}
-          aria-label={`Actions for ${entry.row.title || entry.row.uid}`}
+          aria-label={`Actions for ${entry.row.name || entry.row.uid}`}
           variant="invisible"
           size="small"
           data-testid={`row-menu-${entry.row.uid}`}

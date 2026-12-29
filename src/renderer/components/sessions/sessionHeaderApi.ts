@@ -16,7 +16,7 @@
 import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import { sessionInfoOf } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import {
-  checkedSessionTitle,
+  checkedSessionName,
   sessionUidOf,
 } from '../../../shared/sessionSharing';
 import type { SessionSharingApi } from './sessionChatHeader';
@@ -38,9 +38,9 @@ export function desktopSessionApi(where: {
     read: calls.read,
     save: calls.save,
     info: async address => sessionInfoOf(await calls.info(address)),
-    rename: async (address, title) => {
+    rename: async (address, name) => {
       if (where.ended) {
-        return calls.renameEnded(address, title);
+        return calls.renameEnded(address, name);
       }
       const renamed = await agentSessionsClient({
         baseUrl: where.runtimeUrl,
@@ -48,8 +48,8 @@ export function desktopSessionApi(where: {
         // The main process signs the runtime's requests: none is held here.
         getAccessToken: () => undefined,
         fetch: (input, init) => window.fetch(input, init),
-      }).rename(sessionUidOf(address), checkedSessionTitle(title));
-      return renamed.title;
+      }).rename(sessionUidOf(address), checkedSessionName(name));
+      return renamed.name;
     },
   };
 }

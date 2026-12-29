@@ -83,7 +83,7 @@ export function registerSessionSharingIpc(): void {
     readSessionInfo(sessionSharingDeps(), readSessionInfoAddress(argument))
   );
   ipcMain.handle(IPC.sessionRenameEnded, async (_event, argument: unknown) => {
-    const { address, title } = readSessionRename(argument);
-    return renameEndedSession(sessionSharingDeps(), address, title);
+    const { address, name } = readSessionRename(argument);
+    return renameEndedSession(sessionSharingDeps(), address, name);
   });
 }

@@ -86,8 +86,8 @@ export interface AppChatProps {
    * resumed from its record; none opens a new conversation.
    */
   openUid?: string;
-  /** The session's title, under its *Share* dialog's; `""` for a new conversation. */
-  sessionTitle?: string;
+  /** The session's name, under its *Share* dialog's; `""` for a new conversation. */
+  sessionName?: string;
   /** The session's state as listed: an ended one is renamed at ai-agents, a live one on its runtime. */
   sessionState?: 'open' | 'paused' | 'ended';
   /**
@@ -144,7 +144,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     user,
     readNotebook,
     openUid,
-    sessionTitle = '',
+    sessionName = '',
     sessionState = 'open',
     sessionActions,
     pendingApprovals,
@@ -251,7 +251,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     };
   }, [signed, handle, userToken]);
 
-  // Who the session opened is for, its title, its (i) and its Share, in its
+  // Who the session opened is for, its name, its (i) and its Share, in its
   // chat's title bar: read once for it, by the main process. A new
   // conversation has none.
   const sessionApi = useMemo(
@@ -266,7 +266,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
   const sessionHeader = useSessionChatHeader(
     sessionApi,
     agentUid && openUid ? `${agentUid}:${openUid}` : '',
-    sessionTitle
+    sessionName
   );
 
   const refused = signedRefused;

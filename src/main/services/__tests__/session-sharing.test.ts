@@ -114,17 +114,17 @@ describe('a session’s sharing in the main process', () => {
     });
   });
 
-  it('takes an address for the information, and an address and a title to rename', () => {
+  it('takes an address for the information, and an address and a name to rename', () => {
     expect(readSessionInfoAddress({ address: ADDRESS })).toBe(ADDRESS);
     expect(() => readSessionInfoAddress({ address: 'x' })).toThrow(
       /AGENT_ULID/
     );
-    expect(readSessionRename({ address: ADDRESS, title: 'Q4' })).toEqual({
+    expect(readSessionRename({ address: ADDRESS, name: 'Q4' })).toEqual({
       address: ADDRESS,
-      title: 'Q4',
+      name: 'Q4',
     });
-    expect(() => readSessionRename({ address: ADDRESS, title: 3 })).toThrow(
-      /title/
+    expect(() => readSessionRename({ address: ADDRESS, name: 3 })).toThrow(
+      /name/
     );
   });
 
@@ -132,7 +132,7 @@ describe('a session’s sharing in the main process', () => {
     const fetched = vi.fn(async (url: string, init?: RequestInit) =>
       url.endsWith('/info')
         ? Response.json({ turns: 1 })
-        : Response.json({ title: JSON.parse(String(init?.body)).title })
+        : Response.json({ name: JSON.parse(String(init?.body)).name })
     );
     vi.stubGlobal('fetch', fetched);
     registerSessionSharingIpc();
@@ -142,7 +142,7 @@ describe('a session’s sharing in the main process', () => {
     expect(
       await handlers.get(IPC.sessionRenameEnded)!(null, {
         address: ADDRESS,
-        title: 'Q4',
+        name: 'Q4',
       })
     ).toBe('Q4');
     expect(fetched.mock.calls[1][1]).toMatchObject({

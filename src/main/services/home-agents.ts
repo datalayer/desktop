@@ -213,15 +213,15 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
   ): Promise<string> => {
     const session = sessions.find(candidate => candidate.key === key);
     if (!session || !session.actions.includes(action)) {
-      return `${session?.title || key} does not offer ${action} now: refresh, then try again.`;
+      return `${session?.name || key} does not offer ${action} now: refresh, then try again.`;
     }
-    const title = session.title || session.uid;
+    const name = session.name || session.uid;
     if (action === 'resume' && session.resumeAgent) {
       // Paused with its agent: it comes back with its agent.
       const agent = agents.find(one => one.uid === session.resumeAgent);
       await lifecycle().resume(session.resumeAgent);
       return HOME_WORDS.sessionResumedWithAgent(
-        title,
+        name,
         agent?.name ?? session.resumeAgent
       );
     }
@@ -239,13 +239,13 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
     switch (action) {
       case 'pause':
         await pauseSession(client, session.uid);
-        return HOME_WORDS.sessionPaused(title);
+        return HOME_WORDS.sessionPaused(name);
       case 'resume':
         await client.resume(session.uid, { onEvent: () => undefined });
-        return HOME_WORDS.sessionResumed(title);
+        return HOME_WORDS.sessionResumed(name);
       case 'remove':
         await client.remove(session.uid);
-        return HOME_WORDS.sessionRemoved(title);
+        return HOME_WORDS.sessionRemoved(name);
     }
   };
 

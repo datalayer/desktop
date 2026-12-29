@@ -306,7 +306,7 @@ export const IPC = {
   sessionSharingSave: 'session-sharing:save',
   /** `{address}` → unknown: a session's information as ai-agents answers it, read when its (i) opens. */
   sessionInfoRead: 'session-info:read',
-  /** `{address, title}` → string: an ended session renamed at ai-agents, by its person; the title kept. */
+  /** `{address, name}` → string: an ended session renamed at ai-agents, by its person; the name kept. */
   sessionRenameEnded: 'session-rename:ended',
 } as const;
 
@@ -637,13 +637,13 @@ const PLACE_KINDS = ['datalayer', 'local', ''] as const;
 /** `sessions:list {filter?}`: nothing narrowed when absent. */
 export function readFilter(value: unknown): SessionFilter {
   if (value === undefined || value === null) {
-    return { app: '', state: '', title: '', place: '' };
+    return { app: '', state: '', name: '', place: '' };
   }
   const given = record(value, IPC.sessionsList);
   const filter =
     given.filter === undefined ? given : record(given.filter, IPC.sessionsList);
   const app = optionalText(filter, 'app', IPC.sessionsList) ?? '';
-  const title = optionalText(filter, 'title', IPC.sessionsList) ?? '';
+  const name = optionalText(filter, 'name', IPC.sessionsList) ?? '';
   const state = optionalText(filter, 'state', IPC.sessionsList) ?? '';
   const place = optionalText(filter, 'place', IPC.sessionsList) ?? '';
   if (!(SESSION_STATES as readonly string[]).includes(state)) {
@@ -658,7 +658,7 @@ export function readFilter(value: unknown): SessionFilter {
   }
   return {
     app,
-    title,
+    name,
     state: state as SessionFilter['state'],
     place: place as SessionFilter['place'],
   };
@@ -1220,10 +1220,10 @@ export function readSessionInfoAddress(value: unknown): string {
   return address;
 }
 
-/** `session-rename:ended {address, title}`: a session's address and its new title. */
+/** `session-rename:ended {address, name}`: a session's address and its new name. */
 export function readSessionRename(value: unknown): {
   address: string;
-  title: string;
+  name: string;
 } {
   const channel = IPC.sessionRenameEnded;
   const given = record(value, channel);
@@ -1233,7 +1233,7 @@ export function readSessionRename(value: unknown): {
       `${channel} takes address as <AGENT_ULID>:<SESSION_ULID>, not ${JSON.stringify(address)}.`
     );
   }
-  return { address, title: text(given, 'title', channel) };
+  return { address, name: text(given, 'name', channel) };
 }
 
 /** `session-sharing:save {address, sharing}`: the address and whom it is shared with, at each level. */
