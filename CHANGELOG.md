@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.22
+
+- In progress.
+
 ## 0.1.21
 
 - **Home: a New button** in the Sessions row creates a document, a notebook, a spreadsheet or a deck on this machine; a pick in its menu creates one at once, the current kind included.
