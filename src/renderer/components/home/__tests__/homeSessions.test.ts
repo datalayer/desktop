@@ -30,15 +30,15 @@ import {
   nowSaid,
 } from '../homeSessions';
 
-const ELOUGES = '01MAVTJ536ESQ995ENYBKW7ENX';
-const HENSIES = '01MAVTJHG85RAQ3A5MAYKK2T1C';
-const SHARED = '01MSHARED00000000000000000';
-const RUNTIME_E = '01maz0trfmz7w8hb7nt395wqgq';
-const RUNTIME_H = '01max7n7rcwaycppq469mhpxk7';
+const REPORTS = '01ABC0DEF0GHJ0KMN0PQR0ST01';
+const SUPPORT = '01ABC0DEF0GHJ0KMN0PQR0ST02';
+const SHARED = '01M0SHARED0000000000000000';
+const RUNTIME_E = '01abc0def0ghj0kmn0pqr0rt01';
+const RUNTIME_H = '01abc0def0ghj0kmn0pqr0rt02';
 
 const apps = [
-  { uid: ELOUGES, name: 'pharmaciens-bayart-elouges' },
-  { uid: HENSIES, name: 'pharmaciens-bayart-hensies' },
+  { uid: REPORTS, name: 'reports-agent' },
+  { uid: SUPPORT, name: 'support-agent' },
 ];
 
 /** The person's agents, read. */
@@ -50,23 +50,23 @@ const ELSEWHERE = '01mother000000000000000000';
 const agents = homeAgentsOf([
   {
     uid: RUNTIME_E,
-    given_name: 'always-on-01MAVV09',
+    given_name: 'always-on-01ABC009',
     kind: 'agent',
     phase: 'running',
     always_on: true,
-    agent_uid: ELOUGES,
+    agent_uid: REPORTS,
   },
   {
     uid: RUNTIME_H,
-    given_name: 'always-on-01MAVV6A',
+    given_name: 'always-on-01ABC06A',
     kind: 'agent',
     phase: 'paused',
     always_on: true,
-    agent_uid: HENSIES,
+    agent_uid: SUPPORT,
   },
 ]);
 
-const runtimeApps = { [RUNTIME_E]: ELOUGES, [RUNTIME_H]: HENSIES };
+const runtimeApps = { [RUNTIME_E]: REPORTS, [RUNTIME_H]: SUPPORT };
 
 const session = (
   uid: string,
@@ -83,7 +83,7 @@ const session = (
   turn: '',
   place: { kind: 'datalayer' },
   where: 'On Datalayer',
-  runtimeUid: application === HENSIES ? RUNTIME_H : RUNTIME_E,
+  runtimeUid: application === SUPPORT ? RUNTIME_H : RUNTIME_E,
   moment: '2026-12-29T10:00:00Z',
   actions: ['open', 'pause', 'remove'],
   resumeAgent: '',
@@ -100,13 +100,13 @@ const session = (
 describe('the names', () => {
   it('names a session’s agent as Agent Studio does, never by a ULID', () => {
     const { lines, notListed } = homeSessionLinesOf(
-      [session('S1', ELOUGES)],
+      [session('S1', REPORTS)],
       named
     );
     expect(notListed).toBe('');
     expect(lines[0]).toMatchObject({
-      appName: 'pharmaciens-bayart-elouges',
-      ownApp: ELOUGES,
+      appName: 'reports-agent',
+      ownApp: REPORTS,
       kind: 'agent',
       details: `bills-reviewer · 1 turn · On Datalayer runtime ${RUNTIME_E}`,
     });
@@ -130,7 +130,7 @@ describe('the names', () => {
 
   it('says a saved agent’s name unavailable, neither shared nor theirs, when the agents could not be read', () => {
     const { lines } = homeSessionLinesOf(
-      [session('S1', ELOUGES), session('S2', SHARED), session('S3', 'agent:writer')],
+      [session('S1', REPORTS), session('S2', SHARED), session('S3', 'agent:writer')],
       { apps: [], appsRead: false }
     );
     expect(lines.map(line => [line.appName, line.ownApp])).toEqual([
@@ -168,7 +168,7 @@ describe('the names', () => {
 
   it('says, and does not list, a record in no known form', () => {
     const { lines, notListed } = homeSessionLinesOf(
-      [session('S1', 'odd'), session('S2', ELOUGES)],
+      [session('S1', 'odd'), session('S2', REPORTS)],
       named
     );
     expect(lines).toHaveLength(1);
@@ -178,7 +178,7 @@ describe('the names', () => {
 
   it('says nothing of where a paused session runs', () => {
     const { lines } = homeSessionLinesOf(
-      [session('S1', ELOUGES, { state: 'paused', turns: 0 })],
+      [session('S1', REPORTS, { state: 'paused', turns: 0 })],
       named
     );
     expect(lines[0].details).toBe('bills-reviewer · 0 turns');
@@ -186,9 +186,9 @@ describe('the names', () => {
 
   it('names a runtime by the agent it runs, else as agent-runtimes does', () => {
     expect(agentNameOf(agents[0], runtimeApps, apps)).toBe(
-      'pharmaciens-bayart-elouges'
+      'reports-agent'
     );
-    expect(agentNameOf(agents[0], {}, apps)).toBe('always-on-01MAVV09');
+    expect(agentNameOf(agents[0], {}, apps)).toBe('always-on-01ABC009');
   });
 });
 
@@ -196,12 +196,12 @@ describe('the groups', () => {
   it('groups by agent in the order of their first session, each saying where it stands', () => {
     const { lines } = homeSessionLinesOf(
       [
-        session('S1', ELOUGES),
-        session('S2', HENSIES, {
+        session('S1', REPORTS),
+        session('S2', SUPPORT, {
           state: 'paused',
           actions: ['open', 'resume'],
         }),
-        session('S3', ELOUGES),
+        session('S3', REPORTS),
         session('S4', SHARED, { runtimeUid: ELSEWHERE }),
         session('S5', 'team:research'),
       ],
@@ -216,8 +216,8 @@ describe('the groups', () => {
         group.runtime?.uid ?? '',
       ])
     ).toEqual([
-      ['pharmaciens-bayart-elouges', 'running', ['S1', 'S3'], RUNTIME_E],
-      ['pharmaciens-bayart-hensies', 'paused', ['S2'], RUNTIME_H],
+      ['reports-agent', 'running', ['S1', 'S3'], RUNTIME_E],
+      ['support-agent', 'paused', ['S2'], RUNTIME_H],
       [HOME_SESSIONS_WORDS.sharedApp, 'stopped', ['S4'], ''],
       ['research', 'team', ['S5'], ''],
     ]);
@@ -247,16 +247,16 @@ describe('the groups', () => {
     ).toEqual([
       [
         `runtime:${RUNTIME_E}`,
-        'pharmaciens-bayart-elouges',
-        ELOUGES,
+        'reports-agent',
+        REPORTS,
         'running',
         0,
         agents[0].actions,
       ],
       [
         `runtime:${RUNTIME_H}`,
-        'pharmaciens-bayart-hensies',
-        HENSIES,
+        'support-agent',
+        SUPPORT,
         'paused',
         0,
         agents[1].actions,
@@ -266,32 +266,32 @@ describe('the groups', () => {
       expect.arrayContaining(['new-session', 'pause', 'remove'])
     );
     // Its own sessions' group holds it: it is not listed twice.
-    const { lines } = homeSessionLinesOf([session('S1', ELOUGES)], named);
+    const { lines } = homeSessionLinesOf([session('S1', REPORTS)], named);
     expect(
       homeSessionGroupsOf(lines, { agents, runtimeApps, apps }).map(
         group => group.key
       )
-    ).toEqual([`${ELOUGES}|${RUNTIME_E}`, `runtime:${RUNTIME_H}`]);
+    ).toEqual([`${REPORTS}|${RUNTIME_E}`, `runtime:${RUNTIME_H}`]);
   });
 
   it('says a runtime starting, pausing or resuming by its phase, never Running', () => {
     const changing = homeAgentsOf(
       ['starting', 'pausing', 'resuming'].map((phase, index) => ({
-        uid: `01MCHANGING0000000000000${index}`,
+        uid: `01M0CHANGING000000000000${index}`,
         given_name: phase,
         kind: 'agent',
         phase,
-        agent_uid: index === 0 ? ELOUGES : '',
+        agent_uid: index === 0 ? REPORTS : '',
       }))
     );
     const starting = changing.find(agent => agent.phase === 'starting');
     const { lines } = homeSessionLinesOf(
-      [session('S1', ELOUGES, { runtimeUid: starting?.uid ?? '' })],
+      [session('S1', REPORTS, { runtimeUid: starting?.uid ?? '' })],
       named
     );
     const groups = homeSessionGroupsOf(lines, {
       agents: changing,
-      runtimeApps: { [starting?.uid ?? '']: ELOUGES },
+      runtimeApps: { [starting?.uid ?? '']: REPORTS },
       apps,
     });
     expect(groups[0].runtime).toBe(starting);
@@ -358,28 +358,28 @@ describe('the groups', () => {
   });
 
   it('lists a session under the runtime its record names, never another runtime of its agent', () => {
-    const RUNNING_E = '01mrunning0000000000000000';
+    const RUNNING_E = '01m0running000000000000000';
     const two = homeAgentsOf([
       {
         uid: RUNNING_E,
         given_name: 'second',
         kind: 'agent',
         phase: 'running',
-        agent_uid: ELOUGES,
+        agent_uid: REPORTS,
       },
       {
         uid: RUNTIME_E,
         given_name: 'first',
         kind: 'agent',
         phase: 'paused',
-        agent_uid: ELOUGES,
+        agent_uid: REPORTS,
       },
     ]);
-    const twoApps = { [RUNNING_E]: ELOUGES, [RUNTIME_E]: ELOUGES };
+    const twoApps = { [RUNNING_E]: REPORTS, [RUNTIME_E]: REPORTS };
     // Its sessions on the paused runtime only: the running one is its own row.
     const paused = homeSessionGroupsOf(
       homeSessionLinesOf(
-        [session('S1', ELOUGES, { state: 'paused', actions: ['open', 'resume'] })],
+        [session('S1', REPORTS, { state: 'paused', actions: ['open', 'resume'] })],
         named
       ).lines,
       { agents: two, runtimeApps: twoApps, apps }
@@ -387,15 +387,15 @@ describe('the groups', () => {
     expect(
       paused.map(group => [group.key, group.state, group.runtime?.uid, group.lines.length])
     ).toEqual([
-      [`${ELOUGES}|${RUNTIME_E}`, 'paused', RUNTIME_E, 1],
+      [`${REPORTS}|${RUNTIME_E}`, 'paused', RUNTIME_E, 1],
       [`runtime:${RUNNING_E}`, 'running', RUNNING_E, 0],
     ]);
     // A session on each: two rows, each with its own, no empty header.
     const both = homeSessionGroupsOf(
       homeSessionLinesOf(
         [
-          session('S1', ELOUGES, { runtimeUid: RUNNING_E.toUpperCase() }),
-          session('S2', ELOUGES, { state: 'paused', actions: ['open', 'resume'] }),
+          session('S1', REPORTS, { runtimeUid: RUNNING_E.toUpperCase() }),
+          session('S2', REPORTS, { state: 'paused', actions: ['open', 'resume'] }),
         ],
         named
       ).lines,
@@ -413,7 +413,7 @@ describe('the groups', () => {
     ]);
     // A runtime not listed is no runtime: never another of the agent's in its place.
     const unresolved = homeSessionGroupsOf(
-      homeSessionLinesOf([session('S1', ELOUGES, { runtimeUid: ELSEWHERE })], named)
+      homeSessionLinesOf([session('S1', REPORTS, { runtimeUid: ELSEWHERE })], named)
         .lines,
       { agents: two, runtimeApps: twoApps, apps }
     );
@@ -486,9 +486,9 @@ describe('the groups', () => {
   it('says the agents on and the sessions open and paused', () => {
     const { lines } = homeSessionLinesOf(
       [
-        session('S1', ELOUGES),
-        session('S2', ELOUGES),
-        session('S3', HENSIES, { state: 'paused' }),
+        session('S1', REPORTS),
+        session('S2', REPORTS),
+        session('S3', SUPPORT, { state: 'paused' }),
       ],
       named
     );

@@ -49,9 +49,9 @@ import type { SessionsListed } from '../../../shared/types/ipc.types';
 import { createHomeAgents, type HomeAgentsDeps } from '../home-agents';
 
 const RUNNING = '01KRUNNING0000000000000000';
-const PAUSED = '01KPAUSED00000000000000000';
-const AGENT = '01KAGENT00000000000000000A';
-const APP = '01MAVTJ536ESQ995ENYBKW7ENX';
+const PAUSED = '01K0PAUSED0000000000000000';
+const AGENT = '01K0AGENT0000000000000000A';
+const APP = '01ABC0DEF0GHJ0KMN0PQR0ST01';
 
 const RECORDS: Record<string, unknown>[] = [
   {
@@ -72,7 +72,7 @@ const RECORDS: Record<string, unknown>[] = [
     phase: 'paused',
     agent_spec_id: 'analyst',
   },
-  { uid: '01KSANDBOX0000000000000000', kind: 'sandbox', phase: 'running' },
+  { uid: '01K0SANDBOX000000000000000', kind: 'sandbox', phase: 'running' },
 ];
 
 const LOCAL: SessionPlace = {
@@ -138,7 +138,7 @@ const deps = (over: Partial<HomeAgentsDeps> = {}): HomeAgentsDeps => ({
       ),
       entry({ uid: 'MINE', last_activity_at: '2026-12-21T10:00:00Z' }, LOCAL),
     ]),
-  apps: async () => [{ uid: APP, name: 'pharmaciens-bayart-elouges' }],
+  apps: async () => [{ uid: APP, name: 'reports-agent' }],
   fetch: vi.fn(
     async () =>
       new Response('{}', {
@@ -217,7 +217,7 @@ describe('the lists', () => {
       })
     ).read();
     expect(read.apps).toEqual([
-      { uid: APP, name: 'pharmaciens-bayart-elouges' },
+      { uid: APP, name: 'reports-agent' },
     ]);
     expect(read.appsRead).toBe(true);
     expect(read.runtimeApps).toEqual({ [RUNNING]: APP });
