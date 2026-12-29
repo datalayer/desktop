@@ -134,6 +134,7 @@ test('the menu, signed out: every entry listed, what needs the account greyed ou
     'Datalayer docs',
     'Report a problem',
     'GitHub',
+    'Developer Tools',
     'About Datalayer Desktop',
   ]);
 });
