@@ -46,6 +46,7 @@ import {
 } from '../../shared/navigation';
 import type { ServerTraffic } from '@datalayer/agent-server/client';
 import AgentsAndSessions from '../components/home/AgentsAndSessions';
+import NewArtifactButton from '../components/home/NewArtifactButton';
 import AgentsRing from '../components/products/AgentsRing';
 import PageHeader from '../components/products/PageHeader';
 import TrafficBars from '../components/products/TrafficBars';
@@ -198,6 +199,8 @@ const Home: React.FC<HomeProps> = ({
       data-testid="home-page"
     >
       <PageHeader title="Home" purpose={here?.purpose ?? ''}>
+        {/* A new artifact, among the page's actions, out of the sessions' card. */}
+        <NewArtifactButton onNew={onNewFile} />
         <IconButton
           icon={SyncIcon}
           aria-label={HOME_WORDS.refresh}
@@ -235,7 +238,6 @@ const Home: React.FC<HomeProps> = ({
             isAuthenticated={isAuthenticated}
             active={active}
             onPlace={onPlace}
-            onNewFile={onNewFile}
           />
 
           {files}
