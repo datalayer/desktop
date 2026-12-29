@@ -17,7 +17,7 @@
   --ink-muted: #6b6f73;
   --ink-faint: #9a9ea2;
   --rule: rgba(27, 29, 31, 0.09);
-  --accent: #16a085;
+  --accent: #0b7360;
   --accent-soft: rgba(26, 188, 156, 0.16);
   --button-hover: rgba(22, 160, 133, 0.08);
   --serif:
@@ -230,7 +230,7 @@ h1 {
 .copyright {
   margin-top: auto;
   font-size: 11px;
-  color: var(--ink-faint);
+  color: var(--ink-muted);
 }
 
 @keyframes rise {
