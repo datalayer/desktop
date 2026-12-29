@@ -88,6 +88,7 @@ import {
   type HomeSessionGroup,
   type HomeSessionLine,
   type HomeSessionsView,
+  groupStateSaid,
   homeSessionGroupsOf,
   homeSessionLinesOf,
   homeSessionsViewAt,
@@ -120,6 +121,7 @@ const VIEW_ICONS: Record<HomeSessionsView, typeof StackIcon> = {
 /** The tone of the dot that says where an agent stands, in the theme's tokens. */
 const GROUP_STATE_TONE: Record<HomeGroupState, string> = {
   running: 'success.fg',
+  changing: 'accent.fg',
   paused: 'attention.fg',
   stopped: 'fg.subtle',
   team: 'fg.subtle',
@@ -158,13 +160,16 @@ const ONE_LINE = {
   textOverflow: 'ellipsis',
 } as const;
 
-/** Where an agent stands, at its name: a dot in its tone and its word, said whole on hover. */
-const GroupStateView: React.FC<{ state: HomeGroupState }> = ({ state }) =>
-  state === 'team' ? null : (
+/**
+ * Where an agent stands, at its name: a dot in its tone and its word — a
+ * runtime changing by its phase — said whole on hover.
+ */
+const GroupStateView: React.FC<{ group: HomeSessionGroup }> = ({ group }) =>
+  group.state === 'team' ? null : (
     <Box
       as="span"
-      title={WORDS.groupStateHint[state]}
-      data-home-group-state={state}
+      title={WORDS.groupStateHint[group.state]}
+      data-home-group-state={group.state}
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -182,11 +187,11 @@ const GroupStateView: React.FC<{ state: HomeGroupState }> = ({ state }) =>
           width: 8,
           height: 8,
           borderRadius: '50%',
-          bg: GROUP_STATE_TONE[state],
+          bg: GROUP_STATE_TONE[group.state],
           flexShrink: 0,
         }}
       />
-      {WORDS.groupState[state]}
+      {groupStateSaid(group)}
     </Box>
   );
 
@@ -276,7 +281,10 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
   );
   const groups = useMemo(
     () =>
-      homeSessionGroupsOf(lines, read?.agents ?? [], read?.runtimeApps ?? {}),
+      homeSessionGroupsOf(
+        lines,
+        read ?? { agents: [], runtimeApps: {}, apps: [] }
+      ),
     [lines, read]
   );
   const nameOfAgent = (agent: HomeAgent): string =>
@@ -578,7 +586,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
               {AGENTS_WORDS.alwaysOn}
             </Label>
           ) : null}
-          <GroupStateView state={group.state} />
+          <GroupStateView group={group} />
           <Box
             sx={{
               display: 'flex',

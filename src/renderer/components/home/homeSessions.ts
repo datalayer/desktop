@@ -22,12 +22,21 @@
  * session whose record names its application in none of these forms is
  * said, not listed, as on the web.
  *
+ * Every runtime of the person's is listed By agent: one that runs no
+ * listed session has its own header row, with its actions and no session
+ * under it. Where an agent stands is its runtime's: a phase under way
+ * (*Starting*, *Pausing*, *Resuming*) is said as such, never *Running*; a
+ * session of this machine runs only where a runtime of this app holds it.
+ *
  * Pure: the page (`AgentsAndSessions`) reads, this decides.
  *
  * @module renderer/components/home/homeSessions
  */
 
-import type { HomeAgent } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
+import type {
+  HomeAgent,
+  HomeAgentState,
+} from '@datalayer/agent-runtimes/lib/portable/agentsHome';
 import { placeKey } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 import type {
   AgentsHomeRead,
@@ -66,7 +75,8 @@ export function homeSessionsViewAt(index: number): HomeSessionsView {
 // ─── The words ───────────────────────────────────────────────────────────
 
 /** What an agent's header row says of where it stands. */
-export type HomeGroupState = 'running' | 'paused' | 'stopped' | 'team';
+export type HomeGroupState =
+  'running' | 'changing' | 'paused' | 'stopped' | 'team';
 
 /** What a session is of: an agent, or an agent team's run. */
 export type HomeSessionKind = 'agent' | 'team';
@@ -110,12 +120,15 @@ export const HOME_SESSIONS_WORDS = {
   >,
   groupState: {
     running: 'Running',
+    changing: 'Changing',
     paused: 'Paused',
     stopped: 'On no runtime',
     team: 'Agent team',
   } as Record<HomeGroupState, string>,
   groupStateHint: {
     running: 'Its runtime runs: its sessions are open on it',
+    changing:
+      'Its runtime is starting, pausing or resuming: Home reads it again until it settles',
     paused: 'Its runtime is in its pause: Resume resumes it, with its sessions',
     stopped:
       'No runtime runs it now: its sessions are kept here; launch it again to talk to it',
@@ -188,7 +201,7 @@ export function runsOnSaid(session: HomeSessionListed): string {
     return '';
   }
   if (session.place.kind === 'local') {
-    return session.where;
+    return session.heldIn ? session.where : '';
   }
   return session.runtimeUid
     ? HOME_SESSIONS_WORDS.runtime(session.runtimeUid)
@@ -219,6 +232,27 @@ export function appNameOf(
   return names.get(session.application) ?? HOME_SESSIONS_WORDS.sharedApp;
 }
 
+/** What a local session's group key starts with when no runtime of this app holds it. */
+const UNHELD_LOCAL = 'local';
+
+/** What a runtime's own group key starts with, when it runs no listed session. */
+const RUNTIME_GROUP = 'runtime:';
+
+/**
+ * The agent a session is listed under: its application on Datalayer; on this
+ * machine, its application in the runtime that holds it — or, held by none
+ * (paused, or open in VS Code or a terminal), apart from every runtime's,
+ * whichever runtime happened to list it.
+ */
+export function groupKeyOf(session: HomeSessionListed): string {
+  if (session.place.kind !== 'local') {
+    return session.application;
+  }
+  return session.heldIn
+    ? `${placeKey({ ...session.place, folder: session.heldIn })}|${session.application}`
+    : `${UNHELD_LOCAL}|${session.application}`;
+}
+
 /**
  * The sessions Home lists, each with its agent's name and its details, and
  * the sentence for those it cannot list.
@@ -243,10 +277,7 @@ export function homeSessionLinesOf(
     lines.push({
       session,
       kind,
-      groupKey:
-        session.place.kind === 'local'
-          ? `${placeKey(session.place)}|${session.application}`
-          : session.application,
+      groupKey: groupKeyOf(session),
       appName: appNameOf(session, kind, names),
       ownApp: own,
       details: [
@@ -278,50 +309,69 @@ export interface HomeSessionGroup {
   state: HomeGroupState;
   /** The runtime that runs it, when one of the person's is listed: its actions are the header's. */
   runtime?: HomeAgent;
+  /** Its sessions; none for a runtime that runs no listed session. */
   lines: HomeSessionLine[];
 }
 
+/** Where an agent stands, from its runtime's state: a phase under way is `changing`. */
+const GROUP_STATE_OF_RUNTIME: Readonly<Record<HomeAgentState, HomeGroupState>> =
+  {
+    running: 'running',
+    changing: 'changing',
+    paused: 'paused',
+    other: 'stopped',
+  };
+
 const lower = (uid: string): string => uid.toLowerCase();
 
-/**
- * The runtime of the person's that runs an agent: a saved agent's by the
- * Agent its record names (`agent_uid`), a catalogue agent's by the runtime
- * its sessions run on; a running one before another.
- */
-function runtimeOfGroup(
-  key: string,
-  lines: readonly HomeSessionLine[],
-  agents: readonly HomeAgent[],
-  runtimeApps: Readonly<Record<string, string>>
-): HomeAgent | undefined {
-  const held = new Set(
-    lines.map(line => lower(line.session.runtimeUid)).filter(Boolean)
-  );
-  const candidates = agents.filter(agent =>
-    AGENT_UID.test(key)
-      ? runtimeApps[agent.uid] === key
-      : held.has(lower(agent.uid))
-  );
-  return candidates.find(agent => agent.state === 'running') ?? candidates[0];
-}
+/** A running runtime before another, else the first. */
+const preferred = (candidates: readonly HomeAgent[]): HomeAgent | undefined =>
+  candidates.find(agent => agent.state === 'running') ?? candidates[0];
 
 /**
  * The sessions grouped by the agent they are listed under, as the web's
- * `sessionsByAgentOf` groups them: each group in the order its first
- * session comes (most recently active first), its sessions in their order,
- * each group saying where its agent stands — running or paused on a runtime
- * of the person's, on no runtime, a team's runs. A local runtime's agent
- * runs: its runtime answered for its sessions.
+ * `sessionsByAgentOf` groups them, each group in the order its first
+ * session comes (most recently active first), its sessions in their order;
+ * then each runtime of the person's that runs none of them, in the order
+ * the runtimes are listed (running, changing, paused), its header row alone.
+ *
+ * Each group says where its agent stands. A runtime of the person's runs a
+ * saved agent when its record names it (`agent_uid`), a catalogue agent
+ * when its sessions run on it, a running one before another: the group
+ * stands as its runtime does — running, changing (its phase said), paused —
+ * and on no runtime when none is listed. On this machine, an agent runs
+ * where a runtime of this app holds its sessions, and stands on no runtime
+ * when none holds them. A team's runs are a team's.
+ *
+ * One pass over the sessions and one over the runtimes: the runtimes are
+ * looked up by the agent they run and by their uid.
  */
 export function homeSessionGroupsOf(
   lines: readonly HomeSessionLine[],
-  agents: readonly HomeAgent[],
-  runtimeApps: Readonly<Record<string, string>>
+  read: Pick<AgentsHomeRead, 'agents' | 'runtimeApps' | 'apps'>
 ): HomeSessionGroup[] {
+  const { agents, runtimeApps, apps } = read;
+  const byApp = new Map<string, HomeAgent[]>();
+  const byUid = new Map<string, HomeAgent>();
+  for (const agent of agents) {
+    byUid.set(lower(agent.uid), agent);
+    const app = runtimeApps[agent.uid];
+    if (app) {
+      byApp.set(app, [...(byApp.get(app) ?? []), agent]);
+    }
+  }
   const groups = new Map<string, HomeSessionGroup>();
   for (const line of lines) {
     const group = groups.get(line.groupKey);
     if (group) {
+      // A session no runtime holds is listed once, whichever runtimes listed it.
+      if (
+        !line.session.heldIn &&
+        line.session.place.kind === 'local' &&
+        group.lines.some(each => each.session.uid === line.session.uid)
+      ) {
+        continue;
+      }
       group.lines.push(line);
     } else {
       groups.set(line.groupKey, {
@@ -334,23 +384,68 @@ export function homeSessionGroupsOf(
       });
     }
   }
-  return [...groups.values()].map((group): HomeSessionGroup => {
+  const claimed = new Set<string>();
+  const sessionGroups = [...groups.values()].map((group): HomeSessionGroup => {
     if (group.kind === 'team') {
       return { ...group, state: 'team' };
     }
-    if (group.lines[0].session.place.kind === 'local') {
-      return { ...group, state: 'running' };
+    const first = group.lines[0].session;
+    if (first.place.kind === 'local') {
+      // Its key holds the runtime that holds its sessions, when one does.
+      return { ...group, state: first.heldIn ? 'running' : 'stopped' };
     }
-    const runtime = runtimeOfGroup(group.key, group.lines, agents, runtimeApps);
+    const runtime = preferred(
+      AGENT_UID.test(group.key)
+        ? (byApp.get(group.key) ?? [])
+        : group.lines
+            .map(line => byUid.get(lower(line.session.runtimeUid)))
+            .filter((agent): agent is HomeAgent => agent !== undefined)
+    );
     if (!runtime) {
       return group;
     }
+    claimed.add(runtime.uid);
     return {
       ...group,
       runtime,
-      state: runtime.state === 'paused' ? 'paused' : 'running',
+      state: GROUP_STATE_OF_RUNTIME[runtime.state],
     };
   });
+  const owned = new Set(apps.map(app => app.uid));
+  const runtimeGroups = agents
+    .filter(agent => !claimed.has(agent.uid))
+    .map((agent): HomeSessionGroup => {
+      const app = runtimeApps[agent.uid] ?? '';
+      return {
+        key: `${RUNTIME_GROUP}${agent.uid}`,
+        name: agentNameOf(agent, runtimeApps, apps),
+        kind: 'agent',
+        ownApp: owned.has(app) ? app : '',
+        state: GROUP_STATE_OF_RUNTIME[agent.state],
+        runtime: agent,
+        lines: [],
+      };
+    });
+  return [...sessionGroups, ...runtimeGroups];
+}
+
+/**
+ * Where an agent stands, in words: a runtime changing by its phase
+ * (*Starting*, *Pausing*, *Resuming*), never *Running*.
+ *
+ * @throws Error when a changing group has no runtime to say the phase of.
+ */
+export function groupStateSaid(
+  group: Pick<HomeSessionGroup, 'key' | 'state' | 'runtime'>
+): string {
+  if (group.state !== 'changing') {
+    return HOME_SESSIONS_WORDS.groupState[group.state];
+  }
+  if (!group.runtime) {
+    throw new Error(`The agent of group ${group.key} changes on no runtime.`);
+  }
+  const { phase } = group.runtime;
+  return phase.charAt(0).toUpperCase() + phase.slice(1);
 }
 
 /**

@@ -84,6 +84,7 @@ const session = (index: number): HomeSessionListed => ({
   turns: index,
   lineageSaid: '',
   startedAt: `2026-12-2${index}T09:00:00Z`,
+  heldIn: '',
 });
 
 const read = (said = ''): AgentsHomeRead => ({
@@ -254,6 +255,45 @@ describe('Home’s sessions, by agent', () => {
       uid: RUNNING,
       action: 'remove',
     });
+  });
+
+  it('lists an agent with no session, with its actions', async () => {
+    await shown();
+    const group = document.querySelector(
+      '[data-home-group="runtime:01KPAUSED00000000000000000"]'
+    ) as HTMLElement;
+    expect(group).not.toBeNull();
+    expect(within(group).getByText('analyst')).toBeInTheDocument();
+    expect(within(group).getByText('0')).toBeInTheDocument();
+    expect(
+      within(group).getByText(HOME_SESSIONS_WORDS.groupState.paused)
+    ).toBeInTheDocument();
+    expect(group.querySelectorAll('[data-home-session]')).toHaveLength(0);
+    await userEvent.click(within(group).getByLabelText('Resume analyst'));
+    expect(api.act).toHaveBeenCalledWith({
+      target: 'agent',
+      uid: '01KPAUSED00000000000000000',
+      action: 'resume',
+    });
+  });
+
+  it('says an agent starting by its phase, not Running', async () => {
+    api.agents.mockResolvedValue({
+      ...read(),
+      agents: homeAgentsOf([
+        { uid: RUNNING, kind: 'agent', phase: 'starting', agent_uid: APP },
+      ]),
+    });
+    await shown();
+    const group = document.querySelector(
+      `[data-home-group="${APP}"]`
+    ) as HTMLElement;
+    const state = group.querySelector('[data-home-group-state]');
+    expect(state?.getAttribute('data-home-group-state')).toBe('changing');
+    expect(state?.textContent).toBe('Starting');
+    expect(group.textContent).not.toContain(
+      HOME_SESSIONS_WORDS.groupState.running
+    );
   });
 
   it('asks the Sessions page for a new session on that agent, by its runtime’s address', async () => {

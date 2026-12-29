@@ -227,7 +227,23 @@ describe('the lists', () => {
       turns: 3,
       lineageSaid: '',
       startedAt: '2026-12-20T10:00:00Z',
+      heldIn: '',
     });
+  });
+
+  it('says which local runtime holds a session, and none for one it does not hold', async () => {
+    const read = await createHomeAgents(
+      deps({
+        sessions: async () =>
+          listed([
+            entry({ uid: 'HELD' }, LOCAL),
+            entry({ uid: 'UNHELD', state: 'paused', held: false }, LOCAL),
+          ]),
+      })
+    ).read();
+    expect(
+      Object.fromEntries(read.sessions.map(one => [one.uid, one.heldIn]))
+    ).toEqual({ HELD: '/home/ada/project', UNHELD: '' });
   });
 
   it('reads the three lists at once', async () => {
