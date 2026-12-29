@@ -3,6 +3,7 @@
 ## 0.1.22
 
 - **Agent Studio's mark is the filled sparkle**, as on the web.
+- **Home: the New button** (Document, Notebook, Spreadsheet, Deck) stands in the page header beside refresh, out of the sessions card.
 
 ## 0.1.21
 
