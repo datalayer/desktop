@@ -219,6 +219,7 @@ describe('the lists', () => {
     expect(read.apps).toEqual([
       { uid: APP, name: 'pharmaciens-bayart-elouges' },
     ]);
+    expect(read.appsRead).toBe(true);
     expect(read.runtimeApps).toEqual({ [RUNNING]: APP });
     expect(read.sessions[0]).toMatchObject({
       uid: 'REMOTE',
@@ -276,6 +277,8 @@ describe('the lists', () => {
       })
     ).read();
     expect(read.apps).toEqual([]);
+    // Not read, not empty: Home says no agent theirs nor shared.
+    expect(read.appsRead).toBe(false);
     expect(read.sessions).toHaveLength(2);
     expect(read.problems).toEqual([
       "Your agents' names could not be read: Your agents could not be listed (502).",

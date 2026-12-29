@@ -276,7 +276,11 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
 
   // The names, the groups and the line beside the heading: worked out once per read.
   const { lines, notListed } = useMemo(
-    () => homeSessionLinesOf(read?.sessions ?? [], read?.apps ?? []),
+    () =>
+      homeSessionLinesOf(
+        read?.sessions ?? [],
+        read ?? { apps: [], appsRead: false }
+      ),
     [read]
   );
   const groups = useMemo(
@@ -503,6 +507,8 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
                 title={WORDS.chatHint}
                 aria-label={`${WORDS.chat} ${title}`}
                 data-home-session-link="chat"
+                // Not while a pause or a removal is asked: it would open what is going.
+                disabled={busy !== ''}
                 sx={{ fontSize: 1, fontWeight: 'semibold' }}
                 onClick={() => onSession(session, 'open')}
               >
@@ -744,7 +750,10 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
       sx={{
         display: 'grid',
         gap: 4,
-        gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+        // A column as wide as the block when the window is narrower than 320px;
+        // a row whose actions still do not fit scrolls, never cut by the card.
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
+        overflowX: 'auto',
         px: 3,
         pb: 3,
       }}

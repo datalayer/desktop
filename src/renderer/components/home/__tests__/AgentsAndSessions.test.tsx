@@ -41,6 +41,8 @@ import { HOME_SESSIONS_VIEW_KEY, HOME_SESSIONS_WORDS } from '../homeSessions';
 
 const RUNNING = '01KRUNNING0000000000000000';
 const APP = '01MAVTJ536ESQ995ENYBKW7ENX';
+/** The agent's group: its sessions on the runtime their records name. */
+const GROUP = `${APP}|${RUNNING.toLowerCase()}`;
 
 const agents = homeAgentsOf([
   {
@@ -92,6 +94,7 @@ const read = (said = ''): AgentsHomeRead => ({
   agents,
   sessions: [1, 2, 3, 4, 5, 6, 7, 8].map(session),
   apps: [{ uid: APP, name: 'pharmaciens-bayart-elouges' }],
+  appsRead: true,
   runtimeApps: { [RUNNING]: APP },
   problems: [],
   said,
@@ -145,7 +148,7 @@ describe('Home’s sessions, by agent', () => {
     const block = screen.getByTestId('home-agents');
     expect(block.getAttribute('data-home-sessions-view')).toBe('grouped');
     const group = block.querySelector(
-      `[data-home-group="${APP}"]`
+      `[data-home-group="${GROUP}"]`
     ) as HTMLElement;
     expect(group).not.toBeNull();
     expect(
@@ -230,6 +233,45 @@ describe('Home’s sessions, by agent', () => {
     );
   });
 
+  it('offers no chat while a pause is asked', async () => {
+    let done: (value: AgentsHomeRead) => void = () => undefined;
+    api.act.mockReturnValue(
+      new Promise<AgentsHomeRead>(resolve => {
+        done = resolve;
+      })
+    );
+    await shown();
+    const chat = () =>
+      screen.getByLabelText(`${HOME_SESSIONS_WORDS.chat} Talk 2`);
+    expect(chat()).not.toBeDisabled();
+    await userEvent.click(screen.getByLabelText('Pause Talk 1'));
+    expect(chat()).toBeDisabled();
+    done(read('Talk 1 is paused.'));
+    await waitFor(() => expect(chat()).not.toBeDisabled());
+  });
+
+  it('says a name unavailable, not shared, when the agents could not be read', async () => {
+    api.agents.mockResolvedValue({
+      ...read(),
+      apps: [],
+      appsRead: false,
+      problems: ['Your agents’ names could not be read: refused'],
+    });
+    render(<AgentsAndSessions isAuthenticated active onPlace={onPlace} />);
+    const group = await waitFor(() => {
+      const found = document.querySelector(`[data-home-group="${GROUP}"]`);
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(
+      within(group).getAllByText(HOME_SESSIONS_WORDS.unreadApp).length
+    ).toBeGreaterThan(0);
+    expect(group.textContent).not.toContain(HOME_SESSIONS_WORDS.sharedApp);
+    expect(
+      group.querySelector('[data-home-session-link="plays"]')
+    ).toBeNull();
+  });
+
   it('removes an agent only once confirmed, named as Agent Studio names it', async () => {
     await shown();
     await userEvent.click(
@@ -286,7 +328,7 @@ describe('Home’s sessions, by agent', () => {
     });
     await shown();
     const group = document.querySelector(
-      `[data-home-group="${APP}"]`
+      `[data-home-group="${GROUP}"]`
     ) as HTMLElement;
     const state = group.querySelector('[data-home-group-state]');
     expect(state?.getAttribute('data-home-group-state')).toBe('changing');

@@ -381,6 +381,12 @@ export interface AgentsHomeRead {
   sessions: HomeSessionListed[];
   /** The person's agents (`GET /api/runtimes/v1/agents`), read with the runtimes and the sessions. */
   apps: HomeApp[];
+  /**
+   * Whether the person's agents were read: when not, `apps` is empty for
+   * want of a read, not of agents — no session's agent is said theirs nor
+   * shared.
+   */
+  appsRead: boolean;
   /** The agent each runtime runs: its uid → the Operator's Agent uid (`agent_uid`), for an agent's runtime that names one. */
   runtimeApps: Record<string, string>;
   /** A list that could not be read, a sentence each. */

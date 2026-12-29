@@ -299,6 +299,7 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
         agents,
         sessions: listedHomeSessionsOf(sessions, entries),
         apps,
+        appsRead: appsRead.status === 'fulfilled',
         runtimeApps: runtimeAppsOf(records),
         problems,
         said,

@@ -16,7 +16,9 @@
  *
  * An agent is named as the web names it: a session's by the application
  * its record names — one of the person's agents by its name in Agent
- * Studio, one that is not theirs *An agent shared with you*, a catalogue
+ * Studio, one that is not theirs *An agent shared with you* — or, when
+ * their agents could not be read, *Agent name unavailable*, never said
+ * shared nor theirs — a catalogue
  * agent (`agent:<spec>`) by its agentspec, a team run (`team:<team>`) by
  * its team — and a runtime by the agent it runs, when it names one. A
  * session whose record names its application in none of these forms is
@@ -24,7 +26,9 @@
  *
  * Every runtime of the person's is listed By agent: one that runs no
  * listed session has its own header row, with its actions and no session
- * under it. Where an agent stands is its runtime's: a phase under way
+ * under it. A session on Datalayer is listed under the runtime its record
+ * names: two runtimes of one agent are two rows, each with its own sessions
+ * and its own actions — never one runtime's actions over another's sessions. Where an agent stands is its runtime's: a phase under way
  * (*Starting*, *Pausing*, *Resuming*) is said as such, never *Running*; a
  * session of this machine runs only where a runtime of this app holds it.
  *
@@ -141,6 +145,7 @@ export const HOME_SESSIONS_WORDS = {
   edit: (name: string): string => `Edit ${name}`,
   editHint: 'Its own page in Agent Studio, where it is built',
   sharedApp: 'An agent shared with you',
+  unreadApp: 'Agent name unavailable',
   runtime: (uid: string): string => `On Datalayer runtime ${uid}`,
   turns: (count: number): string => `${count} turn${count === 1 ? '' : 's'}`,
   notListed: (count: number, forms: readonly string[]): string =>
@@ -161,6 +166,9 @@ export const TEAM_APP_PREFIX = 'team:';
 
 /** An agent's uid: a ULID, 26 characters of Crockford's base32. */
 const AGENT_UID = /^[0-9A-HJKMNP-TV-Z]{26}$/i;
+
+/** A uid as Home compares it: the runtimes service and the records differ in case. */
+const lower = (uid: string): string => uid.toLowerCase();
 
 /**
  * What a session is of, from the application its record names; `null` for
@@ -214,11 +222,14 @@ export function runsOnSaid(session: HomeSessionListed): string {
  * name; another agent's *An agent shared with you*; a catalogue agent by
  * its agentspec; a team run by its team. A local runtime's session by the
  * agentspec its runtime names.
+ *
+ * @param names - The person's agents' names by uid; `null` when they could
+ * not be read.
  */
 export function appNameOf(
   session: HomeSessionListed,
   kind: HomeSessionKind,
-  names: ReadonlyMap<string, string>
+  names: ReadonlyMap<string, string> | null
 ): string {
   if (session.place.kind === 'local') {
     return session.agent;
@@ -228,6 +239,10 @@ export function appNameOf(
   }
   if (session.application.startsWith(AGENT_APP_PREFIX)) {
     return session.application.slice(AGENT_APP_PREFIX.length);
+  }
+  if (!names) {
+    // The person's agents were not read: whose it is is not known.
+    return HOME_SESSIONS_WORDS.unreadApp;
   }
   return names.get(session.application) ?? HOME_SESSIONS_WORDS.sharedApp;
 }
@@ -239,14 +254,21 @@ const UNHELD_LOCAL = 'local';
 const RUNTIME_GROUP = 'runtime:';
 
 /**
- * The agent a session is listed under: its application on Datalayer; on this
- * machine, its application in the runtime that holds it — or, held by none
- * (paused, or open in VS Code or a terminal), apart from every runtime's,
- * whichever runtime happened to list it.
+ * The agent a session is listed under: on Datalayer, its application on the
+ * runtime its record names (open or paused), its application alone when it
+ * names none or it is a team's run; on this machine, its application in the
+ * runtime that holds it — or, held by none (paused, or open in VS Code or a
+ * terminal), apart from every runtime's, whichever runtime happened to list
+ * it.
  */
-export function groupKeyOf(session: HomeSessionListed): string {
+export function groupKeyOf(
+  session: HomeSessionListed,
+  kind: HomeSessionKind
+): string {
   if (session.place.kind !== 'local') {
-    return session.application;
+    return kind === 'agent' && session.runtimeUid
+      ? `${session.application}|${lower(session.runtimeUid)}`
+      : session.application;
   }
   return session.heldIn
     ? `${placeKey({ ...session.place, folder: session.heldIn })}|${session.application}`
@@ -255,29 +277,45 @@ export function groupKeyOf(session: HomeSessionListed): string {
 
 /**
  * The sessions Home lists, each with its agent's name and its details, and
- * the sentence for those it cannot list.
+ * the sentence for those it cannot list. A session of this machine no
+ * runtime holds is listed once, whichever runtimes listed it: both views
+ * and the line beside the heading count the same rows.
+ *
+ * @param named - The person's agents, and whether they could be read: an
+ * unread list names no agent theirs nor shared.
  */
 export function homeSessionLinesOf(
   sessions: readonly HomeSessionListed[],
-  apps: readonly HomeApp[]
+  named: Pick<AgentsHomeRead, 'apps' | 'appsRead'>
 ): { lines: HomeSessionLine[]; notListed: string } {
-  const names = new Map(apps.map(app => [app.uid, app.name]));
+  const names = named.appsRead
+    ? new Map(named.apps.map(app => [app.uid, app.name]))
+    : null;
   const lines: HomeSessionLine[] = [];
   const unknown: string[] = [];
+  const unheld = new Set<string>();
   for (const session of sessions) {
     const kind = sessionKindOf(session);
     if (!kind) {
       unknown.push(session.application);
       continue;
     }
+    const groupKey = groupKeyOf(session, kind);
+    if (session.place.kind === 'local' && !session.heldIn) {
+      const once = `${groupKey}|${session.uid.toUpperCase()}`;
+      if (unheld.has(once)) {
+        continue;
+      }
+      unheld.add(once);
+    }
     const own =
-      session.place.kind === 'datalayer' && names.has(session.application)
+      session.place.kind === 'datalayer' && names?.has(session.application)
         ? session.application
         : '';
     lines.push({
       session,
       kind,
-      groupKey: groupKeyOf(session),
+      groupKey,
       appName: appNameOf(session, kind, names),
       ownApp: own,
       details: [
@@ -322,12 +360,6 @@ const GROUP_STATE_OF_RUNTIME: Readonly<Record<HomeAgentState, HomeGroupState>> =
     other: 'stopped',
   };
 
-const lower = (uid: string): string => uid.toLowerCase();
-
-/** A running runtime before another, else the first. */
-const preferred = (candidates: readonly HomeAgent[]): HomeAgent | undefined =>
-  candidates.find(agent => agent.state === 'running') ?? candidates[0];
-
 /**
  * The sessions grouped by the agent they are listed under, as the web's
  * `sessionsByAgentOf` groups them, each group in the order its first
@@ -335,43 +367,28 @@ const preferred = (candidates: readonly HomeAgent[]): HomeAgent | undefined =>
  * then each runtime of the person's that runs none of them, in the order
  * the runtimes are listed (running, changing, paused), its header row alone.
  *
- * Each group says where its agent stands. A runtime of the person's runs a
- * saved agent when its record names it (`agent_uid`), a catalogue agent
- * when its sessions run on it, a running one before another: the group
- * stands as its runtime does — running, changing (its phase said), paused —
- * and on no runtime when none is listed. On this machine, an agent runs
+ * Each group says where its agent stands. A group on Datalayer is the
+ * sessions of one agent on the one runtime their records name: it stands as
+ * that runtime does — running, changing (its phase said), paused — and on
+ * no runtime when that runtime is not one of the person's listed, or the
+ * records name none; another runtime of the same agent is never taken in
+ * its place. On this machine, an agent runs
  * where a runtime of this app holds its sessions, and stands on no runtime
  * when none holds them. A team's runs are a team's.
  *
  * One pass over the sessions and one over the runtimes: the runtimes are
- * looked up by the agent they run and by their uid.
+ * looked up by their uid.
  */
 export function homeSessionGroupsOf(
   lines: readonly HomeSessionLine[],
   read: Pick<AgentsHomeRead, 'agents' | 'runtimeApps' | 'apps'>
 ): HomeSessionGroup[] {
   const { agents, runtimeApps, apps } = read;
-  const byApp = new Map<string, HomeAgent[]>();
-  const byUid = new Map<string, HomeAgent>();
-  for (const agent of agents) {
-    byUid.set(lower(agent.uid), agent);
-    const app = runtimeApps[agent.uid];
-    if (app) {
-      byApp.set(app, [...(byApp.get(app) ?? []), agent]);
-    }
-  }
+  const byUid = new Map(agents.map(agent => [lower(agent.uid), agent]));
   const groups = new Map<string, HomeSessionGroup>();
   for (const line of lines) {
     const group = groups.get(line.groupKey);
     if (group) {
-      // A session no runtime holds is listed once, whichever runtimes listed it.
-      if (
-        !line.session.heldIn &&
-        line.session.place.kind === 'local' &&
-        group.lines.some(each => each.session.uid === line.session.uid)
-      ) {
-        continue;
-      }
       group.lines.push(line);
     } else {
       groups.set(line.groupKey, {
@@ -394,13 +411,10 @@ export function homeSessionGroupsOf(
       // Its key holds the runtime that holds its sessions, when one does.
       return { ...group, state: first.heldIn ? 'running' : 'stopped' };
     }
-    const runtime = preferred(
-      AGENT_UID.test(group.key)
-        ? (byApp.get(group.key) ?? [])
-        : group.lines
-            .map(line => byUid.get(lower(line.session.runtimeUid)))
-            .filter((agent): agent is HomeAgent => agent !== undefined)
-    );
+    // Its key holds the runtime its sessions' records name, when they name one.
+    const runtime = first.runtimeUid
+      ? byUid.get(lower(first.runtimeUid))
+      : undefined;
     if (!runtime) {
       return group;
     }
@@ -464,8 +478,10 @@ export function agentNameOf(
 
 /**
  * The line beside the heading: the agents on — a runtime running or
- * changing, or an agent holding an open session, each agent once — and the
- * sessions open and paused.
+ * changing, or an agent with an open session where it runs, each agent
+ * once — and the sessions open and paused. On this machine an agent is on
+ * only where a runtime of this app holds an open session of it: a session
+ * open in VS Code or a terminal counts as open, its agent not as on.
  */
 export function nowSaid(
   read: Pick<AgentsHomeRead, 'agents' | 'runtimeApps'>,
@@ -478,12 +494,19 @@ export function nowSaid(
     }
   }
   for (const group of groups) {
-    if (group.lines.some(line => line.session.state === 'open')) {
-      on.add(
-        group.runtime
-          ? read.runtimeApps[group.runtime.uid] || group.runtime.uid
-          : group.key
-      );
+    if (!group.lines.some(line => line.session.state === 'open')) {
+      continue;
+    }
+    const first = group.lines[0].session;
+    if (group.runtime) {
+      on.add(read.runtimeApps[group.runtime.uid] || group.runtime.uid);
+    } else if (first.place.kind === 'local') {
+      // Its key holds the runtime that holds it; held by none, it is on nowhere.
+      if (first.heldIn) {
+        on.add(group.key);
+      }
+    } else {
+      on.add(first.application);
     }
   }
   const lines = groups.flatMap(group => group.lines);

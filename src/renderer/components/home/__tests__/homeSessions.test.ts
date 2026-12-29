@@ -41,6 +41,12 @@ const apps = [
   { uid: HENSIES, name: 'pharmaciens-bayart-hensies' },
 ];
 
+/** The person's agents, read. */
+const named = { apps, appsRead: true };
+
+/** A runtime that is not one of the person's. */
+const ELSEWHERE = '01mother000000000000000000';
+
 const agents = homeAgentsOf([
   {
     uid: RUNTIME_E,
@@ -95,7 +101,7 @@ describe('the names', () => {
   it('names a session’s agent as Agent Studio does, never by a ULID', () => {
     const { lines, notListed } = homeSessionLinesOf(
       [session('S1', ELOUGES)],
-      apps
+      named
     );
     expect(notListed).toBe('');
     expect(lines[0]).toMatchObject({
@@ -113,12 +119,24 @@ describe('the names', () => {
         session('S2', 'agent:writer'),
         session('S3', 'team:research'),
       ],
-      apps
+      named
     );
     expect(lines.map(line => [line.appName, line.kind, line.ownApp])).toEqual([
       [HOME_SESSIONS_WORDS.sharedApp, 'agent', ''],
       ['writer', 'agent', ''],
       ['research', 'team', ''],
+    ]);
+  });
+
+  it('says a saved agent’s name unavailable, neither shared nor theirs, when the agents could not be read', () => {
+    const { lines } = homeSessionLinesOf(
+      [session('S1', ELOUGES), session('S2', SHARED), session('S3', 'agent:writer')],
+      { apps: [], appsRead: false }
+    );
+    expect(lines.map(line => [line.appName, line.ownApp])).toEqual([
+      [HOME_SESSIONS_WORDS.unreadApp, ''],
+      [HOME_SESSIONS_WORDS.unreadApp, ''],
+      ['writer', ''],
     ]);
   });
 
@@ -139,7 +157,7 @@ describe('the names', () => {
           heldIn: '/p',
         }),
       ],
-      apps
+      named
     );
     expect(lines[0].appName).toBe('Writer');
     expect(lines[0].groupKey).toBe('local:/p|writer');
@@ -151,7 +169,7 @@ describe('the names', () => {
   it('says, and does not list, a record in no known form', () => {
     const { lines, notListed } = homeSessionLinesOf(
       [session('S1', 'odd'), session('S2', ELOUGES)],
-      apps
+      named
     );
     expect(lines).toHaveLength(1);
     expect(notListed).toContain('“odd”');
@@ -161,7 +179,7 @@ describe('the names', () => {
   it('says nothing of where a paused session runs', () => {
     const { lines } = homeSessionLinesOf(
       [session('S1', ELOUGES, { state: 'paused', turns: 0 })],
-      apps
+      named
     );
     expect(lines[0].details).toBe('bills-reviewer · 0 turns');
   });
@@ -184,10 +202,10 @@ describe('the groups', () => {
           actions: ['open', 'resume'],
         }),
         session('S3', ELOUGES),
-        session('S4', SHARED),
+        session('S4', SHARED, { runtimeUid: ELSEWHERE }),
         session('S5', 'team:research'),
       ],
-      apps
+      named
     );
     const groups = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(
@@ -208,7 +226,7 @@ describe('the groups', () => {
   it('finds a catalogue agent’s runtime by the runtime its sessions run on', () => {
     const { lines } = homeSessionLinesOf(
       [session('S1', 'agent:writer', { runtimeUid: RUNTIME_E.toUpperCase() })],
-      apps
+      named
     );
     const [group] = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(group.state).toBe('running');
@@ -248,12 +266,12 @@ describe('the groups', () => {
       expect.arrayContaining(['new-session', 'pause', 'remove'])
     );
     // Its own sessions' group holds it: it is not listed twice.
-    const { lines } = homeSessionLinesOf([session('S1', ELOUGES)], apps);
+    const { lines } = homeSessionLinesOf([session('S1', ELOUGES)], named);
     expect(
       homeSessionGroupsOf(lines, { agents, runtimeApps, apps }).map(
         group => group.key
       )
-    ).toEqual([ELOUGES, `runtime:${RUNTIME_H}`]);
+    ).toEqual([`${ELOUGES}|${RUNTIME_E}`, `runtime:${RUNTIME_H}`]);
   });
 
   it('says a runtime starting, pausing or resuming by its phase, never Running', () => {
@@ -267,7 +285,10 @@ describe('the groups', () => {
       }))
     );
     const starting = changing.find(agent => agent.phase === 'starting');
-    const { lines } = homeSessionLinesOf([session('S1', ELOUGES)], apps);
+    const { lines } = homeSessionLinesOf(
+      [session('S1', ELOUGES, { runtimeUid: starting?.uid ?? '' })],
+      named
+    );
     const groups = homeSessionGroupsOf(lines, {
       agents: changing,
       runtimeApps: { [starting?.uid ?? '']: ELOUGES },
@@ -316,7 +337,7 @@ describe('the groups', () => {
           where: 'On this machine — p',
         }),
       ],
-      apps
+      named
     );
     const groups = homeSessionGroupsOf(lines, {
       agents: [],
@@ -336,6 +357,132 @@ describe('the groups', () => {
     expect(lines[2].details).toBe('bills-reviewer · 1 turn');
   });
 
+  it('lists a session under the runtime its record names, never another runtime of its agent', () => {
+    const RUNNING_E = '01mrunning0000000000000000';
+    const two = homeAgentsOf([
+      {
+        uid: RUNNING_E,
+        given_name: 'second',
+        kind: 'agent',
+        phase: 'running',
+        agent_uid: ELOUGES,
+      },
+      {
+        uid: RUNTIME_E,
+        given_name: 'first',
+        kind: 'agent',
+        phase: 'paused',
+        agent_uid: ELOUGES,
+      },
+    ]);
+    const twoApps = { [RUNNING_E]: ELOUGES, [RUNTIME_E]: ELOUGES };
+    // Its sessions on the paused runtime only: the running one is its own row.
+    const paused = homeSessionGroupsOf(
+      homeSessionLinesOf(
+        [session('S1', ELOUGES, { state: 'paused', actions: ['open', 'resume'] })],
+        named
+      ).lines,
+      { agents: two, runtimeApps: twoApps, apps }
+    );
+    expect(
+      paused.map(group => [group.key, group.state, group.runtime?.uid, group.lines.length])
+    ).toEqual([
+      [`${ELOUGES}|${RUNTIME_E}`, 'paused', RUNTIME_E, 1],
+      [`runtime:${RUNNING_E}`, 'running', RUNNING_E, 0],
+    ]);
+    // A session on each: two rows, each with its own, no empty header.
+    const both = homeSessionGroupsOf(
+      homeSessionLinesOf(
+        [
+          session('S1', ELOUGES, { runtimeUid: RUNNING_E.toUpperCase() }),
+          session('S2', ELOUGES, { state: 'paused', actions: ['open', 'resume'] }),
+        ],
+        named
+      ).lines,
+      { agents: two, runtimeApps: twoApps, apps }
+    );
+    expect(
+      both.map(group => [
+        group.state,
+        group.runtime?.uid,
+        group.lines.map(line => line.session.uid),
+      ])
+    ).toEqual([
+      ['running', RUNNING_E, ['S1']],
+      ['paused', RUNTIME_E, ['S2']],
+    ]);
+    // A runtime not listed is no runtime: never another of the agent's in its place.
+    const unresolved = homeSessionGroupsOf(
+      homeSessionLinesOf([session('S1', ELOUGES, { runtimeUid: ELSEWHERE })], named)
+        .lines,
+      { agents: two, runtimeApps: twoApps, apps }
+    );
+    expect(
+      unresolved.map(group => [group.state, group.runtime?.uid ?? '', group.lines.length])
+    ).toEqual([
+      ['stopped', '', 1],
+      ['running', RUNNING_E, 0],
+      ['paused', RUNTIME_E, 0],
+    ]);
+  });
+
+  it('lists a local session no runtime holds once, whichever runtimes listed it', () => {
+    const at = (folder: string) => ({
+      kind: 'local' as const,
+      folder,
+      folderName: folder,
+      url: 'u',
+    });
+    const { lines } = homeSessionLinesOf(
+      [
+        session('L1', 'writer', { key: 'local:/a:L1', place: at('/a') }),
+        session('L1', 'writer', { key: 'local:/b:L1', place: at('/b') }),
+        session('L2', 'writer', { key: 'local:/b:L2', place: at('/b') }),
+      ],
+      named
+    );
+    expect(lines.map(line => line.session.key)).toEqual([
+      'local:/a:L1',
+      'local:/b:L2',
+    ]);
+  });
+
+  it('counts a local agent on only where a runtime holds an open session of it', () => {
+    const local = {
+      kind: 'local' as const,
+      folder: '/p',
+      folderName: 'p',
+      url: 'u',
+    };
+    const unheld = homeSessionLinesOf(
+      [session('L1', 'writer', { key: 'local:/p:L1', place: local })],
+      named
+    ).lines;
+    expect(
+      nowSaid(
+        { agents: [], runtimeApps: {} },
+        homeSessionGroupsOf(unheld, { agents: [], runtimeApps: {}, apps })
+      )
+    ).toBe('0 agents on · 1 session open');
+    // Held and unheld sessions of one agent: two groups, one agent on.
+    const mixed = homeSessionLinesOf(
+      [
+        session('L1', 'writer', { key: 'local:/p:L1', place: local, heldIn: '/p' }),
+        session('L2', 'writer', { key: 'local:/p:L2', place: local }),
+      ],
+      named
+    ).lines;
+    const groups = homeSessionGroupsOf(mixed, {
+      agents: [],
+      runtimeApps: {},
+      apps,
+    });
+    expect(groups).toHaveLength(2);
+    expect(nowSaid({ agents: [], runtimeApps: {} }, groups)).toBe(
+      '1 agent on · 2 sessions open'
+    );
+  });
+
   it('says the agents on and the sessions open and paused', () => {
     const { lines } = homeSessionLinesOf(
       [
@@ -343,7 +490,7 @@ describe('the groups', () => {
         session('S2', ELOUGES),
         session('S3', HENSIES, { state: 'paused' }),
       ],
-      apps
+      named
     );
     const groups = homeSessionGroupsOf(lines, { agents, runtimeApps, apps });
     expect(nowSaid({ agents, runtimeApps }, groups)).toBe(
