@@ -910,6 +910,7 @@ const App: React.FC = () => {
                   onAll={() => go(LOCAL_FILES_PLACE)}
                 />
               }
+              onNewFile={localFiles.ask}
             />
           </ViewErrorBoundary>
         </Box>
