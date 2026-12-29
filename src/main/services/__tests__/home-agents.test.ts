@@ -9,7 +9,9 @@
  * sessions with what each offers, a list refused said and the other kept,
  * signed out nothing asked of the runtimes service, an agent's verbs sent
  * to the runtimes service with the token, a session's to its runtime with
- * none on loopback, a verb a row does not offer refused in a sentence.
+ * none on loopback, a verb a row does not offer refused in a sentence;
+ * the person's agents read with the runtimes and the sessions, at once, for
+ * the names Home shows.
  *
  * Needs agent-runtimes with `portable/agentsHome` (after 1.13.83).
  */
@@ -49,6 +51,7 @@ import { createHomeAgents, type HomeAgentsDeps } from '../home-agents';
 const RUNNING = '01KRUNNING0000000000000000';
 const PAUSED = '01KPAUSED00000000000000000';
 const AGENT = '01KAGENT00000000000000000A';
+const APP = '01MAVTJ536ESQ995ENYBKW7ENX';
 
 const RECORDS: Record<string, unknown>[] = [
   {
@@ -59,6 +62,7 @@ const RECORDS: Record<string, unknown>[] = [
     phase: 'running',
     always_on: true,
     agent_spec_id: 'writer',
+    agent_uid: APP,
     sessions: 1,
     ingress: 'https://run1.datalayer.run/jupyter/server/runtime-x',
   },
@@ -134,6 +138,7 @@ const deps = (over: Partial<HomeAgentsDeps> = {}): HomeAgentsDeps => ({
       ),
       entry({ uid: 'MINE', last_activity_at: '2026-12-21T10:00:00Z' }, LOCAL),
     ]),
+  apps: async () => [{ uid: APP, name: 'pharmaciens-bayart-elouges' }],
   fetch: vi.fn(
     async () =>
       new Response('{}', {
@@ -185,11 +190,80 @@ describe('the lists', () => {
 
   it('asks nothing of the runtimes service signed out', async () => {
     const runtimeRecords = vi.fn(async () => RECORDS);
+    const apps = vi.fn(async () => []);
     const read = await createHomeAgents(
-      deps({ token: () => null, runtimeRecords })
+      deps({ token: () => null, runtimeRecords, apps })
     ).read();
     expect(read.signedIn).toBe(false);
     expect(runtimeRecords).not.toHaveBeenCalled();
+    expect(apps).not.toHaveBeenCalled();
+  });
+
+  it('gives the person’s agents, the agent each runtime runs, and what the web’s table says of each session', async () => {
+    const read = await createHomeAgents(
+      deps({
+        sessions: async () =>
+          listed([
+            entry(
+              {
+                uid: 'REMOTE',
+                agentspec_uid: APP,
+                agent: 'bills-reviewer',
+                turns: 3,
+              },
+              { kind: 'datalayer' }
+            ),
+          ]),
+      })
+    ).read();
+    expect(read.apps).toEqual([
+      { uid: APP, name: 'pharmaciens-bayart-elouges' },
+    ]);
+    expect(read.runtimeApps).toEqual({ [RUNNING]: APP });
+    expect(read.sessions[0]).toMatchObject({
+      uid: 'REMOTE',
+      application: APP,
+      agentSaid: 'bills-reviewer',
+      turns: 3,
+      lineageSaid: '',
+      startedAt: '2026-12-20T10:00:00Z',
+    });
+  });
+
+  it('reads the three lists at once', async () => {
+    let started = 0;
+    const waiting: Array<() => void> = [];
+    const held = <T>(value: T) =>
+      new Promise<T>(resolve => {
+        started += 1;
+        waiting.push(() => resolve(value));
+      });
+    const reading = createHomeAgents(
+      deps({
+        runtimeRecords: () => held(RECORDS),
+        sessions: () => held(listed([])),
+        apps: () => held([]),
+      })
+    ).read();
+    await Promise.resolve();
+    expect(started).toBe(3);
+    waiting.forEach(release => release());
+    await reading;
+  });
+
+  it('says the agents’ names not read, and keeps the lists', async () => {
+    const read = await createHomeAgents(
+      deps({
+        apps: async () => {
+          throw new Error('Your agents could not be listed (502).');
+        },
+      })
+    ).read();
+    expect(read.apps).toEqual([]);
+    expect(read.sessions).toHaveLength(2);
+    expect(read.problems).toEqual([
+      "Your agents' names could not be read: Your agents could not be listed (502).",
+    ]);
   });
 });
 
