@@ -31,6 +31,7 @@ import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localR
 import type { LocalJupyterInfo } from '../kernelSources';
 import type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
 import type { SharedItem, SharingServices } from '../sharing';
+import type { SessionSharing, SessionSharingRead } from '../sessionSharing';
 import type {
   SessionFilter,
   SessionPlace,
@@ -294,6 +295,17 @@ export interface DesktopAPI {
      * token and the access, or how the door refused.
      */
     door: (kind: ItemRoomKind, uid: string) => Promise<ItemRoomDoorAnswer>;
+  };
+  sessionSharing: {
+    /**
+     * `session-sharing:read {address}`: who a session on Datalayer is for
+     * and shared with, and the names of the people it names, read by the
+     * main process with the token it holds (two requests at most). Answers
+     * how it was refused rather than rejecting.
+     */
+    read: (address: string) => Promise<SessionSharingRead>;
+    /** `session-sharing:save {address, sharing}`: saved whole; rejects with the service's sentence. */
+    save: (address: string, sharing: SessionSharing) => Promise<void>;
   };
   sharing: {
     /**

@@ -38,6 +38,7 @@ import {
 } from './services/local-files';
 import { registerSpaceFilesIpc } from './services/space-files';
 import { registerItemRoomIpc } from './services/document-room';
+import { registerSessionSharingIpc } from './services/session-sharing';
 
 // A file opened with the app reaches the launch that runs: a second launch
 // hands its files over and ends here.
@@ -737,6 +738,8 @@ async function main(): Promise<void> {
     registerSpaceFilesIpc();
     // The door of the room of a space's artifact, asked with the token this process holds.
     registerItemRoomIpc();
+    // Who a session on Datalayer is shared with, read and saved with the token this process holds.
+    registerSessionSharingIpc();
 
     // Lend the person's token to the chats of their applications only
     lendTokenToAppChats();

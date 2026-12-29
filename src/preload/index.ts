@@ -422,6 +422,11 @@ const desktopAPI: DesktopAPI = {
   itemRoom: {
     door: (kind, uid) => ipcRenderer.invoke(IPC.itemRoomDoor, { kind, uid }),
   },
+  sessionSharing: {
+    read: address => ipcRenderer.invoke(IPC.sessionSharingRead, { address }),
+    save: (address, sharing) =>
+      ipcRenderer.invoke(IPC.sessionSharingSave, { address, sharing }),
+  },
   sharing: {
     services: item => ipcRenderer.invoke(IPC.sharingServices, item),
     closed: item => ipcRenderer.invoke(IPC.sharingClosed, item),

@@ -69,7 +69,6 @@ import {
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
 import { agentRuntimesUrlOf } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import type { AgentsHomeRead } from '../../../shared/types/ipc.types';
-import type { FileKind } from '../../../shared/files';
 import { SESSIONS_PLACE, type PlaceId } from '../../../shared/navigation';
 import type { Intent } from '../../../shared/commands';
 import {
@@ -93,7 +92,6 @@ import {
   keptHomeSessionsView,
   nowSaid,
 } from './homeSessions';
-import NewArtifactButton from './NewArtifactButton';
 
 /** Props for {@link AgentsAndSessions}. */
 export interface AgentsAndSessionsProps {
@@ -101,8 +99,6 @@ export interface AgentsAndSessionsProps {
   /** Whether Home is in front: the lists are read again each time. */
   active: boolean;
   onPlace: (place: PlaceId, intent?: Intent) => void;
-  /** Creates a file of this machine of this kind (`hooks/useLocalFiles`' `ask`). */
-  onNewFile: (kind: FileKind) => void;
 }
 
 const ACTION_ICONS: Record<HomeAction, React.ElementType> = {
@@ -200,7 +196,6 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
   isAuthenticated,
   active,
   onPlace,
-  onNewFile,
 }) => {
   const [read, setRead] = useState<AgentsHomeRead | null>(null);
   const [reading, setReading] = useState(false);
@@ -884,7 +879,6 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
             {WORDS.allSessions}
             <ArrowRightIcon size={14} aria-hidden />
           </Link>
-          <NewArtifactButton onNew={onNewFile} />
           <IconButton
             icon={SyncIcon}
             aria-label={AGENTS_WORDS.refresh}

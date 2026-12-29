@@ -84,6 +84,7 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
         user={user}
         readNotebook={readNotebook}
         openUid={target.uid || undefined}
+        sessionTitle={target.title}
         sessionActions={sessionActions}
         pendingApprovals={pendingApprovals}
         decideApproval={decideApproval}

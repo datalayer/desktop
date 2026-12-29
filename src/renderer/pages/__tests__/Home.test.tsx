@@ -86,6 +86,15 @@ beforeEach(() => {
 });
 
 describe('Home', () => {
+  it('offers a new artifact among the page actions, out of the sessions card', async () => {
+    const onNewFile = vi.fn();
+    render(<Home {...props} isAuthenticated={false} onNewFile={onNewFile} />);
+    const button = screen.getByRole('button', { name: 'New document' });
+    expect(screen.getByTestId('home-agents')).not.toContainElement(button);
+    await userEvent.click(button);
+    expect(onNewFile).toHaveBeenCalledWith('docs');
+  });
+
   it('asks nothing signed out, nor out of sight', () => {
     const { rerender } = render(<Home {...props} isAuthenticated={false} />);
     rerender(<Home {...props} active={false} />);
