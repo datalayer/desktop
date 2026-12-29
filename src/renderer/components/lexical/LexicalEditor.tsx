@@ -13,30 +13,14 @@
  * loaded when a document first has a room.
  */
 
-import { Suspense, lazy, useCallback, useState } from 'react';
+import { Suspense, lazy, useCallback, useMemo, useState } from 'react';
 import { EditorState } from 'lexical';
-import { HeadingNode, QuoteNode } from '@lexical/rich-text';
-import { TableCellNode, TableNode, TableRowNode } from '@lexical/table';
-import { ListItemNode, ListNode } from '@lexical/list';
-import { AutoLinkNode, LinkNode } from '@lexical/link';
-import { CodeNode } from '@lexical/code';
-import { MarkNode } from '@lexical/mark';
-import { LexicalComposer } from '@lexical/react/LexicalComposer';
-import { RichTextPlugin } from '@lexical/react/LexicalRichTextPlugin';
+import { LexicalExtensionComposer } from '@lexical/react/LexicalExtensionComposer';
 import { ContentEditable } from '@lexical/react/LexicalContentEditable';
-import { AutoFocusPlugin } from '@lexical/react/LexicalAutoFocusPlugin';
-import { LinkPlugin } from '@lexical/react/LexicalLinkPlugin';
-import { ListPlugin } from '@lexical/react/LexicalListPlugin';
-import { HashtagNode } from '@lexical/hashtag';
 import { OnChangePlugin } from '@lexical/react/LexicalOnChangePlugin';
-import { CheckListPlugin } from '@lexical/react/LexicalCheckListPlugin';
-import { HistoryPlugin } from '@lexical/react/LexicalHistoryPlugin';
 import type { KernelSource } from '../../../shared/kernelSources';
-import { HorizontalRuleNode } from '@lexical/react/LexicalHorizontalRuleNode';
-import { LexicalErrorBoundary } from '@lexical/react/LexicalErrorBoundary';
 import {
   collaborationKey,
-  commentTheme,
   DocumentSkeleton,
   EditorCollaborationContext,
   LexicalConfigProvider,
@@ -47,43 +31,21 @@ import {
 } from '@datalayer/docs';
 import type { EditorCollaborationReport } from '@datalayer/docs/lib/collaboration/EditorCollaboration';
 import { Flash } from '@primer/react';
-import {
-  JupyterInputHighlightNode,
-  JupyterInputNode,
-  JupyterOutputNode,
-} from '@datalayer/docs';
 import { useJupyter } from '@datalayer/jupyter-react';
 import {
-  AutoEmbedPlugin,
-  AutoLinkPlugin,
-  CollapsibleContainerNode,
-  CollapsibleContentNode,
-  CollapsiblePlugin,
-  CollapsibleTitleNode,
   CodeActionMenuPlugin,
   CommentPlugin,
   ComponentPickerMenuPlugin,
   DraggableBlockPlugin,
-  EquationNode,
-  EquationsPlugin,
-  ExcalidrawNode,
-  ExcalidrawPlugin,
   FloatingTextFormatToolbarPlugin,
-  HorizontalRulePlugin,
-  ImageNode,
-  ImagesPlugin,
   JupyterInputOutputPlugin,
-  ListMaxIndentLevelPlugin,
-  MarkdownPlugin,
   TableActionMenuPlugin,
   TableCellResizerPlugin,
   TableHoverActionsV2Plugin,
-  TablePlugin,
-  YouTubeNode,
-  YouTubePlugin,
 } from '@datalayer/docs';
 import { ToolbarContext, CommentsProvider } from '@datalayer/docs';
 import type { DocumentRoom } from '../../hooks/useDocumentRoom';
+import { createDesktopEditorExtension } from './editorExtension';
 import { LexicalToolbar } from './LexicalToolbar';
 import { RuntimeToolbar } from '../runtime/RuntimeToolbar';
 import {
@@ -110,11 +72,13 @@ const WAITING_FOR_THE_ROOM: EditorCollaborationState = {
   active: true,
 };
 
+const PLACEHOLDER_TEXT = 'Start typing...';
+
 /**
  * Placeholder for empty editor
  */
 function Placeholder() {
-  return <div className="editor-placeholder">Start typing...</div>;
+  return <div className="editor-placeholder">{PLACEHOLDER_TEXT}</div>;
 }
 
 /**
@@ -141,43 +105,6 @@ export interface LexicalEditorProps {
   onSourceSelected?: (source: KernelSource | null) => void;
   serviceManager?: import('@jupyterlab/services').ServiceManager.IManager;
 }
-
-/**
- * Initial editor configuration
- */
-const initialConfig = {
-  editorState: null,
-  namespace: 'Datalayer Desktop',
-  theme: commentTheme,
-  onError(error: Error) {
-    console.error('Lexical editor error:', error);
-  },
-  nodes: [
-    AutoLinkNode,
-    CodeNode,
-    CollapsibleContainerNode,
-    CollapsibleContentNode,
-    CollapsibleTitleNode,
-    EquationNode,
-    ExcalidrawNode,
-    HashtagNode,
-    HeadingNode,
-    HorizontalRuleNode,
-    ImageNode,
-    JupyterInputHighlightNode,
-    JupyterInputNode,
-    JupyterOutputNode,
-    LinkNode,
-    ListItemNode,
-    ListNode,
-    MarkNode,
-    QuoteNode,
-    TableCellNode,
-    TableNode,
-    TableRowNode,
-    YouTubeNode,
-  ],
-};
 
 /**
  * Inner editor container component with all plugins
@@ -264,23 +191,17 @@ function LexicalEditorContainer({
             </Suspense>
           )}
 
-          {/* Undo is the room's in a shared document: it undoes the person's own changes only */}
-          {!collaborative && <HistoryPlugin />}
           <OnChangePlugin onChange={onChange} />
-          <RichTextPlugin
-            contentEditable={
-              <div
-                className="editor-scroller"
-                style={ready && !refusal ? undefined : { display: 'none' }}
-              >
-                <div className="editor" ref={onRef}>
-                  <ContentEditable />
-                </div>
+          {ready && !refusal && (
+            <div className="editor-scroller">
+              <div className="editor" ref={onRef}>
+                <ContentEditable
+                  placeholder={<Placeholder />}
+                  aria-placeholder={PLACEHOLDER_TEXT}
+                />
               </div>
-            }
-            placeholder={ready && !refusal ? <Placeholder /> : null}
-            ErrorBoundary={LexicalErrorBoundary}
-          />
+            </div>
+          )}
           {refusal ? (
             <Flash variant="danger">{refusal}</Flash>
           ) : (
@@ -294,25 +215,10 @@ function LexicalEditorContainer({
                 initCode="print('🖥️ Desktop')"
                 kernel={defaultKernel}
               />
-              <EquationsPlugin />
-              <CollapsiblePlugin />
-              <AutoFocusPlugin />
-              <TablePlugin />
               <TableCellResizerPlugin />
               <TableActionMenuPlugin />
               <TableHoverActionsV2Plugin />
-              <ListPlugin />
-              <CheckListPlugin />
-              <LinkPlugin />
-              <AutoLinkPlugin />
-              <ListMaxIndentLevelPlugin maxDepth={7} />
-              <MarkdownPlugin />
               <JupyterInputOutputPlugin kernel={defaultKernel} />
-              <ImagesPlugin />
-              <ExcalidrawPlugin />
-              <HorizontalRulePlugin />
-              <YouTubePlugin />
-              <AutoEmbedPlugin />
               <CommentPlugin />
               {floatingAnchorElem && (
                 <>
@@ -334,7 +240,7 @@ function LexicalEditorContainer({
 
 /**
  * Main Lexical editor component.
- * Wraps the editor in ToolbarContext and LexicalComposer.
+ * Wraps the editor in ToolbarContext and the composer of its extension.
  */
 export function LexicalEditor({
   className = '',
@@ -359,6 +265,11 @@ export function LexicalEditor({
     'var(--bgColor-default)';
   const lexicalTheme = resolvedMode === 'dark' ? 'dark' : 'light';
   const lexicalId = collaboration?.id || runtimeName || 'desktop-lexical';
+  const collaborative = collaboration !== undefined;
+  const extension = useMemo(
+    () => createDesktopEditorExtension(collaborative),
+    [collaborative]
+  );
 
   return (
     <DatalayerThemeProvider
@@ -373,7 +284,10 @@ export function LexicalEditor({
         <ThemeContext.Provider value={{ theme: lexicalTheme }}>
           <LexicalConfigProvider lexicalId={lexicalId}>
             <LexicalProvider>
-              <LexicalComposer initialConfig={initialConfig}>
+              <LexicalExtensionComposer
+                extension={extension}
+                contentEditable={null}
+              >
                 <CommentsProvider>
                   <ToolbarContext>
                     <div className="editor-shell">
@@ -390,7 +304,7 @@ export function LexicalEditor({
                     </div>
                   </ToolbarContext>
                 </CommentsProvider>
-              </LexicalComposer>
+              </LexicalExtensionComposer>
             </LexicalProvider>
           </LexicalConfigProvider>
         </ThemeContext.Provider>
