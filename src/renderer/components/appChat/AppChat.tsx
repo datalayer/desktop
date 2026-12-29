@@ -47,6 +47,7 @@ import {
 } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
 import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
+import { useChatTheme } from '../../theme/themeStore';
 import {
   agentVersionUrl,
   APP_CHAT_WORDS,
@@ -140,6 +141,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     pendingApprovals,
     decideApproval,
   } = props;
+  const chatTheme = useChatTheme();
   const [host, setHost] = useState<AppHost | null>(null);
   const [agentUid, setAgentUid] = useState('');
   const [problem, setProblem] = useState<string | null>(null);
@@ -326,6 +328,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
           baseUrl={handle.url}
           agentId={handle.agentId}
           title={handle.name}
+          {...chatTheme}
           height="100%"
           showHeader={true}
           showInput={true}
