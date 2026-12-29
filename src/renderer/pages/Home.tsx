@@ -25,11 +25,11 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Button, Heading, IconButton, Link, Text } from '@primer/react';
 import { Box, Card } from '@datalayer/primer-addons';
 import {
+  AlertIcon,
   ArrowRightIcon,
   CheckCircleFillIcon,
   CircleIcon,
   DashIcon,
-  HourglassIcon,
   SyncIcon,
 } from '@primer/octicons-react';
 import type { Intent } from '../../shared/commands';
@@ -215,7 +215,7 @@ const Home: React.FC<HomeProps> = ({
               sx={{ alignItems: 'center', gap: 3, px: 3, py: 2 }}
             >
               <Box sx={{ color: 'attention.fg', display: 'flex' }}>
-                <HourglassIcon size={16} />
+                <AlertIcon size={16} />
               </Box>
               <Text sx={{ flex: 1, fontWeight: 'semibold' }}>
                 {HOME_WORDS.waiting(waiting)}
