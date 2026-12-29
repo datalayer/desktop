@@ -302,7 +302,7 @@ function spacesMenu(state: MenuState): MenuEntry {
   return { label: productOf('spaces').label, submenu: entries };
 }
 
-function viewMenu(state: MenuState): MenuEntry {
+function viewMenu(): MenuEntry {
   const entries: MenuEntry[] = [
     commandEntry('open-home', 'Home'),
     commandEntry('go-home-profile', 'Profile'),
@@ -315,18 +315,13 @@ function viewMenu(state: MenuState): MenuEntry {
     { type: 'separator' },
     { label: 'Reload', role: 'reload' },
     { label: 'Force Reload', role: 'forceReload' },
-  ];
-  if (state.devTools) {
-    entries.push({ label: 'Toggle Developer Tools', role: 'toggleDevTools' });
-  }
-  entries.push(
     { type: 'separator' },
     { label: 'Actual Size', role: 'resetZoom' },
     { label: 'Zoom In', role: 'zoomIn' },
     { label: 'Zoom Out', role: 'zoomOut' },
     { type: 'separator' },
-    { label: 'Toggle Fullscreen', role: 'togglefullscreen' }
-  );
+    { label: 'Toggle Fullscreen', role: 'togglefullscreen' },
+  ];
   return { label: 'View', submenu: entries };
 }
 
@@ -348,6 +343,10 @@ function helpMenu(state: MenuState): MenuEntry {
     { label: 'Report a problem', click: 'report' },
     { label: 'GitHub', click: 'github' },
   ];
+  if (state.devTools) {
+    // The window's developer tools, to see what the app does (Ctrl+Shift+I).
+    entries.push({ label: 'Developer Tools', role: 'toggleDevTools' });
+  }
   if (state.platform !== 'darwin') {
     entries.push(
       { type: 'separator' },
@@ -390,7 +389,7 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
           appMenu(state),
           fileMenu(state),
           editMenu(state),
-          viewMenu(state),
+          viewMenu(),
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),
@@ -401,7 +400,7 @@ export function menuTemplate(state: MenuState): MenuEntry[] {
       : [
           fileMenu(state),
           editMenu(state),
-          viewMenu(state),
+          viewMenu(),
           agentReadyMenu(),
           agentStudioMenu(),
           agentServerMenu(state),

@@ -26,3 +26,18 @@ export const useThemeStore: ReturnType<typeof createThemeStore> =
   });
 
 export default useThemeStore;
+
+/**
+ * The desktop's theme, as `<Chat>` takes it: a chat follows the theme the
+ * person chose for the desktop, never another store's.
+ *
+ * @returns The theme variant and color mode chosen in the desktop.
+ */
+export function useChatTheme(): {
+  themeVariant: string;
+  colorMode: 'light' | 'dark' | 'auto';
+} {
+  const themeVariant = useThemeStore(state => state.theme);
+  const colorMode = useThemeStore(state => state.colorMode);
+  return { themeVariant, colorMode };
+}

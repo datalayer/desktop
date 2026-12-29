@@ -49,7 +49,6 @@ import { Box, Card } from '@datalayer/primer-addons';
 import {
   ArrowRightIcon,
   CommentDiscussionIcon,
-  FileMediaIcon,
   PauseIcon,
   PencilIcon,
   PlayIcon,
@@ -68,7 +67,6 @@ import {
   type HomeSession,
   STATE_MARKS,
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
-import { DECKS_WORDS } from '@datalayer/agent-runtimes/lib/portable/decksServer';
 import { agentRuntimesUrlOf } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import type { AgentsHomeRead } from '../../../shared/types/ipc.types';
 import { SESSIONS_PLACE, type PlaceId } from '../../../shared/navigation';
@@ -78,7 +76,6 @@ import {
   requestNewSessionOn,
   requestSessionOpen,
 } from '../../pages/appsEvents';
-import AskTextDialog from '../sessions/AskTextDialog';
 import {
   agentNameOf,
   HOME_SESSIONS_VIEW_KEY,
@@ -206,7 +203,6 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
   const [all, setAll] = useState(false);
   const [removal, setRemoval] = useState<Removal | null>(null);
   const [said, setSaid] = useState('');
-  const [askTitle, setAskTitle] = useState(false);
   // By agent, or sessions and agents apart: the person's choice, kept in this app.
   const [view, setView] = useState<HomeSessionsView>(() =>
     keptHomeSessionsView(window.localStorage.getItem(HOME_SESSIONS_VIEW_KEY))
@@ -335,54 +331,6 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
         return;
       default:
         return;
-    }
-  };
-
-  /** The folder the decks server runs in: the last worked in, else one picked. */
-  const decksFolder = async (): Promise<string | null> => {
-    const { last } = await window.desktopAPI.localRuntime.folders();
-    if (last) {
-      return last;
-    }
-    const picked = await window.desktopAPI.dialog.openFolder();
-    return picked?.folder ?? null;
-  };
-
-  const openDecks = async () => {
-    setBusy('decks');
-    try {
-      const folder = await decksFolder();
-      if (!folder) {
-        setSaid(DECKS_WORDS.noFolder);
-        return;
-      }
-      setSaid(DECKS_WORDS.starting(folder));
-      const server = await window.desktopAPI.decks.open(folder);
-      setSaid(
-        DECKS_WORDS.ready(server.folderName, server.origin, server.mcpServer)
-      );
-    } catch (error) {
-      setSaid(message(error));
-    } finally {
-      setBusy('');
-    }
-  };
-
-  const newDeck = async (title: string) => {
-    setBusy('decks');
-    try {
-      const folder = await decksFolder();
-      if (!folder) {
-        setSaid(DECKS_WORDS.noFolder);
-        return;
-      }
-      setSaid(DECKS_WORDS.starting(folder));
-      const server = await window.desktopAPI.decks.create(folder, title);
-      setSaid(server.deckId ? DECKS_WORDS.created(server.deckId) : '');
-    } catch (error) {
-      setSaid(message(error));
-    } finally {
-      setBusy('');
     }
   };
 
@@ -931,22 +879,6 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
             {WORDS.allSessions}
             <ArrowRightIcon size={14} aria-hidden />
           </Link>
-          <Button
-            size="small"
-            leadingVisual={PlusIcon}
-            disabled={busy !== ''}
-            onClick={() => setAskTitle(true)}
-          >
-            New deck
-          </Button>
-          <Button
-            size="small"
-            leadingVisual={FileMediaIcon}
-            disabled={busy !== ''}
-            onClick={() => void openDecks()}
-          >
-            Open decks
-          </Button>
           <IconButton
             icon={SyncIcon}
             aria-label={AGENTS_WORDS.refresh}
@@ -1038,23 +970,6 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
               : AGENTS_WORDS.confirmRemoveSession(removal.session)}
           </Text>
         </Dialog>
-      ) : null}
-
-      {askTitle ? (
-        <AskTextDialog
-          question={{
-            title: 'New deck',
-            label: DECKS_WORDS.newDeckPrompt,
-            value: '',
-            confirm: 'Create',
-          }}
-          onAnswer={text => {
-            setAskTitle(false);
-            if (text && text.trim()) {
-              void newDeck(text.trim());
-            }
-          }}
-        />
       ) : null}
     </Card>
   );

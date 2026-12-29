@@ -1011,10 +1011,15 @@ const App: React.FC = () => {
         </Box>
 
         {/* Agent Server: traffic, websites, actions, permissions and
-            approvals */}
+            approvals; its sessions and runtimes have views of their own */}
         <Box
           sx={{
-            display: product === 'server' ? 'block' : 'none',
+            display:
+              product === 'server' &&
+              place !== SESSIONS_PLACE &&
+              place !== RUNTIMES_PLACE
+                ? 'block'
+                : 'none',
             height: '100%',
             overflow: 'hidden',
           }}

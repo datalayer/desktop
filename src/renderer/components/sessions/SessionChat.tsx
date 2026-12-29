@@ -23,6 +23,7 @@ import {
   type ChatSessionActions,
 } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
+import { useChatTheme } from '../../theme/themeStore';
 import type { AppChatServices, NotebookContext } from '../../../shared/appChat';
 import AppChat from '../appChat/AppChat';
 import type { ChatTarget } from '../../pages/sessionsPage';
@@ -70,6 +71,7 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
     decideApproval,
     onTurn,
   } = props;
+  const chatTheme = useChatTheme();
   if (target.kind === 'datalayer') {
     if (!services) {
       throw new Error(SERVICES_UNKNOWN);
@@ -104,6 +106,7 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
         thread={{ id: target.uid, messages: [], fromRuntime: true }}
         sessionActions={sessionActions}
         title={target.title || target.uid}
+        {...chatTheme}
         height="100%"
         showHeader={true}
         showInput={true}
