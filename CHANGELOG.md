@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.18
+
+- **Home shows your agents by name, with their sessions under them.** The Sessions block reads like the web's signed-in Home: "N agents on · N sessions open", a By agent / Separate toggle, and See all sessions. Agents carry the name you gave them, no longer their runtime's technical name. Each session row has the same actions as on the web: Chat opens it, Plays opens the agent's activity, Pause and Resume, and Remove.
+
 ## 0.1.17
 
 0.1.16 was not released: its release stopped on a missing changelog section. 0.1.17 carries its changes.

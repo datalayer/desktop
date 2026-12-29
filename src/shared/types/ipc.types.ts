@@ -340,13 +340,42 @@ export interface SessionsListed {
   folders: RememberedFolders;
 }
 
+/**
+ * One open or paused session as Home lists it: agent-runtimes' row
+ * (`homeSessionsOf`), with what the web's Sessions table says of it — the
+ * application its record names, the agent bound to it, its turns, where it
+ * comes from and when it started.
+ */
+export interface HomeSessionListed extends HomeSession {
+  /** The application its record names: an agent's uid, `agent:<spec>` or `team:<team>`; a local runtime's agentspec id. */
+  application: string;
+  /** The agent bound to it, with its harness (`sessionAgentSaid`): *bills-reviewer*. */
+  agentSaid: string;
+  /** The person's turns so far. */
+  turns: number;
+  /** Cloned or imported, in words (`sessionLineageSaid`); `''` otherwise. */
+  lineageSaid: string;
+  /** When it started (ISO 8601). */
+  startedAt: string;
+}
+
+/** One of the person's agents as Agent Studio lists it: what its sessions and runtimes are named by. */
+export interface HomeApp {
+  uid: string;
+  name: string;
+}
+
 /** What Home lists of the person's agents and sessions (`home:agents`). */
 export interface AgentsHomeRead {
   signedIn: boolean;
   /** Running first, then changing, then paused (`homeAgentsOf`). */
   agents: HomeAgent[];
   /** Open and paused, most recently active first (`homeSessionsOf`); the page cuts them. */
-  sessions: HomeSession[];
+  sessions: HomeSessionListed[];
+  /** The person's agents (`GET /api/runtimes/v1/agents`), read with the runtimes and the sessions. */
+  apps: HomeApp[];
+  /** The agent each runtime runs: its uid → the Operator's Agent uid (`agent_uid`), for an agent's runtime that names one. */
+  runtimeApps: Record<string, string>;
   /** A list that could not be read, a sentence each. */
   problems: string[];
   /** What the action did, or why it was refused; `''` for nothing. */

@@ -8,7 +8,9 @@
  * token stays here): the agents from the runtimes service through the SDK
  * the app holds (`listRuntimes()`, each runtime's raw record), the sessions
  * from the Sessions page's own two sources (`sessions-sources.ts`), each
- * listed by agent-runtimes' `portable/agentsHome`. An agent's pause, resume
+ * listed by agent-runtimes' `portable/agentsHome`, and the person's agents
+ * (`GET /api/runtimes/v1/agents`), whose names Home shows as the web's
+ * Sessions table does — the three read at once, each one request. An agent's pause, resume
  * and removal go to the runtimes service (`agentsLifecycleClient`: `POST
  * /api/runtimes/v1/runtimes/{uid}/pause|resume`, `DELETE …/{uid}`); a
  * session's to its agent's session API on the runtime that holds it
@@ -32,21 +34,30 @@ import {
   pauseSession,
   sessionBaseOf,
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
+import {
+  sessionAgentSaid,
+  sessionLineageSaid,
+} from '@datalayer/agent-runtimes/lib/portable/activity';
 import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import {
   NO_LOCAL_SESSION_YET,
   NOTHING_LISTED,
+  placeKey,
   SIGNED_OUT_SENTENCE,
   type PlaceGroup,
   type SessionEntry,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
+import { agentsUrl, listedAppsOf } from '../../shared/apps';
 import type {
   AgentsHomeAct,
   AgentsHomeRead,
+  HomeApp,
+  HomeSessionListed,
   SessionsListed,
 } from '../../shared/types/ipc.types';
 import { sdkBridge } from './datalayer-sdk-bridge';
 import { sessionsSources } from './sessions-sources';
+import { refusal } from './signed-fetch';
 
 /** What Home's lists are read from and acted with, so the tests give their own. */
 export interface HomeAgentsDeps {
@@ -58,6 +69,8 @@ export interface HomeAgentsDeps {
   runtimesUrl: () => string;
   /** The Sessions page's two places merged. */
   sessions: () => Promise<SessionsListed>;
+  /** The person's agents as Agent Studio lists them: what Home names sessions and runtimes by. */
+  apps: () => Promise<HomeApp[]>;
   fetch: typeof fetch;
 }
 
@@ -90,6 +103,64 @@ function problemOf(group: PlaceGroup): string {
     return '';
   }
   return group.note;
+}
+
+/**
+ * The agent each runtime runs, by the runtime's uid: the Operator's Agent
+ * uid its record names (`agent_uid`), as the web's Sessions table finds an
+ * agent's runtime. A runtime that names none is left out.
+ *
+ * @param records - The runtimes' raw records.
+ *
+ * @returns Runtime uid → Agent uid.
+ */
+export function runtimeAppsOf(
+  records: readonly Record<string, unknown>[]
+): Record<string, string> {
+  const apps: Record<string, string> = {};
+  for (const record of records) {
+    const uid = typeof record.uid === 'string' ? record.uid : '';
+    const app = typeof record.agent_uid === 'string' ? record.agent_uid : '';
+    if (uid && app) {
+      apps[uid] = app;
+    }
+  }
+  return apps;
+}
+
+/**
+ * Home's sessions with what the web's Sessions table says of each: the
+ * entry each was listed from is found by the same key `homeSessionsOf` gives.
+ *
+ * @param sessions - `homeSessionsOf`'s rows.
+ * @param entries - The entries they were listed from.
+ *
+ * @returns The rows, each with its application, agent, turns, lineage and start.
+ */
+export function listedHomeSessionsOf(
+  sessions: ReturnType<typeof homeSessionsOf>,
+  entries: readonly SessionEntry[]
+): HomeSessionListed[] {
+  const byKey = new Map(
+    entries.map(entry => [
+      `${placeKey(entry.place)}:${entry.row.uid.toUpperCase()}`,
+      entry,
+    ])
+  );
+  return sessions.map(session => {
+    const entry = byKey.get(session.key);
+    if (!entry) {
+      throw new Error(`Home listed session ${session.key} from no entry.`);
+    }
+    return {
+      ...session,
+      application: entry.application.key,
+      agentSaid: sessionAgentSaid(entry.row),
+      turns: entry.row.turns,
+      lineageSaid: sessionLineageSaid(entry.row),
+      startedAt: entry.row.startedAt,
+    };
+  });
 }
 
 /**
@@ -177,19 +248,24 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
     async read(said = '') {
       const signedIn = deps.token() !== null;
       const problems: string[] = [];
+      // The three lists at once, each one request: the runtimes, the sessions, the agents' names.
+      const [recordsRead, sessionsRead, appsRead] = await Promise.allSettled([
+        signedIn ? deps.runtimeRecords() : Promise.resolve([]),
+        deps.sessions(),
+        signedIn ? deps.apps() : Promise.resolve([]),
+      ]);
       let records: Record<string, unknown>[] = [];
-      if (signedIn) {
-        try {
-          records = await deps.runtimeRecords();
-        } catch (error) {
-          problems.push(`Your agents could not be read: ${shown(error)}`);
-        }
+      if (recordsRead.status === 'fulfilled') {
+        records = recordsRead.value;
+      } else {
+        problems.push(
+          `Your agents could not be read: ${shown(recordsRead.reason)}`
+        );
       }
       const listedAgents = homeAgentsOf(records);
       const entries: SessionEntry[] = [];
-      try {
-        const listed = await deps.sessions();
-        for (const group of listed.places) {
+      if (sessionsRead.status === 'fulfilled') {
+        for (const group of sessionsRead.value.places) {
           const problem = problemOf(group);
           if (problem) {
             problems.push(problem);
@@ -198,12 +274,30 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
             entries.push(...byApplication.sessions);
           }
         }
-      } catch (error) {
-        problems.push(`Your sessions could not be read: ${shown(error)}`);
+      } else {
+        problems.push(
+          `Your sessions could not be read: ${shown(sessionsRead.reason)}`
+        );
+      }
+      let apps: HomeApp[] = [];
+      if (appsRead.status === 'fulfilled') {
+        apps = appsRead.value;
+      } else {
+        problems.push(
+          `Your agents' names could not be read: ${shown(appsRead.reason)}`
+        );
       }
       agents = listedAgents;
       sessions = homeSessionsOf(entries, listedAgents);
-      return { signedIn, agents, sessions, problems, said };
+      return {
+        signedIn,
+        agents,
+        sessions: listedHomeSessionsOf(sessions, entries),
+        apps,
+        runtimeApps: runtimeAppsOf(records),
+        problems,
+        said,
+      };
     },
     async act(act) {
       try {
@@ -231,5 +325,21 @@ export const homeAgents: HomeAgents = createHomeAgents({
     ),
   runtimesUrl: () => sdkBridge.getSDK().getRuntimesUrl(),
   sessions: () => sessionsSources.list(),
+  apps: async () => {
+    const token = sdkBridge.getAuthState().token;
+    const response = await fetch(
+      agentsUrl(sdkBridge.getSDK().getRuntimesUrl()),
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    if (!response.ok) {
+      throw new Error(
+        await refusal(response, 'Your agents could not be listed')
+      );
+    }
+    return listedAppsOf(await response.json()).map(({ uid, name }) => ({
+      uid,
+      name,
+    }));
+  },
   fetch: (input, init) => fetch(input, init),
 });

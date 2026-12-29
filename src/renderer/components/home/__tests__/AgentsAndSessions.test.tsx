@@ -4,11 +4,16 @@
  */
 
 /**
- * Home's agents and sessions over a stand-in for the main process: the
- * agents with always-on as a mark and no pod name, the sessions cut to the
- * first three and the last three with *show all*, a pause asked of the main
- * process, a removal asked only once confirmed, a new session asked of the
- * Sessions page with the agent's runtime address, nothing read out of sight.
+ * Home's sessions over a stand-in for the main process, as the web's Home
+ * draws them: by agent by default, each agent named as Agent Studio names
+ * it (never its runtime's given name nor a ULID, never a pod) with its
+ * count and where it stands, each session with its state, its details and
+ * its ways on — *Chat* the Sessions page's chat on it, *Plays* its agent's
+ * Activity, a pause asked of the main process, a removal asked only once
+ * confirmed — *See all sessions* the Sessions page; the switch to the two
+ * lists kept, the sessions there cut to the first three and the last three
+ * with *show all*; a new session asked of the Sessions page with the
+ * agent's runtime address; nothing read out of sight.
  *
  * Needs agent-runtimes with `portable/agentsHome` (after 1.13.83).
  */
@@ -19,24 +24,34 @@ import userEvent from '@testing-library/user-event';
 import {
   homeAgentsOf,
   HOME_WORDS,
-  type HomeSession,
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
-import type { AgentsHomeRead } from '../../../../shared/types/ipc.types';
+import type {
+  AgentsHomeRead,
+  HomeSessionListed,
+} from '../../../../shared/types/ipc.types';
 import { SESSIONS_PLACE } from '../../../../shared/navigation';
-import { takeNewSessionOn } from '../../../pages/appsEvents';
+import {
+  OPEN_APPS_EVENT,
+  OPEN_SESSION_EVENT,
+  takeAppsOpen,
+  takeNewSessionOn,
+} from '../../../pages/appsEvents';
 import AgentsAndSessions from '../AgentsAndSessions';
+import { HOME_SESSIONS_VIEW_KEY, HOME_SESSIONS_WORDS } from '../homeSessions';
 
 const RUNNING = '01KRUNNING0000000000000000';
+const APP = '01MAVTJ536ESQ995ENYBKW7ENX';
 
 const agents = homeAgentsOf([
   {
     uid: RUNNING,
     runtime_name: 'runtime-pod-abc-123',
-    given_name: 'Writer',
+    given_name: 'always-on-01MAVV09',
     kind: 'agent',
     phase: 'running',
     always_on: true,
     agent_spec_id: 'writer',
+    agent_uid: APP,
     sessions: 8,
     ingress: 'https://run1.datalayer.run/jupyter/server/runtime-x',
   },
@@ -48,13 +63,13 @@ const agents = homeAgentsOf([
   },
 ]);
 
-const session = (index: number): HomeSession => ({
+const session = (index: number): HomeSessionListed => ({
   key: `datalayer:S${index}`,
   address: `A:S${index}`,
   uid: `S${index}`,
   agentUid: 'A',
   title: `Talk ${index}`,
-  agent: 'Writer',
+  agent: APP,
   state: 'open',
   turn: '',
   place: { kind: 'datalayer' },
@@ -64,12 +79,19 @@ const session = (index: number): HomeSession => ({
   actions: ['open', 'pause', 'remove'],
   resumeAgent: '',
   why: '',
+  application: APP,
+  agentSaid: 'bills-reviewer',
+  turns: index,
+  lineageSaid: '',
+  startedAt: `2026-12-2${index}T09:00:00Z`,
 });
 
 const read = (said = ''): AgentsHomeRead => ({
   signedIn: true,
   agents,
   sessions: [1, 2, 3, 4, 5, 6, 7, 8].map(session),
+  apps: [{ uid: APP, name: 'pharmaciens-bayart-elouges' }],
+  runtimeApps: { [RUNNING]: APP },
   problems: [],
   said,
 });
@@ -85,6 +107,7 @@ const onPlace = vi.fn();
 beforeEach(() => {
   Object.values(api).forEach(mock => mock.mockReset());
   onPlace.mockReset();
+  window.localStorage.removeItem(HOME_SESSIONS_VIEW_KEY);
   api.agents.mockResolvedValue(read());
   api.act.mockResolvedValue(
     read('Talk 1 is paused: its agent runs on, with its other sessions.')
@@ -95,41 +118,100 @@ beforeEach(() => {
     sessions: { onChanged: api.onChanged },
   };
   takeNewSessionOn();
+  takeAppsOpen();
 });
 
 const shown = async () => {
   render(<AgentsAndSessions isAuthenticated active onPlace={onPlace} />);
-  await waitFor(() => expect(screen.getByText('Writer')).toBeInTheDocument());
+  await waitFor(() =>
+    expect(
+      screen.getAllByText('pharmaciens-bayart-elouges').length
+    ).toBeGreaterThan(0)
+  );
 };
 
-describe('Home’s agents and sessions', () => {
-  it('lists the agents, always-on as a mark, by name and never by pod', async () => {
+const toSeparate = async () => {
+  await userEvent.click(
+    screen.getByRole('button', {
+      name: HOME_SESSIONS_WORDS.view.views.separate.label,
+    })
+  );
+};
+
+describe('Home’s sessions, by agent', () => {
+  it('groups the sessions under their agent, named as Agent Studio names it', async () => {
     await shown();
     const block = screen.getByTestId('home-agents');
-    expect(within(block).getByText(HOME_WORDS.alwaysOn)).toBeInTheDocument();
-    expect(within(block).getByText('analyst')).toBeInTheDocument();
+    expect(block.getAttribute('data-home-sessions-view')).toBe('grouped');
+    const group = block.querySelector(
+      `[data-home-group="${APP}"]`
+    ) as HTMLElement;
+    expect(group).not.toBeNull();
+    expect(
+      within(group).getByText('pharmaciens-bayart-elouges')
+    ).toBeInTheDocument();
+    expect(
+      within(group).getByText(HOME_SESSIONS_WORDS.groupKind.agent)
+    ).toBeInTheDocument();
+    expect(within(group).getByText('8')).toBeInTheDocument();
+    expect(
+      within(group).getByText(HOME_SESSIONS_WORDS.groupState.running)
+    ).toBeInTheDocument();
+    expect(group.querySelectorAll('[data-home-session]')).toHaveLength(8);
+    expect(block.textContent).not.toContain('always-on-01MAVV09');
+    expect(block.textContent).not.toContain(`${APP} ·`);
     expect(block.textContent).not.toContain('runtime-pod');
     expect(block.textContent).not.toMatch(/\bkept\b/i);
   });
 
-  it('cuts the sessions to the first three and the last three, and shows all when asked', async () => {
+  it('says what is on beside the heading, and each session’s state, details and start', async () => {
     await shown();
-    const rows = () =>
-      [...document.querySelectorAll('[data-home-session]')].map(row =>
-        row.getAttribute('data-home-session')
+    expect(document.querySelector('[data-home-now-said]')?.textContent).toBe(
+      '1 agent on · 8 sessions open'
+    );
+    const row = document.querySelector(
+      '[data-home-session="datalayer:S1"]'
+    ) as HTMLElement;
+    expect(
+      within(row).getByText(HOME_SESSIONS_WORDS.states.open)
+    ).toBeInTheDocument();
+    expect(row.querySelector('[data-home-session-details]')?.textContent).toBe(
+      `bills-reviewer · 1 turn · On Datalayer runtime ${RUNNING}`
+    );
+    expect(
+      Date.parse(
+        row.querySelector('relative-time')?.getAttribute('datetime') ?? ''
+      )
+    ).toBe(Date.parse('2026-12-21T09:00:00Z'));
+  });
+
+  it('opens a session in the Sessions page’s chat, its agent’s plays in Agent Studio, every session on the Sessions page', async () => {
+    await shown();
+    const opened = vi.fn();
+    const apps = vi.fn();
+    window.addEventListener(OPEN_SESSION_EVENT, opened);
+    window.addEventListener(OPEN_APPS_EVENT, apps);
+    try {
+      await userEvent.click(
+        screen.getByLabelText(`${HOME_SESSIONS_WORDS.chat} Talk 1`)
       );
-    expect(rows()).toEqual([
-      'datalayer:S1',
-      'datalayer:S2',
-      'datalayer:S3',
-      'datalayer:S6',
-      'datalayer:S7',
-      'datalayer:S8',
-    ]);
-    await userEvent.click(screen.getByText(HOME_WORDS.hidden(2)));
-    expect(rows()).toHaveLength(8);
-    await userEvent.click(screen.getByText(HOME_WORDS.showFewer));
-    expect(rows()).toHaveLength(6);
+      expect((opened.mock.calls[0][0] as CustomEvent<string>).detail).toBe(
+        'S1'
+      );
+      await userEvent.click(
+        screen.getAllByLabelText(
+          `${HOME_SESSIONS_WORDS.plays} pharmaciens-bayart-elouges`
+        )[0]
+      );
+      expect(takeAppsOpen()).toEqual({ appUid: APP, section: 'activity' });
+      expect(apps).toHaveBeenCalledTimes(1);
+      await userEvent.click(screen.getByText(HOME_SESSIONS_WORDS.allSessions));
+      expect(onPlace).toHaveBeenCalledWith(SESSIONS_PLACE);
+      expect(api.act).not.toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(OPEN_SESSION_EVENT, opened);
+      window.removeEventListener(OPEN_APPS_EVENT, apps);
+    }
   });
 
   it('pauses a session through the main process, and says what was done', async () => {
@@ -147,16 +229,23 @@ describe('Home’s agents and sessions', () => {
     );
   });
 
-  it('removes an agent only once confirmed', async () => {
+  it('removes an agent only once confirmed, named as Agent Studio names it', async () => {
     await shown();
-    await userEvent.click(screen.getByLabelText('Remove Writer'));
+    await userEvent.click(
+      screen.getByLabelText('Remove pharmaciens-bayart-elouges')
+    );
     expect(api.act).not.toHaveBeenCalled();
     expect(screen.getByTestId('home-remove-confirm').textContent).toBe(
-      HOME_WORDS.confirmRemoveAgent(agents[0])
+      HOME_WORDS.confirmRemoveAgent({
+        ...agents[0],
+        name: 'pharmaciens-bayart-elouges',
+      })
     );
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(api.act).not.toHaveBeenCalled();
-    await userEvent.click(screen.getByLabelText('Remove Writer'));
+    await userEvent.click(
+      screen.getByLabelText('Remove pharmaciens-bayart-elouges')
+    );
     await userEvent.click(
       screen.getByRole('button', { name: HOME_WORDS.actions.remove })
     );
@@ -169,20 +258,73 @@ describe('Home’s agents and sessions', () => {
 
   it('asks the Sessions page for a new session on that agent, by its runtime’s address', async () => {
     await shown();
-    await userEvent.click(screen.getByLabelText('New session Writer'));
+    await userEvent.click(
+      screen.getByLabelText('New session pharmaciens-bayart-elouges')
+    );
     expect(onPlace).toHaveBeenCalledWith(SESSIONS_PLACE);
     expect(takeNewSessionOn()).toEqual({
-      name: 'Writer',
+      name: 'pharmaciens-bayart-elouges',
       url: 'https://run1.datalayer.run/agent-runtimes/runtime-x',
     });
     expect(api.act).not.toHaveBeenCalled();
   });
+});
 
-  it('reads nothing out of sight', () => {
-    render(
-      <AgentsAndSessions isAuthenticated active={false} onPlace={onPlace} />
+describe('Home’s sessions, separate', () => {
+  it('keeps the choice, and lists the agents by name, always-on as a mark', async () => {
+    await shown();
+    await toSeparate();
+    expect(window.localStorage.getItem(HOME_SESSIONS_VIEW_KEY)).toBe(
+      'separate'
     );
-    expect(api.agents).not.toHaveBeenCalled();
-    expect(api.onChanged).not.toHaveBeenCalled();
+    const block = screen.getByTestId('home-agents');
+    expect(block.getAttribute('data-home-sessions-view')).toBe('separate');
+    const agentRow = block.querySelector(
+      `[data-home-agent="${RUNNING}"]`
+    ) as HTMLElement;
+    expect(
+      within(agentRow).getByText('pharmaciens-bayart-elouges')
+    ).toBeInTheDocument();
+    expect(within(agentRow).getByText(HOME_WORDS.alwaysOn)).toBeInTheDocument();
+    expect(within(block).getByText('analyst')).toBeInTheDocument();
+    expect(block.textContent).not.toContain('always-on-01MAVV09');
+    expect(block.textContent).not.toContain('runtime-pod');
   });
+
+  it('opens on the view kept', async () => {
+    window.localStorage.setItem(HOME_SESSIONS_VIEW_KEY, 'separate');
+    await shown();
+    expect(
+      screen.getByTestId('home-agents').getAttribute('data-home-sessions-view')
+    ).toBe('separate');
+  });
+
+  it('cuts the sessions to the first three and the last three, and shows all when asked', async () => {
+    await shown();
+    await toSeparate();
+    const rows = () =>
+      [...document.querySelectorAll('[data-home-session]')].map(row =>
+        row.getAttribute('data-home-session')
+      );
+    expect(rows()).toEqual([
+      'datalayer:S1',
+      'datalayer:S2',
+      'datalayer:S3',
+      'datalayer:S6',
+      'datalayer:S7',
+      'datalayer:S8',
+    ]);
+    await userEvent.click(screen.getByText(HOME_WORDS.hidden(2)));
+    expect(rows()).toHaveLength(8);
+    await userEvent.click(screen.getByText(HOME_WORDS.showFewer));
+    expect(rows()).toHaveLength(6);
+  });
+});
+
+it('reads nothing out of sight', () => {
+  render(
+    <AgentsAndSessions isAuthenticated active={false} onPlace={onPlace} />
+  );
+  expect(api.agents).not.toHaveBeenCalled();
+  expect(api.onChanged).not.toHaveBeenCalled();
 });
