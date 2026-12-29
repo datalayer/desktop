@@ -93,6 +93,12 @@ import {
 } from '../documentRoom';
 export type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
 import { isSharedKind, SHARED_KINDS, type SharedItem } from '../sharing';
+import {
+  isSessionAddress,
+  type SessionSharing,
+  sessionSharingOf,
+} from '../sessionSharing';
+export type { SessionSharing, SessionSharingRead } from '../sessionSharing';
 export type { SharedItem, SharingServices } from '../sharing';
 export type {
   SpaceFile,
@@ -294,6 +300,10 @@ export const IPC = {
   sharingClosed: 'sharing:closed',
   /** → {@link Identity}: who is signed in, from what the main process holds; never the token. */
   accountIdentity: 'account:identity',
+  /** `{address}` → {@link SessionSharingRead}: a session's sharing and the names of the people it names, read with the token the main process holds. */
+  sessionSharingRead: 'session-sharing:read',
+  /** `{address, sharing}` → void: a session's sharing saved whole; a refusal is the service's sentence. */
+  sessionSharingSave: 'session-sharing:save',
 } as const;
 
 /** One of the channels. */
@@ -1180,6 +1190,35 @@ export function readItemRoomDoor(value: unknown): {
     );
   }
   return { kind, uid: readProductUid(value, channel) };
+}
+
+/** `session-sharing:read {address}`: a session's address, `<AGENT_ULID>:<SESSION_ULID>`. */
+export function readSessionSharingAddress(value: unknown): string {
+  const channel = IPC.sessionSharingRead;
+  const address = text(record(value, channel), 'address', channel);
+  if (!isSessionAddress(address)) {
+    throw new Error(
+      `${channel} takes address as <AGENT_ULID>:<SESSION_ULID>, not ${JSON.stringify(address)}.`
+    );
+  }
+  return address;
+}
+
+/** `session-sharing:save {address, sharing}`: the address and whom it is shared with, at each level. */
+export function readSessionSharingSave(value: unknown): {
+  address: string;
+  sharing: SessionSharing;
+} {
+  const channel = IPC.sessionSharingSave;
+  const given = record(value, channel);
+  const address = text(given, 'address', channel);
+  if (!isSessionAddress(address)) {
+    throw new Error(
+      `${channel} takes address as <AGENT_ULID>:<SESSION_ULID>, not ${JSON.stringify(address)}.`
+    );
+  }
+  const access = record(record(given.sharing, channel).access, channel);
+  return { address, sharing: sessionSharingOf({ access }) };
 }
 
 /** `sharing:services` and `sharing:closed` `{kind, uid}`: the item the Share panel shows. */

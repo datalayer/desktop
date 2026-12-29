@@ -47,6 +47,8 @@ import {
 } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
 import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
+import { ChatSessionHeaderProvider } from '@datalayer/agent-runtimes/lib/chat/base/SessionCollaborators';
+import { useSessionChatHeader } from '../sessions/sessionChatHeader';
 import { useChatTheme } from '../../theme/themeStore';
 import {
   agentVersionUrl,
@@ -83,6 +85,8 @@ export interface AppChatProps {
    * resumed from its record; none opens a new conversation.
    */
   openUid?: string;
+  /** The session's title, under its *Share* dialog's; `""` for a new conversation. */
+  sessionTitle?: string;
   /**
    * What the session's `⋯` menu may use (the app's save and open dialogs,
    * its picker) and is told; the menu is drawn from the Reactor registered
@@ -137,6 +141,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     user,
     readNotebook,
     openUid,
+    sessionTitle = '',
     sessionActions,
     pendingApprovals,
     decideApproval,
@@ -242,6 +247,14 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     };
   }, [signed, handle, userToken]);
 
+  // Who the session opened is for, and its Share, in its chat's title bar:
+  // read once for it, by the main process. A new conversation has none.
+  const sessionHeader = useSessionChatHeader(
+    window.desktopAPI.sessionSharing,
+    agentUid && openUid ? `${agentUid}:${openUid}` : '',
+    sessionTitle
+  );
+
   const refused = signedRefused;
   const waiting = signed && !signedReady && !signedRefused;
 
@@ -313,42 +326,45 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
         {notebookLine || APP_CHAT_WORDS.passesNotebook}
       </Text>
       <Box sx={{ flex: 1, overflow: 'hidden', minHeight: 0 }}>
-        <Chat
-          // Another session opened is another conversation.
-          key={`${handle.uid} ${openUid ?? ''}`}
-          protocol={protocol}
-          // The session opened from the Sessions page, read from
-          // the always-on runtime by uid; its menu beside the header.
-          thread={
-            openUid
-              ? { id: openUid, messages: [], fromRuntime: true }
-              : undefined
-          }
-          sessionActions={sessionActions}
-          baseUrl={handle.url}
-          agentId={handle.agentId}
-          title={handle.name}
-          {...chatTheme}
-          height="100%"
-          showHeader={true}
-          showInput={true}
-          autoFocus={true}
-          autoConnect={true}
-          streaming={true}
-          clearOnMount={true}
-          frontendTools={frontendTools}
-          onToolCallStart={({ toolName }) => {
-            setLines(said => [
-              ...said,
-              toolLineOf(handle.name, toolName, host),
-            ]);
-          }}
-          onMessageSent={() => props.onTurn?.('sent')}
-          onMessageReceived={() => props.onTurn?.('answered')}
-          pendingApprovals={pendingApprovals}
-          onApproveApproval={approvalId => decideApproval(approvalId, true)}
-          onRejectApproval={approvalId => decideApproval(approvalId, false)}
-        />
+        <ChatSessionHeaderProvider value={sessionHeader.header}>
+          <Chat
+            // Another session opened is another conversation.
+            key={`${handle.uid} ${openUid ?? ''}`}
+            protocol={protocol}
+            // The session opened from the Sessions page, read from
+            // the always-on runtime by uid; its menu beside the header.
+            thread={
+              openUid
+                ? { id: openUid, messages: [], fromRuntime: true }
+                : undefined
+            }
+            sessionActions={sessionActions}
+            baseUrl={handle.url}
+            agentId={handle.agentId}
+            title={handle.name}
+            {...chatTheme}
+            height="100%"
+            showHeader={true}
+            showInput={true}
+            autoFocus={true}
+            autoConnect={true}
+            streaming={true}
+            clearOnMount={true}
+            frontendTools={frontendTools}
+            onToolCallStart={({ toolName }) => {
+              setLines(said => [
+                ...said,
+                toolLineOf(handle.name, toolName, host),
+              ]);
+            }}
+            onMessageSent={() => props.onTurn?.('sent')}
+            onMessageReceived={() => props.onTurn?.('answered')}
+            pendingApprovals={pendingApprovals}
+            onApproveApproval={approvalId => decideApproval(approvalId, true)}
+            onRejectApproval={approvalId => decideApproval(approvalId, false)}
+          />
+        </ChatSessionHeaderProvider>
+        {sessionHeader.dialog}
       </Box>
       <Box
         as="details"

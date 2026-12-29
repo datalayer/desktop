@@ -4,6 +4,7 @@
 
 - **Agent Studio's mark is the filled sparkle**, as on the web.
 - **Home: the New button** (Document, Notebook, Spreadsheet, Deck) stands in the page header beside refresh, out of the sessions card.
+- **Sessions: who is in a session, and its Share**, in the chat's title bar of a session on Datalayer, as on the web: the collaborators stack (its person and whoever it is shared with, bright when present) and Share, which opens who it is shared with among the agent's collaborators (read only for somebody it is shared with). Read once when the session is shown, by the main process.
 
 ## 0.1.21
 
