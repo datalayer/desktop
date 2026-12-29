@@ -6,7 +6,8 @@
 /**
  * Home, as on the web: first what waits for the person, their agents and
  * sessions, each row paused, resumed, opened or removed there, and the
- * decks (`components/home/AgentsAndSessions`); then the files of this
+ * way to a new document, notebook, spreadsheet or deck on this machine
+ * (`components/home/AgentsAndSessions`); then the files of this
  * machine opened last, each opened from there, and the way to all of them
  * in Spaces (`components/home/RecentFiles`). Below them the ring of the
  * three products around the agent, each step opening its product, the
@@ -33,6 +34,7 @@ import {
   SyncIcon,
 } from '@primer/octicons-react';
 import type { Intent } from '../../shared/commands';
+import type { FileKind } from '../../shared/files';
 import {
   APPROVALS_PLACE,
   type PlaceId,
@@ -78,6 +80,8 @@ export interface HomeProps {
   onProduct: (product: ProductKey) => void;
   /** The files of this machine opened last (`components/home/RecentFiles`), under the agents and sessions. */
   files: React.ReactNode;
+  /** Creates a file of this machine of this kind: the Sessions row's *New document*. */
+  onNewFile: (kind: FileKind) => void;
 }
 
 const STATE_ICONS: Record<
@@ -127,6 +131,7 @@ const Home: React.FC<HomeProps> = ({
   onPlace,
   onProduct,
   files,
+  onNewFile,
 }) => {
   const inks = useProductInks();
   const [read, setRead] = useState<HomeRead>({});
@@ -230,6 +235,7 @@ const Home: React.FC<HomeProps> = ({
             isAuthenticated={isAuthenticated}
             active={active}
             onPlace={onPlace}
+            onNewFile={onNewFile}
           />
 
           {files}

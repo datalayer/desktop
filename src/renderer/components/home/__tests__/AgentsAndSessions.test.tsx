@@ -126,7 +126,14 @@ beforeEach(() => {
 });
 
 const shown = async () => {
-  render(<AgentsAndSessions isAuthenticated active onPlace={onPlace} />);
+  render(
+    <AgentsAndSessions
+      isAuthenticated
+      active
+      onPlace={onPlace}
+      onNewFile={vi.fn()}
+    />
+  );
   await waitFor(() =>
     expect(screen.getAllByText('reports-agent').length).toBeGreaterThan(0)
   );
@@ -253,7 +260,14 @@ describe('Home’s sessions, by agent', () => {
       appsRead: false,
       problems: ['Your agents’ names could not be read: refused'],
     });
-    render(<AgentsAndSessions isAuthenticated active onPlace={onPlace} />);
+    render(
+      <AgentsAndSessions
+        isAuthenticated
+        active
+        onPlace={onPlace}
+        onNewFile={vi.fn()}
+      />
+    );
     const group = await waitFor(() => {
       const found = document.querySelector(`[data-home-group="${GROUP}"]`);
       expect(found).not.toBeNull();
@@ -391,7 +405,12 @@ describe('Home’s sessions, separate', () => {
 
 it('reads nothing out of sight', () => {
   render(
-    <AgentsAndSessions isAuthenticated active={false} onPlace={onPlace} />
+    <AgentsAndSessions
+      isAuthenticated
+      active={false}
+      onPlace={onPlace}
+      onNewFile={vi.fn()}
+    />
   );
   expect(api.agents).not.toHaveBeenCalled();
   expect(api.onChanged).not.toHaveBeenCalled();
