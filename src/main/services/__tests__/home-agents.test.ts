@@ -49,9 +49,9 @@ import type { SessionsListed } from '../../../shared/types/ipc.types';
 import { createHomeAgents, type HomeAgentsDeps } from '../home-agents';
 
 const RUNNING = '01KRUNNING0000000000000000';
-const PAUSED = '01KPAUSED00000000000000000';
-const AGENT = '01KAGENT00000000000000000A';
-const APP = '01MAVTJ536ESQ995ENYBKW7ENX';
+const PAUSED = '01K0PAUSED0000000000000000';
+const AGENT = '01K0AGENT0000000000000000A';
+const APP = '01ABC0DEF0GHJ0KMN0PQR0ST01';
 
 const RECORDS: Record<string, unknown>[] = [
   {
@@ -72,7 +72,7 @@ const RECORDS: Record<string, unknown>[] = [
     phase: 'paused',
     agent_spec_id: 'analyst',
   },
-  { uid: '01KSANDBOX0000000000000000', kind: 'sandbox', phase: 'running' },
+  { uid: '01K0SANDBOX000000000000000', kind: 'sandbox', phase: 'running' },
 ];
 
 const LOCAL: SessionPlace = {
@@ -138,7 +138,7 @@ const deps = (over: Partial<HomeAgentsDeps> = {}): HomeAgentsDeps => ({
       ),
       entry({ uid: 'MINE', last_activity_at: '2026-12-21T10:00:00Z' }, LOCAL),
     ]),
-  apps: async () => [{ uid: APP, name: 'pharmaciens-bayart-elouges' }],
+  apps: async () => [{ uid: APP, name: 'reports-agent' }],
   fetch: vi.fn(
     async () =>
       new Response('{}', {
@@ -216,9 +216,8 @@ describe('the lists', () => {
           ]),
       })
     ).read();
-    expect(read.apps).toEqual([
-      { uid: APP, name: 'pharmaciens-bayart-elouges' },
-    ]);
+    expect(read.apps).toEqual([{ uid: APP, name: 'reports-agent' }]);
+    expect(read.appsRead).toBe(true);
     expect(read.runtimeApps).toEqual({ [RUNNING]: APP });
     expect(read.sessions[0]).toMatchObject({
       uid: 'REMOTE',
@@ -227,7 +226,23 @@ describe('the lists', () => {
       turns: 3,
       lineageSaid: '',
       startedAt: '2026-12-20T10:00:00Z',
+      heldIn: '',
     });
+  });
+
+  it('says which local runtime holds a session, and none for one it does not hold', async () => {
+    const read = await createHomeAgents(
+      deps({
+        sessions: async () =>
+          listed([
+            entry({ uid: 'HELD' }, LOCAL),
+            entry({ uid: 'UNHELD', state: 'paused', held: false }, LOCAL),
+          ]),
+      })
+    ).read();
+    expect(
+      Object.fromEntries(read.sessions.map(one => [one.uid, one.heldIn]))
+    ).toEqual({ HELD: '/home/ada/project', UNHELD: '' });
   });
 
   it('reads the three lists at once', async () => {
@@ -260,6 +275,8 @@ describe('the lists', () => {
       })
     ).read();
     expect(read.apps).toEqual([]);
+    // Not read, not empty: Home says no agent theirs nor shared.
+    expect(read.appsRead).toBe(false);
     expect(read.sessions).toHaveLength(2);
     expect(read.problems).toEqual([
       "Your agents' names could not be read: Your agents could not be listed (502).",

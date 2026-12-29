@@ -88,6 +88,7 @@ import {
   type HomeSessionGroup,
   type HomeSessionLine,
   type HomeSessionsView,
+  groupStateSaid,
   homeSessionGroupsOf,
   homeSessionLinesOf,
   homeSessionsViewAt,
@@ -120,6 +121,7 @@ const VIEW_ICONS: Record<HomeSessionsView, typeof StackIcon> = {
 /** The tone of the dot that says where an agent stands, in the theme's tokens. */
 const GROUP_STATE_TONE: Record<HomeGroupState, string> = {
   running: 'success.fg',
+  changing: 'accent.fg',
   paused: 'attention.fg',
   stopped: 'fg.subtle',
   team: 'fg.subtle',
@@ -158,13 +160,16 @@ const ONE_LINE = {
   textOverflow: 'ellipsis',
 } as const;
 
-/** Where an agent stands, at its name: a dot in its tone and its word, said whole on hover. */
-const GroupStateView: React.FC<{ state: HomeGroupState }> = ({ state }) =>
-  state === 'team' ? null : (
+/**
+ * Where an agent stands, at its name: a dot in its tone and its word — a
+ * runtime changing by its phase — said whole on hover.
+ */
+const GroupStateView: React.FC<{ group: HomeSessionGroup }> = ({ group }) =>
+  group.state === 'team' ? null : (
     <Box
       as="span"
-      title={WORDS.groupStateHint[state]}
-      data-home-group-state={state}
+      title={WORDS.groupStateHint[group.state]}
+      data-home-group-state={group.state}
       sx={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -182,11 +187,11 @@ const GroupStateView: React.FC<{ state: HomeGroupState }> = ({ state }) =>
           width: 8,
           height: 8,
           borderRadius: '50%',
-          bg: GROUP_STATE_TONE[state],
+          bg: GROUP_STATE_TONE[group.state],
           flexShrink: 0,
         }}
       />
-      {WORDS.groupState[state]}
+      {groupStateSaid(group)}
     </Box>
   );
 
@@ -271,12 +276,19 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
 
   // The names, the groups and the line beside the heading: worked out once per read.
   const { lines, notListed } = useMemo(
-    () => homeSessionLinesOf(read?.sessions ?? [], read?.apps ?? []),
+    () =>
+      homeSessionLinesOf(
+        read?.sessions ?? [],
+        read ?? { apps: [], appsRead: false }
+      ),
     [read]
   );
   const groups = useMemo(
     () =>
-      homeSessionGroupsOf(lines, read?.agents ?? [], read?.runtimeApps ?? {}),
+      homeSessionGroupsOf(
+        lines,
+        read ?? { agents: [], runtimeApps: {}, apps: [] }
+      ),
     [lines, read]
   );
   const nameOfAgent = (agent: HomeAgent): string =>
@@ -495,6 +507,8 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
                 title={WORDS.chatHint}
                 aria-label={`${WORDS.chat} ${title}`}
                 data-home-session-link="chat"
+                // Not while a pause or a removal is asked: it would open what is going.
+                disabled={busy !== ''}
                 sx={{ fontSize: 1, fontWeight: 'semibold' }}
                 onClick={() => onSession(session, 'open')}
               >
@@ -578,7 +592,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
               {AGENTS_WORDS.alwaysOn}
             </Label>
           ) : null}
-          <GroupStateView state={group.state} />
+          <GroupStateView group={group} />
           <Box
             sx={{
               display: 'flex',
@@ -736,7 +750,10 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
       sx={{
         display: 'grid',
         gap: 4,
-        gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+        // A column as wide as the block when the window is narrower than 320px;
+        // a row whose actions still do not fit scrolls, never cut by the card.
+        gridTemplateColumns: 'repeat(auto-fit, minmax(min(320px, 100%), 1fr))',
+        overflowX: 'auto',
         px: 3,
         pb: 3,
       }}

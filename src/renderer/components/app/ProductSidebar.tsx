@@ -20,9 +20,9 @@ import React from 'react';
 import { CounterLabel, Heading, NavList, Text } from '@primer/react';
 import { Box } from '@datalayer/primer-addons';
 import {
-  BookIcon,
   FileIcon,
   LinkExternalIcon,
+  RowsIcon,
   XIcon,
 } from '@primer/octicons-react';
 import {
@@ -139,7 +139,7 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
   const artifact = (
     one: OpenArtifact,
     at: PlaceId,
-    ArtifactIcon: typeof BookIcon,
+    ArtifactIcon: typeof RowsIcon,
     onClose: (id: string) => void
   ) => (
     <NavList.Item
@@ -247,7 +247,7 @@ const ProductSidebar: React.FC<ProductSidebarProps> = ({
           {product === 'spaces' && opened ? (
             <NavList.Group title="Open">
               {openNotebooks.map(one =>
-                artifact(one, notebookPlace(one.id), BookIcon, onNotebookClose)
+                artifact(one, notebookPlace(one.id), RowsIcon, onNotebookClose)
               )}
               {openDocuments.map(one =>
                 artifact(one, documentPlace(one.id), FileIcon, onDocumentClose)

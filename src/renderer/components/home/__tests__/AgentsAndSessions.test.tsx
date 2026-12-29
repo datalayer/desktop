@@ -40,13 +40,15 @@ import AgentsAndSessions from '../AgentsAndSessions';
 import { HOME_SESSIONS_VIEW_KEY, HOME_SESSIONS_WORDS } from '../homeSessions';
 
 const RUNNING = '01KRUNNING0000000000000000';
-const APP = '01MAVTJ536ESQ995ENYBKW7ENX';
+const APP = '01ABC0DEF0GHJ0KMN0PQR0ST01';
+/** The agent's group: its sessions on the runtime their records name. */
+const GROUP = `${APP}|${RUNNING.toLowerCase()}`;
 
 const agents = homeAgentsOf([
   {
     uid: RUNNING,
     runtime_name: 'runtime-pod-abc-123',
-    given_name: 'always-on-01MAVV09',
+    given_name: 'always-on-01ABC009',
     kind: 'agent',
     phase: 'running',
     always_on: true,
@@ -56,7 +58,7 @@ const agents = homeAgentsOf([
     ingress: 'https://run1.datalayer.run/jupyter/server/runtime-x',
   },
   {
-    uid: '01KPAUSED00000000000000000',
+    uid: '01K0PAUSED0000000000000000',
     kind: 'agent',
     phase: 'paused',
     agent_spec_id: 'analyst',
@@ -84,13 +86,15 @@ const session = (index: number): HomeSessionListed => ({
   turns: index,
   lineageSaid: '',
   startedAt: `2026-12-2${index}T09:00:00Z`,
+  heldIn: '',
 });
 
 const read = (said = ''): AgentsHomeRead => ({
   signedIn: true,
   agents,
   sessions: [1, 2, 3, 4, 5, 6, 7, 8].map(session),
-  apps: [{ uid: APP, name: 'pharmaciens-bayart-elouges' }],
+  apps: [{ uid: APP, name: 'reports-agent' }],
+  appsRead: true,
   runtimeApps: { [RUNNING]: APP },
   problems: [],
   said,
@@ -124,9 +128,7 @@ beforeEach(() => {
 const shown = async () => {
   render(<AgentsAndSessions isAuthenticated active onPlace={onPlace} />);
   await waitFor(() =>
-    expect(
-      screen.getAllByText('pharmaciens-bayart-elouges').length
-    ).toBeGreaterThan(0)
+    expect(screen.getAllByText('reports-agent').length).toBeGreaterThan(0)
   );
 };
 
@@ -144,12 +146,10 @@ describe('Home’s sessions, by agent', () => {
     const block = screen.getByTestId('home-agents');
     expect(block.getAttribute('data-home-sessions-view')).toBe('grouped');
     const group = block.querySelector(
-      `[data-home-group="${APP}"]`
+      `[data-home-group="${GROUP}"]`
     ) as HTMLElement;
     expect(group).not.toBeNull();
-    expect(
-      within(group).getByText('pharmaciens-bayart-elouges')
-    ).toBeInTheDocument();
+    expect(within(group).getByText('reports-agent')).toBeInTheDocument();
     expect(
       within(group).getByText(HOME_SESSIONS_WORDS.groupKind.agent)
     ).toBeInTheDocument();
@@ -158,7 +158,7 @@ describe('Home’s sessions, by agent', () => {
       within(group).getByText(HOME_SESSIONS_WORDS.groupState.running)
     ).toBeInTheDocument();
     expect(group.querySelectorAll('[data-home-session]')).toHaveLength(8);
-    expect(block.textContent).not.toContain('always-on-01MAVV09');
+    expect(block.textContent).not.toContain('always-on-01ABC009');
     expect(block.textContent).not.toContain(`${APP} ·`);
     expect(block.textContent).not.toContain('runtime-pod');
     expect(block.textContent).not.toMatch(/\bkept\b/i);
@@ -200,7 +200,7 @@ describe('Home’s sessions, by agent', () => {
       );
       await userEvent.click(
         screen.getAllByLabelText(
-          `${HOME_SESSIONS_WORDS.plays} pharmaciens-bayart-elouges`
+          `${HOME_SESSIONS_WORDS.plays} reports-agent`
         )[0]
       );
       expect(takeAppsOpen()).toEqual({ appUid: APP, section: 'activity' });
@@ -229,23 +229,56 @@ describe('Home’s sessions, by agent', () => {
     );
   });
 
+  it('offers no chat while a pause is asked', async () => {
+    let done: (value: AgentsHomeRead) => void = () => undefined;
+    api.act.mockReturnValue(
+      new Promise<AgentsHomeRead>(resolve => {
+        done = resolve;
+      })
+    );
+    await shown();
+    const chat = () =>
+      screen.getByLabelText(`${HOME_SESSIONS_WORDS.chat} Talk 2`);
+    expect(chat()).not.toBeDisabled();
+    await userEvent.click(screen.getByLabelText('Pause Talk 1'));
+    expect(chat()).toBeDisabled();
+    done(read('Talk 1 is paused.'));
+    await waitFor(() => expect(chat()).not.toBeDisabled());
+  });
+
+  it('says a name unavailable, not shared, when the agents could not be read', async () => {
+    api.agents.mockResolvedValue({
+      ...read(),
+      apps: [],
+      appsRead: false,
+      problems: ['Your agents’ names could not be read: refused'],
+    });
+    render(<AgentsAndSessions isAuthenticated active onPlace={onPlace} />);
+    const group = await waitFor(() => {
+      const found = document.querySelector(`[data-home-group="${GROUP}"]`);
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(
+      within(group).getAllByText(HOME_SESSIONS_WORDS.unreadApp).length
+    ).toBeGreaterThan(0);
+    expect(group.textContent).not.toContain(HOME_SESSIONS_WORDS.sharedApp);
+    expect(group.querySelector('[data-home-session-link="plays"]')).toBeNull();
+  });
+
   it('removes an agent only once confirmed, named as Agent Studio names it', async () => {
     await shown();
-    await userEvent.click(
-      screen.getByLabelText('Remove pharmaciens-bayart-elouges')
-    );
+    await userEvent.click(screen.getByLabelText('Remove reports-agent'));
     expect(api.act).not.toHaveBeenCalled();
     expect(screen.getByTestId('home-remove-confirm').textContent).toBe(
       HOME_WORDS.confirmRemoveAgent({
         ...agents[0],
-        name: 'pharmaciens-bayart-elouges',
+        name: 'reports-agent',
       })
     );
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(api.act).not.toHaveBeenCalled();
-    await userEvent.click(
-      screen.getByLabelText('Remove pharmaciens-bayart-elouges')
-    );
+    await userEvent.click(screen.getByLabelText('Remove reports-agent'));
     await userEvent.click(
       screen.getByRole('button', { name: HOME_WORDS.actions.remove })
     );
@@ -256,14 +289,51 @@ describe('Home’s sessions, by agent', () => {
     });
   });
 
+  it('lists an agent with no session, with its actions', async () => {
+    await shown();
+    const group = document.querySelector(
+      '[data-home-group="runtime:01K0PAUSED0000000000000000"]'
+    ) as HTMLElement;
+    expect(group).not.toBeNull();
+    expect(within(group).getByText('analyst')).toBeInTheDocument();
+    expect(within(group).getByText('0')).toBeInTheDocument();
+    expect(
+      within(group).getByText(HOME_SESSIONS_WORDS.groupState.paused)
+    ).toBeInTheDocument();
+    expect(group.querySelectorAll('[data-home-session]')).toHaveLength(0);
+    await userEvent.click(within(group).getByLabelText('Resume analyst'));
+    expect(api.act).toHaveBeenCalledWith({
+      target: 'agent',
+      uid: '01K0PAUSED0000000000000000',
+      action: 'resume',
+    });
+  });
+
+  it('says an agent starting by its phase, not Running', async () => {
+    api.agents.mockResolvedValue({
+      ...read(),
+      agents: homeAgentsOf([
+        { uid: RUNNING, kind: 'agent', phase: 'starting', agent_uid: APP },
+      ]),
+    });
+    await shown();
+    const group = document.querySelector(
+      `[data-home-group="${GROUP}"]`
+    ) as HTMLElement;
+    const state = group.querySelector('[data-home-group-state]');
+    expect(state?.getAttribute('data-home-group-state')).toBe('changing');
+    expect(state?.textContent).toBe('Starting');
+    expect(group.textContent).not.toContain(
+      HOME_SESSIONS_WORDS.groupState.running
+    );
+  });
+
   it('asks the Sessions page for a new session on that agent, by its runtime’s address', async () => {
     await shown();
-    await userEvent.click(
-      screen.getByLabelText('New session pharmaciens-bayart-elouges')
-    );
+    await userEvent.click(screen.getByLabelText('New session reports-agent'));
     expect(onPlace).toHaveBeenCalledWith(SESSIONS_PLACE);
     expect(takeNewSessionOn()).toEqual({
-      name: 'pharmaciens-bayart-elouges',
+      name: 'reports-agent',
       url: 'https://run1.datalayer.run/agent-runtimes/runtime-x',
     });
     expect(api.act).not.toHaveBeenCalled();
@@ -282,12 +352,10 @@ describe('Home’s sessions, separate', () => {
     const agentRow = block.querySelector(
       `[data-home-agent="${RUNNING}"]`
     ) as HTMLElement;
-    expect(
-      within(agentRow).getByText('pharmaciens-bayart-elouges')
-    ).toBeInTheDocument();
+    expect(within(agentRow).getByText('reports-agent')).toBeInTheDocument();
     expect(within(agentRow).getByText(HOME_WORDS.alwaysOn)).toBeInTheDocument();
     expect(within(block).getByText('analyst')).toBeInTheDocument();
-    expect(block.textContent).not.toContain('always-on-01MAVV09');
+    expect(block.textContent).not.toContain('always-on-01ABC009');
     expect(block.textContent).not.toContain('runtime-pod');
   });
 

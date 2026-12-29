@@ -135,7 +135,8 @@ export function runtimeAppsOf(
  * @param sessions - `homeSessionsOf`'s rows.
  * @param entries - The entries they were listed from.
  *
- * @returns The rows, each with its application, agent, turns, lineage and start.
+ * @returns The rows, each with its application, agent, turns, lineage and
+ * start, and on this machine the folder of the runtime that holds it.
  */
 export function listedHomeSessionsOf(
   sessions: ReturnType<typeof homeSessionsOf>,
@@ -159,6 +160,10 @@ export function listedHomeSessionsOf(
       turns: entry.row.turns,
       lineageSaid: sessionLineageSaid(entry.row),
       startedAt: entry.row.startedAt,
+      heldIn:
+        entry.place.kind === 'local' && entry.row.held === true
+          ? entry.place.folder
+          : '',
     };
   });
 }
@@ -294,6 +299,7 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
         agents,
         sessions: listedHomeSessionsOf(sessions, entries),
         apps,
+        appsRead: appsRead.status === 'fulfilled',
         runtimeApps: runtimeAppsOf(records),
         problems,
         said,
