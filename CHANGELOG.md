@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.20
+
+- **Insert works for every block in a document**: Excalidraw drawings, spreadsheets, decks, videos, columns and the other blocks Insert and `/` offer now land in the document. The editor is the same as on the web.
+- **A chat takes the whole view** on Sessions, and follows the theme you chose for the app.
+- **Help → Developer Tools** (Ctrl+Shift+I).
+- **A calmer About box**, in light or dark.
+- **Home**: no New deck nor Open decks in the Sessions row.
+
 ## 0.1.19
 
 - **Icons as on the web**: History for sessions, Agent for running agents, Rows for notebooks, Alert for approvals.
