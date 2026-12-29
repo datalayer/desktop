@@ -2,7 +2,7 @@
 
 ## 0.1.22
 
-- In progress.
+- **Agent Studio's mark is the filled sparkle**, as on the web.
 
 ## 0.1.21
 
