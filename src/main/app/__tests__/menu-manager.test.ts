@@ -344,12 +344,12 @@ describe('menuTemplate', () => {
     );
   });
 
-  it('the developer tools only when allowed', () => {
+  it('the developer tools in Help, only when allowed', () => {
     expect(
-      labels(menu(menuTemplate({ ...base, devTools: true }), 'View'))
-    ).toContain('Toggle Developer Tools');
-    expect(labels(menu(menuTemplate(base), 'View'))).not.toContain(
-      'Toggle Developer Tools'
+      labels(menu(menuTemplate({ ...base, devTools: true }), 'Help'))
+    ).toContain('Developer Tools');
+    expect(labels(menu(menuTemplate(base), 'Help'))).not.toContain(
+      'Developer Tools'
     );
   });
 
@@ -431,7 +431,6 @@ describe('menuTemplate', () => {
       'off   Command palette…',
       'on    Reload',
       'on    Force Reload',
-      'on    Toggle Developer Tools',
       'on    Actual Size',
       'on    Zoom In',
       'on    Zoom Out',
@@ -486,6 +485,7 @@ describe('menuTemplate', () => {
       'on    Datalayer docs',
       'on    Report a problem',
       'on    GitHub',
+      'on    Developer Tools',
       'on    About Datalayer Desktop',
     ]);
   });
@@ -530,7 +530,6 @@ describe('menuTemplate', () => {
       'off   Command palette…',
       'on    Reload',
       'on    Force Reload',
-      'on    Toggle Developer Tools',
       'on    Actual Size',
       'on    Zoom In',
       'on    Zoom Out',
@@ -589,6 +588,7 @@ describe('menuTemplate', () => {
       'on    Datalayer docs',
       'on    Report a problem',
       'on    GitHub',
+      'on    Developer Tools',
     ]);
   });
 
