@@ -20,7 +20,7 @@
  *   `POST /api/v1/agents/configure` (an `agent/v1` spec);
  * - the agent's sessions under its ULID, `GET|POST
  *   /api/v1/agents/{agent_uid}/sessions`, with the rows the runtime describes
- *   (state, turn, agent, harness, turns, title, lineage, `held`), filtered as
+ *   (state, turn, agent, harness, turns, name, lineage, `held`), filtered as
  *   the route is (`?state=`, `?q=`, `?limit=`), and by uid: `GET`, `PUT`
  *   (rename), `DELETE` (removed, its export answered), `/messages`,
  *   `/resume`, `/stop`, `/fork`, `/conversation` (export, and import with
@@ -152,7 +152,7 @@ function plantedSessions(): Row[] {
       state: 'paused',
       agent: 'default',
       agentspec: BLANK_APP,
-      title: 'Rename the helpers',
+      name: 'Rename the helpers',
       turns: 2,
       harness: 'claude-code',
       workspace,
@@ -163,7 +163,7 @@ function plantedSessions(): Row[] {
       state: 'ended',
       agent: 'default',
       agentspec: BLANK_APP,
-      title: 'Add the changelog',
+      name: 'Add the changelog',
       turns: 1,
       harness: 'claude-code',
       workspace,
@@ -178,7 +178,7 @@ function sessionRow(given: {
   state: string;
   agent: string;
   agentspec: Row;
-  title: string;
+  name: string;
   turns: number;
   harness: string | null;
   workspace?: string;
@@ -200,7 +200,7 @@ function sessionRow(given: {
     turn: 'idle',
     held: given.state === 'open',
     harness: given.harness,
-    title: given.title,
+    name: given.name,
     archived: false,
     lineage: given.lineage ?? { forked_from: null, imported_from: null },
     runs_on: null,
@@ -361,7 +361,7 @@ function serve(): Promise<void> {
         address: session.address,
         agent_uid: AGENT_UID,
         session_uid: session.uid,
-        details: { title: session.title, agent: session.agent },
+        details: { name: session.name, agent: session.agent },
         revision: `rev-${session.turns}`,
         messages: messages.get(String(session.uid)) || [],
         usage: {},
@@ -376,7 +376,7 @@ function serve(): Promise<void> {
           state: 'open',
           agent: 'default',
           agentspec,
-          title: String(asked.title || agentspec.name),
+          name: String(asked.name || agentspec.name),
           turns: 0,
           harness: 'claude-code',
           workspace: process.env.AGENT_RUNTIMES_WORKSPACE_ROOT,
@@ -398,7 +398,7 @@ function serve(): Promise<void> {
           s =>
             (!state || s.state === state) &&
             (!want('q') ||
-              String(s.title).toLowerCase().includes(want('q').toLowerCase()))
+              String(s.name).toLowerCase().includes(want('q').toLowerCase()))
         );
         const limit = Math.max(1, Math.min(Number(want('limit')) || 50, 200));
         return json(200, { sessions: listed.slice(0, limit) });
@@ -430,7 +430,7 @@ function serve(): Promise<void> {
             state: 'paused',
             agent: 'default',
             agentspec: configured[configured.length - 1],
-            title: String(details.title || 'Imported session'),
+            name: String(details.name || 'Imported session'),
             turns: (exported.messages as Row[]).filter(m => m.role === 'user')
               .length,
             harness: 'claude-code',
@@ -465,8 +465,8 @@ function serve(): Promise<void> {
         }
         if (method === 'PUT' && !verb) {
           const asked = JSON.parse((await body(request)) || '{}');
-          session.title =
-            String(asked.title || '').slice(0, 200) || session.title;
+          session.name =
+            String(asked.name || '').slice(0, 200) || session.name;
           return json(200, session);
         }
         if (method === 'DELETE' && !verb) {
@@ -508,7 +508,7 @@ function serve(): Promise<void> {
             state: 'open',
             agent: String(session.agent),
             agentspec: session.agentspec as Row,
-            title: String(asked.title || session.title),
+            name: String(asked.name || session.name),
             turns: Math.floor(at / 2),
             harness: session.harness as string | null,
             workspace: session.workspace as string | undefined,
@@ -611,7 +611,7 @@ function serve(): Promise<void> {
           state: String(asked.state || 'paused'),
           agent: String(asked.agent || 'default'),
           agentspec: (asked.agentspec as Row) || BLANK_APP,
-          title: String(asked.title || 'Planted session'),
+          name: String(asked.name || 'Planted session'),
           turns: Number(asked.turns || 0),
           harness: (asked.harness as string | null) ?? 'claude-code',
           workspace: asked.workspace as string | undefined,

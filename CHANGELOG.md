@@ -2,7 +2,8 @@
 
 ## 0.1.23
 
-- **Sessions: the title and the (i) of a session**, in its chat's title bar on Datalayer, as on the web: its person renames it in place (Enter saves, Esc cancels; an ended one at ai-agents, a live one on its runtime), and the (i) opens its information in one read (agent and whom it runs as, timing, turns, tokens, credits, runtime, people).
+- **A session has a name, not a title**: its chat's title bar, Home, Activity and the Sessions page say its name; the Sessions page filters by Name; renaming sends `{name}` to the runtime and to ai-agents.
+- **Sessions: the name and the (i) of a session**, in its chat's title bar on Datalayer, as on the web: its person renames it in place (Enter saves, Esc cancels; an ended one at ai-agents, a live one on its runtime), and the (i) opens its information in one read (agent and whom it runs as, timing, turns, tokens, credits, runtime, people).
 
 ## 0.1.22
 
