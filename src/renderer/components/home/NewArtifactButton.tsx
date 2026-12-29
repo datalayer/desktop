@@ -55,7 +55,7 @@ const NewArtifactButton: React.FC<NewArtifactButtonProps> = ({ onNew }) => {
       aria-label="New artifact"
       menuLabel="Choose what to create"
       onRun={create}
-      onChange={chosen => {
+      onPick={chosen => {
         setKind(chosen);
         create(chosen);
       }}

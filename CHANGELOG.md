@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.21
+
+- **Home: a New button** in the Sessions row creates a document, a notebook, a spreadsheet or a deck on this machine; a pick in its menu creates one at once, the current kind included.
+- **Agent Studio's mark is one star**, as on the web.
+- `@datalayer/primer-addons` 1.0.69, `@datalayer/docs` 1.0.17 (report evidence blocks), `@datalayer/loro-sync` 2.3.0.
+
 ## 0.1.20
 
 - **Insert works for every block in a document**: Excalidraw drawings, spreadsheets, decks, videos, columns and the other blocks Insert and `/` offer now land in the document. The editor is the same as on the web.
