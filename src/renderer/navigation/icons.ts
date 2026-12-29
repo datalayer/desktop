@@ -33,7 +33,7 @@ import {
   ServerIcon,
   ShieldCheckIcon,
   SpaceIcon,
-  SparkleFillIcon,
+  StarFillIcon,
   TableIcon,
   ZapIcon,
 } from '@primer/octicons-react';
@@ -44,7 +44,7 @@ import type { PlaceId, ProductKey } from '../../shared/navigation';
 export const PRODUCT_ICONS: Record<ProductKey, Icon> = {
   home: HomeIcon,
   ready: MeterIcon,
-  studio: SparkleFillIcon,
+  studio: StarFillIcon,
   server: ServerIcon,
   spaces: SpaceIcon,
 };
