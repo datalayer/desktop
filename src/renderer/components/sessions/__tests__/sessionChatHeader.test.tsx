@@ -21,6 +21,7 @@ import {
   type SessionSharingRead,
   sessionSharingOf,
 } from '../../../../shared/sessionSharing';
+import type { SessionInfo } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import {
   type SessionSharingApi,
   useSessionChatHeader,
@@ -41,6 +42,7 @@ const READ: SessionSharingRead = {
   everyone: false,
   mayShare: true,
   names: { 'u-opener': 'Ada', 'u-reader': 'Reader', 'u-other': 'Other' },
+  me: 'u-opener',
 };
 
 function Harness({
@@ -60,6 +62,17 @@ function Harness({
             ? 'loading'
             : header.members.map(m => `${m.name}:${m.role}`).join('|')}
       </div>
+      <div data-testid="title">{header?.title}</div>
+      {header?.rename ? (
+        <button type="button" onClick={() => void header.rename?.(' New ')}>
+          rename
+        </button>
+      ) : null}
+      {header ? (
+        <button type="button" onClick={() => void header.loadInfo()}>
+          info
+        </button>
+      ) : null}
       {header?.actions}
       {dialog}
     </ThemeProvider>
@@ -75,6 +88,10 @@ function apiOf(
     save: vi.fn(async (_address: string, sharing: SessionSharing) =>
       save(sharing)
     ),
+    info: vi.fn(
+      async (_address: string) => ({ turns: 2 }) as unknown as SessionInfo
+    ),
+    rename: vi.fn(async (_address: string, title: string) => title.trim()),
   };
   return api;
 }
@@ -149,5 +166,40 @@ describe('a session’s chat title bar', () => {
     await user.click(screen.getByRole('button', { name: /share/i }));
     await screen.findByText('Reader');
     expect(screen.queryByRole('combobox')).toBeNull();
+  });
+
+  it('draws its title, renamed in place by its person alone', async () => {
+    const user = userEvent.setup();
+    const api = apiOf(READ);
+    render(<Harness api={api} address={ADDRESS} />);
+    expect(screen.getByTestId('title').textContent).toBe('A session');
+    await user.click(await screen.findByRole('button', { name: 'rename' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('title').textContent).toBe('New')
+    );
+    expect(api.rename).toHaveBeenCalledWith(ADDRESS, ' New ');
+    expect(api.read).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers no rename to anybody else', async () => {
+    const api = apiOf({ ...READ, me: 'u-reader' });
+    render(<Harness api={api} address={ADDRESS} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('header').textContent).not.toBe('loading')
+    );
+    expect(screen.queryByRole('button', { name: 'rename' })).toBeNull();
+  });
+
+  it('reads its information only when it is opened', async () => {
+    const user = userEvent.setup();
+    const api = apiOf(READ);
+    render(<Harness api={api} address={ADDRESS} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('header').textContent).not.toBe('loading')
+    );
+    expect(api.info).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'info' }));
+    expect(api.info).toHaveBeenCalledTimes(1);
+    expect(api.info).toHaveBeenCalledWith(ADDRESS);
   });
 });

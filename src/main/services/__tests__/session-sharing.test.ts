@@ -30,6 +30,7 @@ vi.mock('../datalayer-sdk-bridge', () => ({
   sdkBridge: {
     isAuthenticated: () => true,
     getConfig: () => ({ token: 'tok', iamUrl: 'https://iam.example' }),
+    getAuthState: () => ({ user: { uid: 'u-opener' } }),
   },
 }));
 vi.mock('../app-chat', () => ({
@@ -41,6 +42,8 @@ vi.mock('../app-chat', () => ({
 
 import {
   IPC,
+  readSessionInfoAddress,
+  readSessionRename,
   readSessionSharingAddress,
   readSessionSharingSave,
 } from '../../../shared/types/ipc.types';
@@ -104,6 +107,47 @@ describe('a session’s sharing in the main process', () => {
       'https://agents.example/api/ai-agents/v1/agents/sessions/'
     );
     expect(JSON.stringify(read)).not.toContain('tok');
-    expect(read).toMatchObject({ ok: true, names: { 'u-opener': '@ada' } });
+    expect(read).toMatchObject({
+      ok: true,
+      names: { 'u-opener': '@ada' },
+      me: 'u-opener',
+    });
+  });
+
+  it('takes an address for the information, and an address and a title to rename', () => {
+    expect(readSessionInfoAddress({ address: ADDRESS })).toBe(ADDRESS);
+    expect(() => readSessionInfoAddress({ address: 'x' })).toThrow(
+      /AGENT_ULID/
+    );
+    expect(readSessionRename({ address: ADDRESS, title: 'Q4' })).toEqual({
+      address: ADDRESS,
+      title: 'Q4',
+    });
+    expect(() => readSessionRename({ address: ADDRESS, title: 3 })).toThrow(
+      /title/
+    );
+  });
+
+  it('reads the information and renames an ended session with the token it holds', async () => {
+    const fetched = vi.fn(async (url: string, init?: RequestInit) =>
+      url.endsWith('/info')
+        ? Response.json({ turns: 1 })
+        : Response.json({ title: JSON.parse(String(init?.body)).title })
+    );
+    vi.stubGlobal('fetch', fetched);
+    registerSessionSharingIpc();
+    expect(
+      await handlers.get(IPC.sessionInfoRead)!(null, { address: ADDRESS })
+    ).toEqual({ turns: 1 });
+    expect(
+      await handlers.get(IPC.sessionRenameEnded)!(null, {
+        address: ADDRESS,
+        title: 'Q4',
+      })
+    ).toBe('Q4');
+    expect(fetched.mock.calls[1][1]).toMatchObject({
+      method: 'PATCH',
+      headers: { Authorization: 'Bearer tok' },
+    });
   });
 });

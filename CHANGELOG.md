@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.23
+
+- **Sessions: the title and the (i) of a session**, in its chat's title bar on Datalayer, as on the web: its person renames it in place (Enter saves, Esc cancels; an ended one at ai-agents, a live one on its runtime), and the (i) opens its information in one read (agent and whom it runs as, timing, turns, tokens, credits, runtime, people).
+
 ## 0.1.22
 
 - **Agent Studio's mark is the filled sparkle**, as on the web.

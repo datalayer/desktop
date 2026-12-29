@@ -11,6 +11,10 @@
  * `ChatSessionHeaderProvider`, which draws them as the collaborators
  * stack, bright for who is in the session now.
  *
+ * Its title too, renamed in place by its person alone (said from that same
+ * read: nothing more is asked to draw it), and the (i) of its information,
+ * read in one call only when it is opened.
+ *
  * Fast: one read for the session shown (its sharing and, in the same call
  * to the main process, the names of the people it names in one batch from
  * IAM), when it is shown; the dialog draws that read, so opening it asks
@@ -34,7 +38,9 @@ import {
   type SessionSharingRead,
   sessionSharingWith,
   sessionUidOf,
+  mayRenameSession,
 } from '../../../shared/sessionSharing';
+import type { SessionInfo } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import { SessionSharingDialog } from './SessionSharingDialog';
 
 /** What the chat's title bar is told of the session (agent-runtimes' `ChatSessionHeader`). */
@@ -43,12 +49,26 @@ export type SessionChatHeader = {
   members: SessionMember[];
   loading: boolean;
   actions: React.ReactNode;
+  /** Its address: with `loadInfo`, the (i) of its information. */
+  address: string;
+  /** Its title, drawn first on the bar. */
+  title: string;
+  /** Renames it: said to its person alone. */
+  rename?: (title: string) => Promise<void>;
+  /** Reads its information in one call, when its (i) opens. */
+  loadInfo: () => Promise<SessionInfo>;
 };
 
-/** Where a session's sharing is read and saved: the main process, which holds the token. */
+/** Where a session's sharing and information are read, and where it is saved and renamed. */
 export interface SessionSharingApi {
+  /** Its sharing and its people's names, read once when it is shown. */
   read: (address: string) => Promise<SessionSharingRead>;
+  /** Its sharing, saved whole. */
   save: (address: string, sharing: SessionSharing) => Promise<void>;
+  /** Its information, read when its (i) opens. */
+  info: (address: string) => Promise<SessionInfo>;
+  /** Renames it; answers the title kept. */
+  rename: (address: string, title: string) => Promise<string>;
 }
 
 /**
@@ -70,6 +90,12 @@ export function useSessionChatHeader(
   const [open, setOpen] = useState(false);
   const [refusal, setRefusal] = useState('');
   const [saving, setSaving] = useState('');
+  // Its title as last renamed here; the listing's until then.
+  const [named, setNamed] = useState(title);
+
+  useEffect(() => {
+    setNamed(title);
+  }, [address, title]);
 
   useEffect(() => {
     setRead(null);
@@ -122,6 +148,16 @@ export function useSessionChatHeader(
             sessionUid: sessionUidOf(address),
             members: read?.ok ? sessionMembersOf(read) : [],
             loading: read === null,
+            address,
+            title: named,
+            ...(mayRenameSession(read)
+              ? {
+                  rename: async (next: string) => {
+                    setNamed(await api.rename(address, next));
+                  },
+                }
+              : {}),
+            loadInfo: () => api.info(address),
             actions: (
               <Button
                 size="small"
@@ -136,7 +172,7 @@ export function useSessionChatHeader(
             ),
           }
         : null,
-    [address, read]
+    [api, address, read, named]
   );
 
   const dialog = open ? (

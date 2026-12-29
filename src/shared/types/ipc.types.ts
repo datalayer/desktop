@@ -304,6 +304,10 @@ export const IPC = {
   sessionSharingRead: 'session-sharing:read',
   /** `{address, sharing}` → void: a session's sharing saved whole; a refusal is the service's sentence. */
   sessionSharingSave: 'session-sharing:save',
+  /** `{address}` → unknown: a session's information as ai-agents answers it, read when its (i) opens. */
+  sessionInfoRead: 'session-info:read',
+  /** `{address, title}` → string: an ended session renamed at ai-agents, by its person; the title kept. */
+  sessionRenameEnded: 'session-rename:ended',
 } as const;
 
 /** One of the channels. */
@@ -1202,6 +1206,34 @@ export function readSessionSharingAddress(value: unknown): string {
     );
   }
   return address;
+}
+
+/** `session-info:read {address}`: a session's address. */
+export function readSessionInfoAddress(value: unknown): string {
+  const channel = IPC.sessionInfoRead;
+  const address = text(record(value, channel), 'address', channel);
+  if (!isSessionAddress(address)) {
+    throw new Error(
+      `${channel} takes address as <AGENT_ULID>:<SESSION_ULID>, not ${JSON.stringify(address)}.`
+    );
+  }
+  return address;
+}
+
+/** `session-rename:ended {address, title}`: a session's address and its new title. */
+export function readSessionRename(value: unknown): {
+  address: string;
+  title: string;
+} {
+  const channel = IPC.sessionRenameEnded;
+  const given = record(value, channel);
+  const address = text(given, 'address', channel);
+  if (!isSessionAddress(address)) {
+    throw new Error(
+      `${channel} takes address as <AGENT_ULID>:<SESSION_ULID>, not ${JSON.stringify(address)}.`
+    );
+  }
+  return { address, title: text(given, 'title', channel) };
 }
 
 /** `session-sharing:save {address, sharing}`: the address and whom it is shared with, at each level. */
