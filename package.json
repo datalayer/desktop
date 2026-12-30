@@ -52,7 +52,7 @@
   },
   "dependencies": {
     "@datalayer/agent-ready": "^0.0.12",
-    "@datalayer/agent-runtimes": "^1.14.26",
+    "@datalayer/agent-runtimes": "^1.14.29",
     "@datalayer/agent-server": "^0.0.8",
     "@datalayer/cells": "^1.0.15",
     "@datalayer/core": "^1.3.9",

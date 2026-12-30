@@ -316,11 +316,11 @@ export interface DesktopAPI {
     renameEnded: (address: string, name: string) => Promise<string>;
     /** `session-invites:list {address}`: the session's invites, in one read. */
     invites: (address: string) => Promise<SessionInvite[]>;
-    /** `session-invites:make {address, client, sponsorUid, hours}`: an invite and its code, said this once; rejects with the service's sentence. */
+    /** `session-invites:make {address, client, sponsorUid, hours}`: the invite, which carries no code (its agent joins with its machine's key, once its sponsor approved it); rejects with the service's sentence. */
     invite: (
       address: string,
       made: { client: string; sponsorUid: string; hours: number }
-    ) => Promise<{ invite: SessionInvite; code: string }>;
+    ) => Promise<{ invite: SessionInvite }>;
     /** `session-invites:revoke {address, uid}`: the invite, revoked. */
     revokeInvite: (address: string, uid: string) => Promise<SessionInvite>;
   };

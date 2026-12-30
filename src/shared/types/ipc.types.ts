@@ -310,9 +310,9 @@ export const IPC = {
   sessionRenameEnded: 'session-rename:ended',
   /** `{address}` → SessionInvite[]: a session's invites, in one read, for whoever may share it. */
   sessionInvitesList: 'session-invites:list',
-  /** `{address, client, sponsorUid, hours}` → `{invite, code}`: an agent of the person's own, or of a writer's, invited; the code said this once. */
+  /** `{address, client, sponsorUid, hours}` → `{invite}`: an agent of the person's own, or of a writer's, invited; no code is answered, the agent joins with its machine's key once its sponsor approved it. */
   sessionInviteMake: 'session-invites:make',
-  /** `{address, uid}` → SessionInvite: an invite revoked; its code and its agent's access are refused from then on. */
+  /** `{address, uid}` → SessionInvite: an invite revoked; the key approved for it gets no token from then on. */
   sessionInviteRevoke: 'session-invites:revoke',
 } as const;
 
