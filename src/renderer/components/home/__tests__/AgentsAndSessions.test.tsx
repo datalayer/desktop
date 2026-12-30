@@ -70,7 +70,7 @@ const session = (index: number): HomeSessionListed => ({
   address: `A:S${index}`,
   uid: `S${index}`,
   agentUid: 'A',
-  title: `Talk ${index}`,
+  name: `Talk ${index}`,
   agent: APP,
   state: 'open',
   turn: '',

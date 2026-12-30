@@ -31,7 +31,11 @@ import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localR
 import type { LocalJupyterInfo } from '../kernelSources';
 import type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
 import type { SharedItem, SharingServices } from '../sharing';
-import type { SessionSharing, SessionSharingRead } from '../sessionSharing';
+import type {
+  SessionInvite,
+  SessionSharing,
+  SessionSharingRead,
+} from '../sessionSharing';
 import type {
   SessionFilter,
   SessionPlace,
@@ -306,6 +310,19 @@ export interface DesktopAPI {
     read: (address: string) => Promise<SessionSharingRead>;
     /** `session-sharing:save {address, sharing}`: saved whole; rejects with the service's sentence. */
     save: (address: string, sharing: SessionSharing) => Promise<void>;
+    /** `session-info:read {address}`: its information as ai-agents answers it, for agent-runtimes' `sessionInfoOf`. */
+    info: (address: string) => Promise<unknown>;
+    /** `session-rename:ended {address, name}`: an ended session renamed at ai-agents; the name kept. */
+    renameEnded: (address: string, name: string) => Promise<string>;
+    /** `session-invites:list {address}`: the session's invites, in one read. */
+    invites: (address: string) => Promise<SessionInvite[]>;
+    /** `session-invites:make {address, client, sponsorUid, hours}`: an invite and its code, said this once; rejects with the service's sentence. */
+    invite: (
+      address: string,
+      made: { client: string; sponsorUid: string; hours: number }
+    ) => Promise<{ invite: SessionInvite; code: string }>;
+    /** `session-invites:revoke {address, uid}`: the invite, revoked. */
+    revokeInvite: (address: string, uid: string) => Promise<SessionInvite>;
   };
   sharing: {
     /**

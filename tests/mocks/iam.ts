@@ -266,7 +266,7 @@ export async function startStubIam(
           {
             uid: 'ses-2',
             state: 'paused',
-            title: 'Close the books',
+            name: 'Close the books',
             agent_uid: '01JQ0000000000000000000DDD',
             agentspec_uid: 'app-1',
             agent: 'accountant',

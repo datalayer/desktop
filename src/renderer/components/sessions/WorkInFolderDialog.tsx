@@ -197,7 +197,7 @@ export function WorkInFolderDialog(
           agent,
           agentUid,
           place: localPlaceOf(runtime),
-          title: name,
+          name,
           state: 'open',
         },
         runtime

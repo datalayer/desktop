@@ -44,7 +44,7 @@ const RECORDED = {
       uid: 'e67a52b2',
       agent_uid: '01JQ0000000000000000000CCC',
       agentspec_uid: 'app-1',
-      title: 'The refactor',
+      name: 'The refactor',
       agent: 'shield-mvp-codex',
       harness: 'codex',
       state: 'open',
@@ -81,7 +81,7 @@ const LOCAL = {
       turn: 'waiting',
       held: true,
       turns: 1,
-      title: 'Fix the tests',
+      name: 'Fix the tests',
       lineage: { forked_from: null, imported_from: null },
       archived: false,
     },
@@ -95,7 +95,7 @@ const LOCAL = {
       turn: '',
       held: false,
       turns: 3,
-      title: 'In the editor',
+      name: 'In the editor',
       lineage: { forked_from: null, imported_from: null },
       archived: false,
     },
@@ -243,7 +243,7 @@ describe('the two sources', () => {
       log: vi.fn(),
     });
     expect((await remembered.list()).places[1]?.note).toBe(
-      'No local runtime is running: start a coding agent in a folder, or File → Work in a folder….'
+      'No local runtime is running: start an agent in a folder, or File → Work in a folder….'
     );
 
     const gone = create({

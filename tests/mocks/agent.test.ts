@@ -227,11 +227,11 @@ describe('the stub agent', () => {
         body: JSON.stringify(body),
       });
     const renamed = await (
-      await put(`${SESSIONS}/stub00000001`, { title: 'Renamed' })
+      await put(`${SESSIONS}/stub00000001`, { name: 'Renamed' })
     ).json();
-    expect(renamed.title).toBe('Renamed');
+    expect(renamed.name).toBe('Renamed');
     const fork = await (
-      await post(`${SESSIONS}/stub00000001/fork`, { at: 2, title: '' })
+      await post(`${SESSIONS}/stub00000001/fork`, { at: 2, name: '' })
     ).json();
     expect(fork).toMatchObject({
       state: 'open',

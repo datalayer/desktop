@@ -49,6 +49,7 @@ import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
 import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
 import { ChatSessionHeaderProvider } from '@datalayer/agent-runtimes/lib/chat/base/SessionCollaborators';
 import { useSessionChatHeader } from '../sessions/sessionChatHeader';
+import { desktopSessionApi } from '../sessions/sessionHeaderApi';
 import { useChatTheme } from '../../theme/themeStore';
 import {
   agentVersionUrl,
@@ -85,8 +86,10 @@ export interface AppChatProps {
    * resumed from its record; none opens a new conversation.
    */
   openUid?: string;
-  /** The session's title, under its *Share* dialog's; `""` for a new conversation. */
-  sessionTitle?: string;
+  /** The session's name, under its *Share* dialog's; `""` for a new conversation. */
+  sessionName?: string;
+  /** The session's state as listed: an ended one is renamed at ai-agents, a live one on its runtime. */
+  sessionState?: 'open' | 'paused' | 'ended';
   /**
    * What the session's `⋯` menu may use (the app's save and open dialogs,
    * its picker) and is told; the menu is drawn from the Reactor registered
@@ -141,7 +144,8 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     user,
     readNotebook,
     openUid,
-    sessionTitle = '',
+    sessionName = '',
+    sessionState = 'open',
     sessionActions,
     pendingApprovals,
     decideApproval,
@@ -247,12 +251,22 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     };
   }, [signed, handle, userToken]);
 
-  // Who the session opened is for, and its Share, in its chat's title bar:
-  // read once for it, by the main process. A new conversation has none.
+  // Who the session opened is for, its name, its (i) and its Share, in its
+  // chat's title bar: read once for it, by the main process. A new
+  // conversation has none.
+  const sessionApi = useMemo(
+    () =>
+      desktopSessionApi({
+        runtimeUrl: handle.url,
+        agentUid,
+        ended: sessionState === 'ended',
+      }),
+    [handle.url, agentUid, sessionState]
+  );
   const sessionHeader = useSessionChatHeader(
-    window.desktopAPI.sessionSharing,
+    sessionApi,
     agentUid && openUid ? `${agentUid}:${openUid}` : '',
-    sessionTitle
+    sessionName
   );
 
   const refused = signedRefused;

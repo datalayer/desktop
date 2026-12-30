@@ -10,7 +10,7 @@
  * grouped by place then application, filtered, paged), the chat on the
  * right, one session in front — with none in front, the home pane: the
  * two ways to start one, front and centre, and the five most recent
- * sessions to pick up again. *Work in a folder…* starts a coding agent
+ * sessions to pick up again. *Work in a folder…* starts a native agent
  * in a folder of theirs on a local runtime; *New session on Datalayer…*
  * opens one on an always-on application; a row opens its session in
  * the chat, a paused one resumed on the folder's runtime started if need
@@ -385,7 +385,7 @@ const Sessions: React.FC<SessionsProps> = ({
     (title: string, value: string) =>
       new Promise<string | undefined>(resolve => {
         setAsked({
-          question: { title, label: 'Title', value, confirm: 'Rename' },
+          question: { title, label: 'Name', value, confirm: 'Rename' },
           resolve,
         });
       }),
@@ -763,16 +763,16 @@ const Sessions: React.FC<SessionsProps> = ({
               </FormControl>
               <FormControl sx={{ flex: 1 }}>
                 <FormControl.Label visuallyHidden>
-                  {SESSIONS_WORDS.titleFilter}
+                  {SESSIONS_WORDS.nameFilter}
                 </FormControl.Label>
                 <TextInput
                   size="small"
-                  placeholder={SESSIONS_WORDS.titleFilter}
-                  value={filter.title}
+                  placeholder={SESSIONS_WORDS.nameFilter}
+                  value={filter.name}
                   onChange={event =>
                     setFilter(current => ({
                       ...current,
-                      title: event.target.value,
+                      name: event.target.value,
                     }))
                   }
                 />
@@ -994,7 +994,7 @@ const Sessions: React.FC<SessionsProps> = ({
                 : [...current, runtime]
             );
             setTarget(started);
-            setSaid(SESSIONS_WORDS.opened(started.title, 'Open'));
+            setSaid(SESSIONS_WORDS.opened(started.name, 'Open'));
             void refresh();
           }}
           onClose={() => setWorkInFolder(false)}
@@ -1012,7 +1012,7 @@ const Sessions: React.FC<SessionsProps> = ({
               uid: '',
               handle,
               place: { kind: 'datalayer' },
-              title: handle.name,
+              name: handle.name,
               state: 'open',
             });
             setSaid('');

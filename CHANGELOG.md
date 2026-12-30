@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.23
+
+- **Team Sessions**, as on the web, in the chat's title bar of a session on Datalayer: its **collaborators** (its person, whoever it is shared with, the agents taking part, a native agent that is away said *Away*), each drawn as on the rest of Datalayer — picture, name, and the details of a person, a team or an organization on a click; the **(i)** button, which opens the session's information in an overlay; and the session's **name**, edited in place.
+- `@datalayer/agent-runtimes` 1.14.26.
+- **Open the last session** is the name of the command and menu entry that was *Resume the last session*: it opens the last session that is not ended, and only a paused one is resumed.
+- **Sessions: add an agent of your own from Share**, as on the web: the Share of a session on Datalayer lets whoever may share it invite Claude Code, Codex or VS Code Copilot (theirs, or that of somebody who writes in the session), shows the setup to paste with a copy button, and lists the open invites with Revoke. The invites are read in one request when Share opens, through the main process, which holds the token.
+- **A session has a name, not a title**: its chat's title bar, Home, Activity and the Sessions page say its name; the Sessions page filters by Name; renaming sends `{name}` to the runtime and to ai-agents.
+- **Sessions: the name and the (i) of a session**, in its chat's title bar on Datalayer, as on the web: its person renames it in place (Enter saves, Esc cancels; an ended one at ai-agents, a live one on its runtime), and the (i) opens its information in one read (agent and whom it runs as, timing, turns, tokens, credits, runtime, people).
+- **Native agent, where coding agent was said**: Claude Code, Codex and VS Code Copilot are native agents. *Work in a folder…*, the Sessions page, the pickers, an approval's words (*The native agent in <folder>*), the command palette and the README say so.
+
 ## 0.1.22
 
 - **Agent Studio's mark is the filled sparkle**, as on the web.

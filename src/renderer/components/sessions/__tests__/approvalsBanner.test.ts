@@ -33,7 +33,7 @@ const pending: PendingApproval[] = [
     args: { command: 'git push' },
     agentId: 'desktop-claude-code',
     requestedAt: '2026-10-21T10:00:02Z',
-    app: 'The coding agent in app',
+    app: 'The native agent in app',
   },
   {
     place: LOCAL,
@@ -42,7 +42,7 @@ const pending: PendingApproval[] = [
     args: { path: 'a.py' },
     agentId: 'desktop-claude-code',
     requestedAt: '2026-10-21T10:00:01Z',
-    app: 'The coding agent in app',
+    app: 'The native agent in app',
   },
   {
     place: { kind: 'datalayer' },
@@ -65,7 +65,7 @@ const pending: PendingApproval[] = [
     args: {},
     agentId: 'desktop-claude-code',
     requestedAt: '2026-10-21T10:00:04Z',
-    app: 'The coding agent in other',
+    app: 'The native agent in other',
   },
 ];
 

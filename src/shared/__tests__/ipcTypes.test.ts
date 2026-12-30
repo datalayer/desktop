@@ -119,20 +119,20 @@ describe('the list and the places', () => {
     expect(readFilter(undefined)).toEqual({
       app: '',
       state: '',
-      title: '',
+      name: '',
       place: '',
     });
     expect(readFilter({ filter: { state: 'paused', place: 'local' } })).toEqual(
       {
         app: '',
-        title: '',
+        name: '',
         state: 'paused',
         place: 'local',
       }
     );
-    expect(readFilter({ app: 'desk', title: 'Fix' })).toMatchObject({
+    expect(readFilter({ app: 'desk', name: 'Fix' })).toMatchObject({
       app: 'desk',
-      title: 'Fix',
+      name: 'Fix',
     });
     expect(() => readFilter({ state: 'stopped' })).toThrow(
       'sessions:list narrows to a state of open, paused or ended, not "stopped".'

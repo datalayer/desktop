@@ -77,7 +77,7 @@ const session = (
   address: `A:${uid}`,
   uid,
   agentUid: 'A',
-  title: `Talk ${uid}`,
+  name: `Talk ${uid}`,
   agent: application,
   state: 'open',
   turn: '',

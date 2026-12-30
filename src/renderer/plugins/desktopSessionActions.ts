@@ -34,15 +34,15 @@ import type { SessionPlace } from '@datalayer/agent-runtimes/lib/portable/sessio
 export const DESKTOP_SESSION_ACTION_WORDS = {
   rename: 'Rename…',
   renameTitle: 'Rename this session',
-  renamed: (title: string): string => `Renamed to ${title}.`,
+  renamed: (name: string): string => `Renamed to ${name}.`,
   end: 'End',
   ended: (uid: string, file: string): string =>
     `Ended ${uid}: it is deleted from its runtime and cannot be resumed; its conversation is in ${file}.`,
   reveal: 'Reveal in Finder',
   revealed: (folder: string): string => `${folder} is shown in the Finder.`,
   openApps: 'Open in Agent Studio',
-  opened: (title: string): string =>
-    `${title || 'This conversation'} is listed on Activity, with every session of the agent.`,
+  opened: (name: string): string =>
+    `${name || 'This conversation'} is listed on Activity, with every session of the agent.`,
 } as const;
 
 /** The ways the page lends the entries. */
@@ -67,7 +67,7 @@ const ORDER = {
 
 const notEnded = (session: SessionFacts): boolean => session.state !== 'ended';
 
-/** *Rename…*: a title asked, kept by the session API; not for an ended session. */
+/** *Rename…*: a name asked, kept by the session API; not for an ended session. */
 export function renameAction(
   ways: Pick<DesktopSessionWays, 'askText'>
 ): SessionActionContribution {
@@ -78,15 +78,15 @@ export function renameAction(
     divider: true,
     when: notEnded,
     run: async (session, context) => {
-      const title = await ways.askText(
+      const name = await ways.askText(
         DESKTOP_SESSION_ACTION_WORDS.renameTitle,
-        session.title
+        session.name
       );
-      if (title === undefined) {
+      if (name === undefined) {
         return;
       }
-      await context.client.rename(session.uid, title);
-      context.say(DESKTOP_SESSION_ACTION_WORDS.renamed(title));
+      await context.client.rename(session.uid, name);
+      context.say(DESKTOP_SESSION_ACTION_WORDS.renamed(name));
     },
   };
 }
@@ -148,7 +148,7 @@ export function openInAppsAction(
     when: session => Boolean(session.agentspecUid),
     run: async (session, context) => {
       await ways.openApps(session.agentspecUid);
-      context.say(DESKTOP_SESSION_ACTION_WORDS.opened(session.title));
+      context.say(DESKTOP_SESSION_ACTION_WORDS.opened(session.name));
     },
   };
 }

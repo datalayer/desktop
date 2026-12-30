@@ -36,7 +36,7 @@ const facts = (raw: Record<string, unknown> = {}) =>
     uid: 's-1',
     state: 'open',
     turn: 'idle',
-    title: 'Fix the tests',
+    name: 'Fix the tests',
     agentspec_uid: 'app-1',
     ...raw,
   });

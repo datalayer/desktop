@@ -367,10 +367,10 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
 
   // ─── By agent: the web's Sessions table ─────────────────────────────
 
-  /** One session's row of its agent's group: its title, its state, its details, when it started, its ways on. */
+  /** One session's row of its agent's group: its name, its state, its details, when it started, its ways on. */
   const tableRow = (line: HomeSessionLine) => {
     const { session } = line;
-    const title = session.title || session.uid;
+    const name = session.name || session.uid;
     const has = (action: HomeAction) => session.actions.includes(action);
     const goOn = has('pause') ? 'pause' : has('resume') ? 'resume' : null;
     return (
@@ -381,10 +381,10 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
         data-state={session.state}
         sx={{ '&:hover': { bg: 'canvas.subtle' } }}
       >
-        {/* A row stays on one line: a long title or detail is cut, and said whole on hover. */}
+        {/* A row stays on one line: a long name or detail is cut, and said whole on hover. */}
         <Box
           as="td"
-          title={title}
+          title={name}
           sx={{
             ...CELL,
             ...ONE_LINE,
@@ -393,7 +393,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
             width: '32%',
           }}
         >
-          {title}
+          {name}
         </Box>
         <Box as="td" sx={{ ...CELL, whiteSpace: 'nowrap' }}>
           <Label
@@ -441,7 +441,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
                 leadingVisual={ACTION_ICONS[goOn]}
                 disabled={busy !== ''}
                 title={session.why || AGENTS_WORDS.actions[goOn]}
-                aria-label={`${AGENTS_WORDS.actions[goOn]} ${title}`}
+                aria-label={`${AGENTS_WORDS.actions[goOn]} ${name}`}
                 data-home-action={goOn}
                 data-home-row={session.key}
                 onClick={() => onSession(session, goOn)}
@@ -453,7 +453,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
               <Link
                 as="button"
                 title={WORDS.chatHint}
-                aria-label={`${WORDS.chat} ${title}`}
+                aria-label={`${WORDS.chat} ${name}`}
                 data-home-session-link="chat"
                 // Not while a pause or a removal is asked: it would open what is going.
                 disabled={busy !== ''}
@@ -482,7 +482,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
                 leadingVisual={TrashIcon}
                 disabled={busy !== ''}
                 title={AGENTS_WORDS.actions.remove}
-                aria-label={`${AGENTS_WORDS.actions.remove} ${title}`}
+                aria-label={`${AGENTS_WORDS.actions.remove} ${name}`}
                 data-home-action="remove"
                 data-home-row={session.key}
                 sx={{ color: 'danger.fg' }}
@@ -658,7 +658,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
         </Text>
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Text sx={{ display: 'block', fontWeight: 'semibold' }}>
-            {session.title || session.uid}
+            {session.name || session.uid}
           </Text>
           <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
             {[line.appName, WORDS.states[session.state], line.details]
@@ -685,7 +685,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
         ) : null}
         {actionButtons(
           session.key,
-          session.title || session.uid,
+          session.name || session.uid,
           session.actions,
           action => onSession(session, action)
         )}

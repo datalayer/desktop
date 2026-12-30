@@ -4,7 +4,7 @@
  */
 
 /**
- * The coding agent: the local runtime's catalogue
+ * The native agent: the local runtime's catalogue
  * with each harness's terms, the machine checked for the one picked —
  * node, the adapter in the Shield's prefix, the credential (the
  * environment first, the app's keychain second), the terms — each

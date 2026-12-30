@@ -110,7 +110,7 @@ describe('the approvals', () => {
       place: { kind: 'local', url: runtime.url, folderName: 'project' },
       id: 'a1',
       toolName: 'Run git push',
-      app: 'The coding agent in project',
+      app: 'The native agent in project',
     });
     const { said } = await approvals.decide({
       place: {

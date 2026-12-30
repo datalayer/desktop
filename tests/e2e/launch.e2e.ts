@@ -128,7 +128,7 @@ test('the menu, signed out: every entry listed, what needs the account greyed ou
     'Websites',
     'Actions',
     'Permissions',
-    'Resume the last session',
+    'Open the last session',
   ]);
   expect(menu.Help).toEqual([
     'Datalayer docs',

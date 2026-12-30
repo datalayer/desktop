@@ -76,7 +76,7 @@ describe('the application picker', () => {
     });
   });
 
-  it('builds the blank harness agent: extending the harness’s coding agent, deleting and running asked first', () => {
+  it('builds the blank harness agent: extending the harness’s native agent, deleting and running asked first', () => {
     const spec = blankHarnessApp(
       { id: 'claude-code', name: 'Claude Code' },
       'app'

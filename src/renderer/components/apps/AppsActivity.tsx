@@ -54,7 +54,7 @@ const AppsActivity: React.FC<AppsActivityProps> = ({
             onSelect={() => onOpen(row.entry.row.uid)}
             data-activity-row={row.entry.row.uid}
           >
-            {row.title}
+            {row.name}
             <ActionList.Description variant="block">
               {row.said}
               {row.lineage ? ` · ${row.lineage}` : ''}

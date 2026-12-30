@@ -40,16 +40,16 @@ export const SESSIONS_WORDS = {
     `Show ${Math.min(left, PAGE_SIZE)} more (${left} left)`,
   resumeFolderUnknown: (uid: string): string =>
     `${uid} runs in a folder this runtime does not name yet: open the folder it was started in (File → Work in a folder…), then resume it.`,
-  noDeployment: (title: string): string =>
-    `${title || 'This session'} runs on Datalayer, and its agent is not always on: turn on Always on in its Ship tab, then open it again.`,
-  opened: (title: string, state: string): string =>
-    `${title || 'This session'} (${state}): its conversation is open here.`,
+  noDeployment: (name: string): string =>
+    `${name || 'This session'} runs on Datalayer, and its agent is not always on: turn on Always on in its Ship tab, then open it again.`,
+  opened: (name: string, state: string): string =>
+    `${name || 'This session'} (${state}): its conversation is open here.`,
   startingRuntime: (folder: string): string =>
     `Starting the local runtime of ${folder}…`,
   pickASession: 'Pick a session on the left, or start one.',
   homeTitle: 'Start a session',
   homeSays:
-    'A coding agent in a folder of yours on this machine, or an always-on agent of yours on Datalayer.',
+    'A native agent in a folder of yours on this machine, or an always-on agent of yours on Datalayer.',
   homeWorkInFolder:
     'Claude Code, Codex or another harness, in a folder you pick, behind the Shield.',
   homeOnDatalayer: 'An agent you shipped and turned always on.',
@@ -65,7 +65,7 @@ export const SESSIONS_WORDS = {
   onThisMachine: 'Local',
   anyState: 'Any state',
   app: 'Agent',
-  titleFilter: 'Title',
+  nameFilter: 'Name',
   waiting: (count: number): string =>
     `${count} request${count === 1 ? '' : 's'} waiting for you`,
   deploymentsRefused: (why: string): string =>
@@ -164,7 +164,7 @@ export type ChatTarget =
       /** Its ULID, under which its sessions are addressed. */
       agentUid: string;
       place: Extract<SessionPlace, { kind: 'local' }>;
-      title: string;
+      name: string;
       state: SessionState;
     }
   | {
@@ -172,7 +172,7 @@ export type ChatTarget =
       uid: string;
       handle: AppChatHandle;
       place: Extract<SessionPlace, { kind: 'datalayer' }>;
-      title: string;
+      name: string;
       state: SessionState;
     };
 
@@ -195,7 +195,7 @@ export function openDecision(
   deployments: readonly AppChatChoice[]
 ): OpenDecision {
   const { row, place } = entry;
-  const said = SESSIONS_WORDS.opened(row.title, sessionStateSaid(row));
+  const said = SESSIONS_WORDS.opened(row.name, sessionStateSaid(row));
   if (place.kind === 'local') {
     const refused = resumeRefusal(entry);
     if (refused) {
@@ -215,7 +215,7 @@ export function openDecision(
           agent: row.agent,
           agentUid: row.agentUid,
           place: localPlaceOf(at),
-          title: row.title,
+          name: row.name,
           state: row.state,
         },
         said,
@@ -236,7 +236,7 @@ export function openDecision(
       choice.handle.agentspecUid === row.agentspecUid
   );
   if (!deployment || deployment.kind !== 'talk') {
-    return { target: null, said: SESSIONS_WORDS.noDeployment(row.title) };
+    return { target: null, said: SESSIONS_WORDS.noDeployment(row.name) };
   }
   return {
     target: {
@@ -244,7 +244,7 @@ export function openDecision(
       uid: row.uid,
       handle: deployment.handle,
       place: { kind: 'datalayer' },
-      title: row.title,
+      name: row.name,
       state: row.state,
     },
     said,
@@ -285,7 +285,7 @@ export function newSessionOn(
       uid: '',
       handle: choice.handle,
       place: { kind: 'datalayer' },
-      title: choice.handle.name,
+      name: choice.handle.name,
       state: 'open',
     },
     said: SESSIONS_WORDS.newSessionOn(choice.handle.name),

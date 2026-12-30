@@ -90,7 +90,7 @@ const entry = (
     uid: 'S1',
     agent_uid: AGENT,
     agentspec: { id: 'writer', name: 'Writer' },
-    title: 'A talk',
+    name: 'A talk',
     state: 'open',
     turn: '',
     held: place.kind === 'local' ? true : null,
