@@ -243,7 +243,7 @@ describe('the two sources', () => {
       log: vi.fn(),
     });
     expect((await remembered.list()).places[1]?.note).toBe(
-      'No local runtime is running: start a coding agent in a folder, or File → Work in a folder….'
+      'No local runtime is running: start an agent in a folder, or File → Work in a folder….'
     );
 
     const gone = create({

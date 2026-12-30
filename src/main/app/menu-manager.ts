@@ -13,7 +13,7 @@
  * its sections), *Agent Studio* (open it, its sections, *New agent on
  * datalayer.ai*), *Agent Server* (open it, *Open approvals*, *Add a
  * website…*, its sections — the running agents and Sessions among them —
- * *Resume the last session*, *Export the session…*, *Show the session's
+ * *Open the last session*, *Export the session…*, *Show the session's
  * agent*) and *Spaces* (open it, *Cloud spaces*, *This machine*, a new
  * document, notebook, deck or spreadsheet on this machine, *Open a
  * file…*, *Open recent*) — each ending with what it keeps *On
@@ -258,7 +258,7 @@ function agentServerMenu(state: MenuState): MenuEntry {
     ...sectionEntries('server', ['server/approvals']),
     { type: 'separator' },
     {
-      label: 'Resume the last session',
+      label: 'Open the last session',
       action: 'resume-last-session',
       accelerator: 'CmdOrCtrl+Shift+L',
     },

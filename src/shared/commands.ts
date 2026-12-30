@@ -170,9 +170,9 @@ const ACTIONS: readonly Command[] = [
   },
   {
     id: 'resume-last-session',
-    title: 'Resume the last session',
+    title: 'Open the last session',
     product: 'server',
-    keywords: 'continue chat back',
+    keywords: 'continue chat back resume',
     accelerator: 'CmdOrCtrl+Shift+L',
     run: { kind: 'sessions', action: 'resume-last-session' },
   },

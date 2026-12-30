@@ -217,7 +217,7 @@ describe('menuTemplate', () => {
       'Actions',
       'Permissions',
       '—',
-      'Resume the last session',
+      'Open the last session',
       '—',
       'On datalayer.ai',
     ]);
@@ -305,7 +305,7 @@ describe('menuTemplate', () => {
       'Quit',
     ]);
     expect(labels(menu(template, 'Agent Server')).slice(12)).toEqual([
-      'Resume the last session',
+      'Open the last session',
       'Export the session…',
       'Show the session’s agent',
       '—',
@@ -330,7 +330,7 @@ describe('menuTemplate', () => {
   it('a session in front while signed out: its export and its agent are listed, as signed in', () => {
     const template = menuTemplate({ ...base, sessionInFront: true });
     expect(labels(menu(template, 'Agent Server')).slice(12, 15)).toEqual([
-      'Resume the last session',
+      'Open the last session',
       'Export the session…',
       'Show the session’s agent',
     ]);
@@ -460,7 +460,7 @@ describe('menuTemplate', () => {
       'off   Websites',
       'off   Actions',
       'off   Permissions',
-      'off   Resume the last session',
+      'off   Open the last session',
       'off   Export the session…',
       'off   Show the session’s agent',
       'off   On datalayer.ai',
@@ -559,7 +559,7 @@ describe('menuTemplate', () => {
       'off   Websites',
       'off   Actions',
       'off   Permissions',
-      'off   Resume the last session',
+      'off   Open the last session',
       'off   Export the session…',
       'off   Show the session’s agent',
       'off   On datalayer.ai',
@@ -668,7 +668,7 @@ describe('menuTemplate', () => {
     expect(shortcut('View', 'Command palette…')).toBe('CmdOrCtrl+K');
     expect(shortcut('View', 'Settings…')).toBe('CmdOrCtrl+,');
     expect(shortcut('View', 'Profile')).toBeUndefined();
-    expect(shortcut('Agent Server', 'Resume the last session')).toBe(
+    expect(shortcut('Agent Server', 'Open the last session')).toBe(
       'CmdOrCtrl+Shift+L'
     );
     expect(shortcut('Agent Server', 'Export the session…')).toBe(

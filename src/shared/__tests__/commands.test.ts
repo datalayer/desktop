@@ -49,7 +49,7 @@ describe('the commands', () => {
       'Work in a folder…',
       'New session on Datalayer…',
       'Import a session…',
-      'Resume the last session',
+      'Open the last session',
       'Add a website…',
       'Open approvals',
       'Agent Server: Traffic',
