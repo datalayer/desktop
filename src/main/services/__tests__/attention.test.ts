@@ -155,12 +155,12 @@ describe('the OS told', () => {
       args: { command: 'git push origin main' },
       agentId: 'default',
       requestedAt: '',
-      app: 'The coding agent in project',
+      app: 'The native agent in project',
     };
     attention.approvals([approval]);
     attention.approvals([approval]);
     expect(os.banners.map(banner => banner.body)).toEqual([
-      'The coding agent in project asks to Run git push (execute)',
+      'The native agent in project asks to Run git push (execute)',
     ]);
     expect(os.banners[0]?.body).not.toContain('origin main');
     os.banners[0]?.click();

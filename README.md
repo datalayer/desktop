@@ -4,7 +4,7 @@
 
 # ☰ 🖥️ Datalayer Desktop
 
-A desktop that supports chat sessions: the sessions you opened on Datalayer and on this machine in one list, each one resumed, swapped to another agent, cloned, exported and imported; a new one started with an always-on agent of yours on Datalayer, or with a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, its approvals answered in the app and said by your OS. Datalayer's three products are a click apart in the header, as on the web: **Agent Ready** measures how AI agents find, read and use a website, **Agent Studio** holds your agents (their spec, their chat and their deployments), and **Agent Server** holds what runs (your running agents and your sessions) and shows what reaches the agents you published and lets you decide what they may do. **Home** sums the three up. **Spaces** holds your documents, notebooks, decks and spreadsheets: the ones in your cloud spaces on Datalayer and the ones that are files of this machine.
+A desktop that supports chat sessions: the sessions you opened on Datalayer and on this machine in one list, each one resumed, swapped to another agent, cloned, exported and imported; a new one started with an always-on agent of yours on Datalayer, or with a native agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, its approvals answered in the app and said by your OS. Datalayer's three products are a click apart in the header, as on the web: **Agent Ready** measures how AI agents find, read and use a website, **Agent Studio** holds your agents (their spec, their chat and their deployments), and **Agent Server** holds what runs (your running agents and your sessions) and shows what reaches the agents you published and lets you decide what they may do. **Home** sums the three up. **Spaces** holds your documents, notebooks, decks and spreadsheets: the ones in your cloud spaces on Datalayer and the ones that are files of this machine.
 
 ## ✨ What it does
 
@@ -44,7 +44,7 @@ Home is where the app opens once you are signed in:
 
 - **One list, two places.** Your sessions on Datalayer (the ones Agent Studio's Activity lists) and the sessions on this machine, marked, grouped by place and agent, filtered by place, agent, state and title, fifty at a time (*Show more*). Each row says its state and turn, its agent, its turns, where it comes from (cloned, imported) and where it runs — *on this machine · <folder>*.
 - **One chat.** A session of either place opens in the app's own chat, with the thread's `⋯` menu: *Resume*, *Switch agent…*, *Clone from here*, *Export*, *Import…*, and the app's own *Rename…*, *Archive*, *End*, *Reveal in Finder* and *Open in Agent Studio*. The same entries are on each row's `⋯` on the list, so a session is renamed, exported or cloned without opening it. A refusal of the runtime — a turn still running, an agent it lacks — is shown as the runtime said it.
-- **A coding agent in your folder.** *File → Work in a folder…* picks a folder, a coding agent and the agent it works as; it runs in that folder, behind the Shield, with your folder's own `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.goosehints` kept.
+- **A native agent in your folder.** *File → Work in a folder…* picks a folder, a native agent and the agent it works as; it runs in that folder, behind the Shield, with your folder's own `CLAUDE.md`, `AGENTS.md`, `GEMINI.md` or `.goosehints` kept.
 - **Your own agent in a session.** The *Share* of a session on Datalayer has **Add an agent** for whoever may share it: pick Claude Code, Codex or Copilot, for you or somebody who writes in the session, and *Create the invite*. The setup to paste into that agent is shown with a copy button (a `claude mcp add` command, a block for `~/.codex/config.toml`, an entry for `.vscode/mcp.json`); it holds a one-time code, good for 10 minutes. The agent runs on its person's machine, where `agent` is installed and signed in (`uv tool install agent-runtimes`, `datalayer sign in`), reads the whole session and answers the mentions of it. Open invites are listed under the form, each with *Revoke*. Step by step, per agent: [Your Own Agents](https://datalayer.ai/docs/orchestration/team-sessions/your-agents).
 - **Waiting for you.** When a rule says *ask me first*, the request appears whole in the chat — a write's diff, a command — and is approved or declined there. With another window in front, your OS shows a notification naming the agent and the action's class (never its arguments), the dock badge counts the sessions waiting, the tray lists them.
 - **Nothing syncs silently.** A session moves between the places by *Export* (a `<uid>.session.jsonl` file where you choose) and *Import…* (the place asked each time).
@@ -167,9 +167,9 @@ Download the latest version for your operating system from the [releases page](h
 
 **0.1.0 is a development build.** The installers are not signed: on macOS, right-click the app and choose *Open* the first time; on Windows, *More info → Run anyway*. The app does not update itself yet: download the next version from the releases page.
 
-### A coding agent on your machine
+### A native agent on your machine
 
-To work with a coding agent in a folder of yours, the app needs `agent` — the Datalayer agent runtime — installed on your machine, with the Shield, at **1.13.82 or later** (the release whose `agent run local:` is a server on this machine):
+To work with a native agent in a folder of yours, the app needs `agent` — the Datalayer agent runtime — installed on your machine, with the Shield, at **1.13.82 or later** (the release whose `agent run local:` is a server on this machine):
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -247,9 +247,9 @@ What is checked on a real machine, with Claude Code and a funded key, before the
 9. The app quit and reopened: the local session listed *paused* with its folder, resumed on the folder's runtime; `agent sessions list` and VS Code's Sessions view show the same local sessions; a session started in VS Code appears as *open in VS Code or a terminal* until VS Code pauses it.
 10. Then the tag `v0.1.0`.
 
-### A coding agent in your folder
+### A native agent in your folder
 
-Datalayer Desktop runs a coding agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, as a **session** on this machine. It needs `agent` from Agent Runtimes on your machine, at 1.13.82 or later, installed once:
+Datalayer Desktop runs a native agent (Claude Code, Codex) in a folder of yours, under the Shield's rules, as a **session** on this machine. It needs `agent` from Agent Runtimes on your machine, at 1.13.82 or later, installed once:
 
 ```bash
 uv tool install 'agent-runtimes[shield]'
@@ -282,7 +282,7 @@ If you want to contribute or build from source, please see:
 - [DEVELOPMENT.md](DEVELOPMENT.md) - Development setup and architecture
 - [CONTRIBUTING.md](CONTRIBUTING.md) - Contribution guidelines
 - [RELEASE.md](RELEASE.md) - Release and packaging instructions
-- [AGENTS.md](AGENTS.md) - Coding agent instructions and troubleshooting guide
+- [AGENTS.md](AGENTS.md) - Agent instructions and troubleshooting guide
 
 ## 📄 License
 

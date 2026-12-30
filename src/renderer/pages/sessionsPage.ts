@@ -49,7 +49,7 @@ export const SESSIONS_WORDS = {
   pickASession: 'Pick a session on the left, or start one.',
   homeTitle: 'Start a session',
   homeSays:
-    'A coding agent in a folder of yours on this machine, or an always-on agent of yours on Datalayer.',
+    'A native agent in a folder of yours on this machine, or an always-on agent of yours on Datalayer.',
   homeWorkInFolder:
     'Claude Code, Codex or another harness, in a folder you pick, behind the Shield.',
   homeOnDatalayer: 'An agent you shipped and turned always on.',

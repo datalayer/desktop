@@ -6,7 +6,7 @@
 /**
  * Work in a folder, the pure parts: the harnesses as the
  * picker lists them with their terms; the agents offered — the blank
- * harness agent (extending the harness's coding agent, reading and editing
+ * harness agent (extending the harness's native agent, reading and editing
  * in the folder done, deleting and running a command asked first, every
  * action in the record), then the folder's own specs; the body of
  * `POST /api/v1/agents/configure`; the agent the runtime made; the session
@@ -30,11 +30,11 @@ import type { ProtocolConfig } from '@datalayer/agent-runtimes/lib/types/protoco
 /** What the pickers say. */
 export const WORK_IN_FOLDER_WORDS = {
   title: 'Work in a folder',
-  pickFolder: 'Pick the folder a coding agent works in.',
+  pickFolder: 'Pick the folder a native agent works in.',
   chooseAnother: 'Choose another folder…',
   recent: 'Recent folders',
   noRecent: 'No folder yet: choose one.',
-  pickHarness: 'Pick the coding agent (the harness) that works in it.',
+  pickHarness: 'Pick the native agent (the harness) that works in it.',
   noHarness:
     "The local runtime lists no harness: install agent-runtimes with the shield extra (`uv tool install 'agent-runtimes[shield]'`).",
   checking: 'Checking this machine for it…',
@@ -61,7 +61,7 @@ export const WORK_IN_FOLDER_WORDS = {
 /** The id prefix of the blank harness agent. */
 export const BLANK_APP_PREFIX = 'desktop-';
 
-/** The catalogue's coding agent of a harness, which the blank one extends. */
+/** The catalogue's native agent of a harness, which the blank one extends. */
 export const codingAgentOf = (harnessId: string): string =>
   `coding-agent-${harnessId}`;
 

@@ -1,6 +1,6 @@
 # AGENTS.md - Datalayer Desktop
 
-Instructions for coding agents (and humans) working on the Datalayer Desktop Electron application: configuration, conventions and troubleshooting.
+Instructions for agents (and humans) working on the Datalayer Desktop Electron application: configuration, conventions and troubleshooting.
 
 ## Dependencies come from npm
 
@@ -716,7 +716,7 @@ if (
 | ServiceManager Config | ✅ Runtime-specific credentials       | ✅ Runtime-specific credentials |
 | Save Button           | ❌ Removed (cleaner UI)               | ✅ Present                      |
 
-## For Coding Agents
+## For Agents
 
 When working with this codebase:
 

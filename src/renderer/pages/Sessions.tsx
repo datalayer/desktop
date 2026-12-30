@@ -10,7 +10,7 @@
  * grouped by place then application, filtered, paged), the chat on the
  * right, one session in front — with none in front, the home pane: the
  * two ways to start one, front and centre, and the five most recent
- * sessions to pick up again. *Work in a folder…* starts a coding agent
+ * sessions to pick up again. *Work in a folder…* starts a native agent
  * in a folder of theirs on a local runtime; *New session on Datalayer…*
  * opens one on an always-on application; a row opens its session in
  * the chat, a paused one resumed on the folder's runtime started if need

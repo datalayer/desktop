@@ -495,7 +495,7 @@ export interface PendingApproval {
   args: Record<string, unknown>;
   agentId: string;
   requestedAt: string;
-  /** The application asking, in words: the deployment's name, or *The coding agent in <folder>*. */
+  /** The application asking, in words: the deployment's name, or *The native agent in <folder>*. */
   app: string;
 }
 

@@ -149,7 +149,7 @@ const ACTIONS: readonly Command[] = [
     id: 'work-in-folder',
     title: 'Work in a folder…',
     product: 'server',
-    keywords: 'coding agent local session open directory',
+    keywords: 'native agent coding local session open directory',
     accelerator: 'CmdOrCtrl+O',
     run: { kind: 'sessions', action: 'work-in-folder' },
   },

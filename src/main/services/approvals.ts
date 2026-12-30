@@ -154,7 +154,7 @@ export function createApprovals(deps: ApprovalsDeps): Approvals {
         args: approval.args,
         agentId: approval.agentId,
         requestedAt: approval.requestedAt,
-        app: `The coding agent in ${entry.runtime.folderName}`,
+        app: `The native agent in ${entry.runtime.folderName}`,
       }))
     ),
   ];
