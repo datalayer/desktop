@@ -31,8 +31,11 @@ import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localR
 import type { LocalJupyterInfo } from '../kernelSources';
 import type { ItemRoomDoorAnswer, ItemRoomKind } from '../documentRoom';
 import type { SharedItem, SharingServices } from '../sharing';
-import type { SessionInvite } from '@datalayer/agent-runtimes/lib/portable/teamMentions';
-import type { SessionSharing, SessionSharingRead } from '../sessionSharing';
+import type {
+  SessionInvite,
+  SessionSharing,
+  SessionSharingRead,
+} from '../sessionSharing';
 import type {
   SessionFilter,
   SessionPlace,

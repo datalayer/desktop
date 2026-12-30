@@ -30,6 +30,16 @@
  * @module shared/sessionSharing
  */
 
+import type { endedSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
+
+/**
+ * An invite of somebody's own agent into a session, as agent-runtimes'
+ * client of ai-agents answers it.
+ */
+export type SessionInvite = Awaited<
+  ReturnType<ReturnType<typeof endedSessionsClient>['invites']>
+>[number];
+
 /** Read a session: list it, read it, follow it live, export it. */
 export const SESSION_READ = 'view';
 
@@ -507,6 +517,7 @@ export async function readSessionSharing(
     collaborators: collaboratorsOf(body.collaborators),
     everyone: body.everyone === true,
     mayShare: body.may_share === true,
+    me: deps.me,
   };
   const people = peopleOf(read);
   let names: Record<string, string> = {};
@@ -523,7 +534,7 @@ export async function readSessionSharing(
       names = {};
     }
   }
-  return { ...read, names, me: deps.me };
+  return { ...read, names };
 }
 
 /**

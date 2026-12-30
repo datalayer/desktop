@@ -30,6 +30,7 @@ import { Button } from '@primer/react';
 import { ShareAndroidIcon } from '@primer/octicons-react';
 import {
   SESSION_SHARING_WORDS,
+  type SessionInvite,
   type SessionLevel,
   type SessionMember,
   sessionMembersOf,
@@ -46,7 +47,6 @@ import {
   type SessionInviteWays,
 } from '@datalayer/agent-runtimes/lib/chat/base/SessionInvites';
 import type { SessionInfo } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
-import type { SessionInvite } from '@datalayer/agent-runtimes/lib/portable/teamMentions';
 import { SessionSharingDialog } from './SessionSharingDialog';
 
 /** What the chat's title bar is told of the session (agent-runtimes' `ChatSessionHeader`). */
