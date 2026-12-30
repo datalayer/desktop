@@ -24,6 +24,7 @@ import {
   sessionSharingRows,
   sessionSharingUrl,
   sessionSharingWith,
+  sessionWritersOf,
   type SessionSharingRead,
 } from '../sessionSharing';
 
@@ -236,5 +237,30 @@ describe('a session’s sharing', () => {
     await expect(
       renameEndedSession(refused.deps, ADDRESS, 'A')
     ).rejects.toThrow('Only its person renames it.');
+  });
+
+  it('names the session’s other writers, its person first, without the reader', () => {
+    const read = {
+      ok: true as const,
+      sharing: sessionSharingOf({
+        access: {
+          view: { userUids: [READER] },
+          execute: { userUids: ['u-writer', OPENER], teamUids: ['t-1'] },
+        },
+      }),
+      opener: OPENER,
+      collaborators: [],
+      everyone: false,
+      mayShare: true,
+      names: { 'u-writer': 'Grace' },
+      me: 'u-me',
+    };
+    expect(sessionWritersOf(read)).toEqual([
+      { uid: OPENER, name: '@u-opener' },
+      { uid: 'u-writer', name: 'Grace' },
+    ]);
+    expect(sessionWritersOf({ ...read, me: OPENER })).toEqual([
+      { uid: 'u-writer', name: 'Grace' },
+    ]);
   });
 });

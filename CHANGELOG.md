@@ -2,6 +2,7 @@
 
 ## 0.1.23
 
+- **Sessions: add an agent of your own from Share**, as on the web: the Share of a session on Datalayer lets whoever may share it invite Claude Code, Codex or Copilot (theirs, or that of somebody who writes in the session), shows the setup to paste with a copy button, and lists the open invites with Revoke. The invites are read in one request when Share opens, through the main process, which holds the token.
 - **A session has a name, not a title**: its chat's title bar, Home, Activity and the Sessions page say its name; the Sessions page filters by Name; renaming sends `{name}` to the runtime and to ai-agents.
 - **Sessions: the name and the (i) of a session**, in its chat's title bar on Datalayer, as on the web: its person renames it in place (Enter saves, Esc cancels; an ended one at ai-agents, a live one on its runtime), and the (i) opens its information in one read (agent and whom it runs as, timing, turns, tokens, credits, runtime, people).
 

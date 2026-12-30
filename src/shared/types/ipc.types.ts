@@ -308,6 +308,12 @@ export const IPC = {
   sessionInfoRead: 'session-info:read',
   /** `{address, name}` → string: an ended session renamed at ai-agents, by its person; the name kept. */
   sessionRenameEnded: 'session-rename:ended',
+  /** `{address}` → SessionInvite[]: a session's invites, in one read, for whoever may share it. */
+  sessionInvitesList: 'session-invites:list',
+  /** `{address, client, sponsorUid, hours}` → `{invite, code}`: an agent of the person's own, or of a writer's, invited; the code said this once. */
+  sessionInviteMake: 'session-invites:make',
+  /** `{address, uid}` → SessionInvite: an invite revoked; its code and its agent's access are refused from then on. */
+  sessionInviteRevoke: 'session-invites:revoke',
 } as const;
 
 /** One of the channels. */
@@ -1234,6 +1240,62 @@ export function readSessionRename(value: unknown): {
     );
   }
   return { address, name: text(given, 'name', channel) };
+}
+
+/** A session's address in what a `session-invites:*` channel is given. */
+function inviteAddress(
+  given: Record<string, unknown>,
+  channel: string
+): string {
+  const address = text(given, 'address', channel);
+  if (!isSessionAddress(address)) {
+    throw new Error(
+      `${channel} takes address as <AGENT_ULID>:<SESSION_ULID>, not ${JSON.stringify(address)}.`
+    );
+  }
+  return address;
+}
+
+/** `session-invites:list {address}`: a session's address. */
+export function readSessionInvitesAddress(value: unknown): string {
+  const channel = IPC.sessionInvitesList;
+  return inviteAddress(record(value, channel), channel);
+}
+
+/** `session-invites:make {address, client, sponsorUid, hours}`: whose agent is invited into which session, and for how long. */
+export function readSessionInviteMake(value: unknown): {
+  address: string;
+  client: string;
+  sponsorUid: string;
+  hours: number;
+} {
+  const channel = IPC.sessionInviteMake;
+  const given = record(value, channel);
+  const hours = given.hours;
+  if (typeof hours !== 'number' || !Number.isFinite(hours) || hours <= 0) {
+    throw new Error(
+      `${channel} takes hours as a number above 0, not ${JSON.stringify(hours)}.`
+    );
+  }
+  return {
+    address: inviteAddress(given, channel),
+    client: text(given, 'client', channel),
+    sponsorUid: typeof given.sponsorUid === 'string' ? given.sponsorUid : '',
+    hours,
+  };
+}
+
+/** `session-invites:revoke {address, uid}`: the session's address and the invite's ULID. */
+export function readSessionInviteRevoke(value: unknown): {
+  address: string;
+  uid: string;
+} {
+  const channel = IPC.sessionInviteRevoke;
+  const given = record(value, channel);
+  return {
+    address: inviteAddress(given, channel),
+    uid: text(given, 'uid', channel),
+  };
 }
 
 /** `session-sharing:save {address, sharing}`: the address and whom it is shared with, at each level. */

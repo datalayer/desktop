@@ -211,6 +211,32 @@ export function sessionSharedWith(
   );
 }
 
+/**
+ * The session's other writers, whose own agent may be invited too: its
+ * person and the people it is shared with to read and write, without the
+ * reader, each by the name IAM said.
+ *
+ * @param read - The session's sharing as read, with its names.
+ *
+ * @returns Each writer's uid and name, the session's person first.
+ */
+export function sessionWritersOf(
+  read: Extract<SessionSharingRead, { ok: true }>
+): Array<{ uid: string; name: string }> {
+  const uids = [
+    read.opener,
+    ...sessionSharedWith(read.sharing)
+      .filter(one => one.kind === 'user' && one.level === SESSION_WRITE)
+      .map(one => one.uid),
+  ];
+  return [...new Set(uids)]
+    .filter(uid => uid && uid !== read.me)
+    .map(uid => ({
+      uid,
+      name: principalNameOf(read.names, 'user', uid),
+    }));
+}
+
 /** The level a sharing names somebody at; `undefined` when it does not. */
 export function sessionLevelIn(
   sharing: SessionSharing,

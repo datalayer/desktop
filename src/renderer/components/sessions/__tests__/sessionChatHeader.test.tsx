@@ -202,4 +202,35 @@ describe('a session’s chat title bar', () => {
     expect(api.info).toHaveBeenCalledTimes(1);
     expect(api.info).toHaveBeenCalledWith(ADDRESS);
   });
+
+  it('lists the invites once as Share opens for whoever may share, and never for a reader', async () => {
+    const user = userEvent.setup();
+    const invites = {
+      list: vi.fn(async (_address: string) => []),
+      invite: vi.fn(),
+      revoke: vi.fn(),
+    };
+    const api = { ...apiOf(READ), invites };
+    const { unmount } = render(<Harness api={api} address={ADDRESS} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('header').textContent).not.toBe('loading')
+    );
+    expect(invites.list).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    await waitFor(() =>
+      expect(document.querySelector('[data-session-invites]')).not.toBeNull()
+    );
+    expect(invites.list).toHaveBeenCalledTimes(1);
+    expect(invites.list).toHaveBeenCalledWith(ADDRESS);
+    unmount();
+
+    const reader = { ...apiOf({ ...READ, mayShare: false }), invites };
+    render(<Harness api={reader} address={ADDRESS} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('header').textContent).not.toBe('loading')
+    );
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    expect(document.querySelector('[data-session-invites]')).toBeNull();
+    expect(invites.list).toHaveBeenCalledTimes(1);
+  });
 });

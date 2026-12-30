@@ -54,6 +54,8 @@ const KIND_WORDS: Record<SessionPrincipalKind, string> = {
 export interface SessionSharingDialogProps {
   /** The session's name, under the dialog's. */
   name: string;
+  /** *Add an agent*, drawn under the sharing for whoever may share; none otherwise. */
+  invites?: React.ReactNode;
   /** The read its chat's title bar holds; `null` while it is read. */
   read: SessionSharingRead | null;
   /** The service's sentence for the last change refused; `""` for none. */
@@ -79,7 +81,7 @@ export interface SessionSharingDialogProps {
 export function SessionSharingDialog(
   props: SessionSharingDialogProps
 ): React.JSX.Element {
-  const { name, read, refusal, saving, onChange, onClose } = props;
+  const { name, invites, read, refusal, saving, onChange, onClose } = props;
   const named = name || 'A conversation';
   return (
     <Dialog
@@ -113,6 +115,7 @@ export function SessionSharingDialog(
         ) : (
           <SharingRows read={read} saving={saving} onChange={onChange} />
         )}
+        {invites}
       </Box>
     </Dialog>
   );

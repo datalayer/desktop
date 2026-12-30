@@ -39,8 +39,14 @@ import {
   sessionSharingWith,
   sessionUidOf,
   mayRenameSession,
+  sessionWritersOf,
 } from '../../../shared/sessionSharing';
+import {
+  SessionInvites,
+  type SessionInviteWays,
+} from '@datalayer/agent-runtimes/lib/chat/base/SessionInvites';
 import type { SessionInfo } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
+import type { SessionInvite } from '@datalayer/agent-runtimes/lib/portable/teamMentions';
 import { SessionSharingDialog } from './SessionSharingDialog';
 
 /** What the chat's title bar is told of the session (agent-runtimes' `ChatSessionHeader`). */
@@ -69,6 +75,18 @@ export interface SessionSharingApi {
   info: (address: string) => Promise<SessionInfo>;
   /** Renames it; answers the name kept. */
   rename: (address: string, name: string) => Promise<string>;
+  /**
+   * Its invites, each call by the session's address: *Add an agent* in its
+   * Share, for whoever may share it. Unsaid, the section is not drawn.
+   */
+  invites?: {
+    list: (address: string) => Promise<SessionInvite[]>;
+    invite: (
+      address: string,
+      made: { client: string; sponsorUid: string; hours: number }
+    ) => Promise<{ invite: SessionInvite; code: string }>;
+    revoke: (address: string, uid: string) => Promise<SessionInvite>;
+  };
 }
 
 /**
@@ -175,9 +193,38 @@ export function useSessionChatHeader(
     [api, address, read, named]
   );
 
+  // Its invites, for whoever may share it: read in one request as Share
+  // opens, never again while it is open, and never polled.
+  const mayInvite = Boolean(open && api.invites && read?.ok && read.mayShare);
+  const ways = useMemo((): SessionInviteWays | undefined => {
+    const calls = api.invites;
+    return mayInvite && calls
+      ? {
+          list: () => calls.list(address),
+          invite: made => calls.invite(address, made),
+          revoke: uid => calls.revoke(address, uid),
+        }
+      : undefined;
+  }, [api, address, mayInvite]);
+  const listed = useMemo(() => {
+    const reading = ways?.list();
+    // The section says a refusal itself.
+    reading?.catch(() => undefined);
+    return reading;
+  }, [ways]);
+  const writers = useMemo(
+    () => (read?.ok ? sessionWritersOf(read) : []),
+    [read]
+  );
+
   const dialog = open ? (
     <SessionSharingDialog
       name={name}
+      invites={
+        ways ? (
+          <SessionInvites ways={ways} writers={writers} listed={listed} />
+        ) : null
+      }
       read={read}
       refusal={refusal}
       saving={saving}

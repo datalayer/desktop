@@ -5,8 +5,8 @@
 
 /**
  * Where a Datalayer session's title bar reads and changes it, in Desktop:
- * its sharing, its information and an ended session's rename through the
- * main process, which holds the token; a live session's rename on the
+ * its sharing, its invites, its information and an ended session's rename
+ * through the main process, which holds the token; a live session's rename on the
  * runtime that holds it (`PUT …/sessions/{uid}`), whose requests the main
  * process signs.
  *
@@ -37,6 +37,11 @@ export function desktopSessionApi(where: {
   return {
     read: calls.read,
     save: calls.save,
+    invites: {
+      list: calls.invites,
+      invite: calls.invite,
+      revoke: calls.revokeInvite,
+    },
     info: async address => sessionInfoOf(await calls.info(address)),
     rename: async (address, name) => {
       if (where.ended) {

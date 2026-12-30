@@ -429,6 +429,11 @@ const desktopAPI: DesktopAPI = {
     info: address => ipcRenderer.invoke(IPC.sessionInfoRead, { address }),
     renameEnded: (address, name) =>
       ipcRenderer.invoke(IPC.sessionRenameEnded, { address, name }),
+    invites: address => ipcRenderer.invoke(IPC.sessionInvitesList, { address }),
+    invite: (address, made) =>
+      ipcRenderer.invoke(IPC.sessionInviteMake, { address, ...made }),
+    revokeInvite: (address, uid) =>
+      ipcRenderer.invoke(IPC.sessionInviteRevoke, { address, uid }),
   },
   sharing: {
     services: item => ipcRenderer.invoke(IPC.sharingServices, item),
