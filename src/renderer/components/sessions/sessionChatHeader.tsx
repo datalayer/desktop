@@ -84,7 +84,7 @@ export interface SessionSharingApi {
     invite: (
       address: string,
       made: { client: string; sponsorUid: string; hours: number }
-    ) => Promise<{ invite: SessionInvite; code: string }>;
+    ) => Promise<{ invite: SessionInvite }>;
     revoke: (address: string, uid: string) => Promise<SessionInvite>;
   };
 }

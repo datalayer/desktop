@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.24
+
+- **Sessions: an agent of your own joins with its machine's key, and no code**: *Add an agent* in a session's Share makes the invite and shows the setup to paste, which holds the session's address and nothing secret, with the command its person runs once on the agent's machine, signed in, to approve that machine (`agent sessions setup <address> --client <client>`). The one-time code is gone. An invite listed says so while it waits for its machine's approval. It takes `agent` (agent-runtimes) 1.14.29 or later on the agent's machine.
+- `@datalayer/agent-runtimes` 1.14.29.
+
 ## 0.1.23
 
 - **Team Sessions**, as on the web, in the chat's title bar of a session on Datalayer: its **collaborators** (its person, whoever it is shared with, the agents taking part, a native agent that is away said *Away*), each drawn as on the rest of Datalayer — picture, name, and the details of a person, a team or an organization on a click; the **(i)** button, which opens the session's information in an overlay; and the session's **name**, edited in place.

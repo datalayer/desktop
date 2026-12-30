@@ -185,7 +185,7 @@ describe('a session’s sharing in the main process', () => {
     };
     const fetched = vi.fn(async (_url: string, init?: RequestInit) =>
       init?.method === 'POST'
-        ? Response.json({ invite, code: 'dlai_x7Q2' })
+        ? Response.json({ invite })
         : init?.method === 'DELETE'
           ? Response.json({ invite: { ...invite, revoked: true } })
           : Response.json({ invites: [invite] })
@@ -202,7 +202,9 @@ describe('a session’s sharing in the main process', () => {
       sponsorUid: '',
       hours: 4,
     });
-    expect(made).toMatchObject({ code: 'dlai_x7Q2', invite: { uid: 'I1' } });
+    // The invite and nothing else: no code is answered, none is passed on.
+    expect(Object.keys(made as object)).toEqual(['invite']);
+    expect(made).toMatchObject({ invite: { uid: 'I1' } });
     const revoked = await handlers.get(IPC.sessionInviteRevoke)!(null, {
       address: ADDRESS,
       uid: 'I1',
