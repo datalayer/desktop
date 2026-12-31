@@ -86,7 +86,6 @@ runs:
         {
           echo "electron=$(dev electron)"
           echo "builder=$(dev electron-builder)"
-          echo "playwright=$(dev @playwright/test)"
         } >> "$GITHUB_OUTPUT"
 
     # Electron's binaries and electron-builder's tools (NSIS, AppImage,
@@ -108,11 +107,11 @@ runs:
 
     # The app's JavaScript is built elsewhere and electron-builder packages
     # the production dependencies only, so nothing else is installed: a few
-    # packages, from the registry, in seconds on every OS.
+    # packages, from the registry, in seconds on every OS. package.json is
+    # cut down in this checkout for it (packaging-manifest.mjs says why).
     - name: Install the production dependencies, electron-builder and Playwright
       if: inputs.mode == 'package'
       shell: bash
       run: |
-        npm install --omit=dev --no-audit --no-fund --no-save \
-          "electron-builder@${{ steps.versions.outputs.builder }}" \
-          "@playwright/test@${{ steps.versions.outputs.playwright }}"
+        node .github/actions/setup-environment/packaging-manifest.mjs
+        npm install --no-audit --no-fund

@@ -45,7 +45,16 @@ npm run test:e2e       # tests/e2e/*.e2e.ts, one Electron at a time
 xvfb-run -a npm run test:e2e   # on Linux without a display
 ```
 
-The app is launched from its build by `tests/e2e/app.ts` with the stub `agent` (`tests/mocks/agent`, a Node script answering `--version`, `serve`, the sessions, harnesses and approvals routes from fixtures) on `PATH`, and the stub IAM and landing (`tests/mocks/iam.ts`) as `DATALAYER_IAM_URL` and `DATALAYER_LANDING_URL`; the user data folder is a temporary one (`DATALAYER_DESKTOP_USER_DATA`). Nothing needs an account, Python or a model. With `ELECTRON_RENDERER_URL=http://localhost:5173` and `npx electron-vite dev --rendererOnly` running, the suite drives the development renderer instead of the bundle (a machine whose shell sets `ELECTRON_RUN_AS_NODE` is handled by the fixture). CI runs it on ubuntu (`test.yml`, the *E2E Tests* job) after the unit job.
+The app is launched from its build by `tests/e2e/app.ts` with the stub `agent` (`tests/mocks/agent`, a Node script answering `--version`, `serve`, the sessions, harnesses and approvals routes from fixtures) on `PATH`, and the stub IAM and landing (`tests/mocks/iam.ts`) as `DATALAYER_IAM_URL` and `DATALAYER_LANDING_URL`; the user data folder is a temporary one (`DATALAYER_DESKTOP_USER_DATA`). Nothing needs an account, Python or a model. With `ELECTRON_RENDERER_URL=http://localhost:5173` and `npx electron-vite dev --rendererOnly` running, the suite drives the development renderer instead of the bundle (a machine whose shell sets `ELECTRON_RUN_AS_NODE` is handled by the fixture).
+
+The same suite drives the packaged app, what a user installs (the asar and the modules electron-builder packaged), when `DATALAYER_DESKTOP_E2E_EXECUTABLE` names its executable:
+
+```bash
+npm run build && npm run package:dir     # dist-electron/linux-unpacked, win-unpacked or mac-universal (package:dir:mac)
+DATALAYER_DESKTOP_E2E_EXECUTABLE="$(node scripts/packaged-executable.mjs)" npm run test:e2e
+```
+
+CI runs it that way on Linux, Windows and macOS (`build.yml`, the *Package and e2e* jobs), and a release runs it on each platform's packaged app before its installers are uploaded.
 
 ### 3. Check the Results
 

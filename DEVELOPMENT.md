@@ -955,7 +955,7 @@ npm run build
 
 **Steps**:
 1. TypeScript type checking (`tsc --noEmit`)
-2. Vite builds all three targets (main, preload, renderer)
+2. `npm run build:bundle`: Pyodide is fetched, then Vite builds all three targets (main, preload, renderer)
 
 ```bash
 npm run dist:mac-universal  # or dist:win, dist:linux
@@ -1606,66 +1606,49 @@ The project uses GitHub Actions for continuous integration and deployment. All w
 
 ### Available Workflows
 
-#### 1. Tests (`test.yml`)
+A pull request to `main` and a push to `main` run three workflows side by side, each of them under five minutes; a newer push cancels the runs it supersedes.
 
-**Triggers**: Push to main, pull requests, manual dispatch
+#### 1. Code Quality (`code-quality.yml`)
 
-**Jobs**:
-- **unit-tests**: Runs Vitest unit tests on Ubuntu
-- **integration-tests**: Runs integration tests on Ubuntu
-- **e2e-tests**: Runs Playwright E2E tests on Ubuntu, macOS, and Windows
-- **coverage**: Generates coverage report and checks thresholds
+One job, **Format, Lint and Type Check**: `npm run format:check`, `npm run lint -- --max-warnings 0`, `npm run type-check`, each run whatever the others say.
 
-**Commands**:
-```bash
-npm run test:unit        # Unit tests only
-npm run test:integration # Integration tests only
-npm run test:e2e        # E2E tests with Playwright
-npm run test:coverage   # All tests with coverage
-```
+#### 2. Tests (`test.yml`)
 
-**Coverage Thresholds**:
-- Lines: 60%
-- Functions: 60%
-- Branches: 55%
-- Statements: 60%
+**Unit Tests**: `npm run test:unit` (Vitest, the `main` and `unit` projects). The e2e suite is the Build workflow's.
 
-#### 2. Build (`build.yml`)
+#### 3. Build (`build.yml`)
 
-**Triggers**: Push to main, pull requests, tags, manual dispatch
-
-**Jobs**:
-- **Build app (JS)**: on Linux, `npm run build` (type check, then electron-vite builds main, preload and renderer) once; `dist/` is uploaded as the `app-dist` artifact
-- **Build linux (x64)**, **Build win (x64)**, **Build mac (universal)**: each installs its platform's dependencies, downloads `dist/` and only packages it (`npm run package:linux`, `package:win`, `package:mac`)
+- **Build app (JS)**: on Linux, `npm run build:bundle` (electron-vite builds main, preload and renderer; the type check is Code Quality's) once; `dist/` is uploaded as the `app-dist` artifact
+- **Package and e2e linux (x64)**, **win (x64)**, **mac (universal)**: each installs the production dependencies, electron-builder and Playwright only, downloads `dist/`, packages the unpacked app (`npm run package:dir`, `package:dir:mac`) and runs the e2e suite on that packaged app (`DATALAYER_DESKTOP_E2E_EXECUTABLE`)
 
 macOS ships one universal build (Intel + Apple Silicon); there are no separate x64 or arm64 builds.
 
-**Artifacts**: Generated installers (.dmg, .exe, .AppImage, .deb, .rpm)
+What runs where:
 
-#### 3. Code Quality (`code-quality.yml`)
+| | Pull request, push to `main` | Manual run, nightly run | Release (tag) |
+| --- | --- | --- | --- |
+| Format, lint, type check, unit tests | yes | yes | lint and type check |
+| App build (electron-vite) | yes | yes | yes |
+| Unpacked app per platform + e2e suite on it | yes | yes | yes |
+| Installers (AppImage, NSIS `.exe`, universal `.dmg` and `.zip`) | no | yes, as artifacts | yes, published |
+| Dependencies | cached `node_modules`, brought to `package.json` | nightly: fresh from the registry | fresh from the registry |
 
-**Triggers**: Push to main, pull requests, manual dispatch
-
-**Jobs**:
-- **format-check**: Prettier formatting validation
-- **lint-check**: ESLint with `--max-warnings 0`
-- **type-check**: TypeScript type checking
+The nightly run (03:17 UTC) of the three workflows installs every dependency from the registry with nothing restored: it says when a fresh install stops working before a release finds out, and the tree it resolved is saved for the day's runs.
 
 #### 4. Documentation (`docs.yml`)
 
-**Triggers**: Push to main, pull requests, manual dispatch
+**Triggers**: Push to main, manual dispatch
 
-**Output**: TypeDoc API documentation deployed to Netlify
+**Output**: TypeDoc API documentation deployed to GitHub Pages
 
 #### 5. Release (`release.yml`)
 
-**Triggers**: Push tags matching `v*` pattern
+**Triggers**: Push tags matching `v*.*.*`
 
 **Process**:
-1. Checks the tag against `package.json`, lints and builds the app's JavaScript once, then packages it for Linux, Windows and macOS (universal)
-2. Creates GitHub Release
-3. Uploads installers as release assets
-4. Auto-generates changelog
+1. Installs fresh, checks the tag against `package.json`, lints, type-checks and builds the app's JavaScript once
+2. On Linux, Windows and macOS (universal) in parallel: packages the installers, runs the e2e suite on the packaged app, uploads the installers
+3. Creates the GitHub Release with the installers and the notes of `CHANGELOG.md`
 
 ### Running CI Locally
 
@@ -1699,10 +1682,18 @@ npm run dist:mac-universal
 
 ### Workflow Configuration
 
-All workflows use the reusable action `.github/actions/setup-environment` which:
-1. Sets up Node.js 22, with the npm cache keyed on `package.json` (no lockfile is committed)
-2. Restores Electron's and electron-builder's download caches, keyed on the OS and the Electron version
-3. Installs the desktop dependencies with `npm install` (`--force` on Windows)
+The workflows share two actions.
+
+`.github/actions/setup-environment` sets up Node.js 22 and installs, in one of two modes:
+
+- **full** (checks, tests, the app's build): no lockfile is committed, so a cold `npm install` resolves some 2 900 packages in two minutes and more. `node_modules` is cached instead: the newest saved tree is restored and `npm install` only brings it to what `package.json` asks (the bumped packages, or nothing). The cache is saved by the *Build app (JS)* job when the install changed the tree; `fresh: 'true'` (the nightly run, a release) restores nothing.
+- **package** (the platform jobs): the production dependencies, electron-builder and Playwright, from the registry, in seconds; Electron's and electron-builder's downloads are cached by OS and version.
+
+`.github/actions/package-app` packages the `app-dist` artifact for the runner's platform (the unpacked app, or the installers with `installers: 'true'`), runs the e2e suite on the packaged app and uploads the installers.
+
+#### `dependencies` are what the main process loads
+
+`package.json`'s `dependencies` are the packages the main process loads from `node_modules` at run time (`electron-log`, `ws`, `react`), and only them: electron-vite leaves them out of the main bundle and electron-builder packages them in the app. Everything else — the renderer's packages, and the Datalayer packages the main process imports — is bundled by Vite and is a `devDependency`. A package listed under `dependencies` that the main process does not load only makes the app larger and its packaging slower (the renderer's packages, listed there, made a 900 MB installer and a 33-minute macOS packaging). The e2e suite on the packaged app is the check: a module the main process needs and the app does not hold fails its launch.
 
 The Datalayer packages (`@datalayer/core`, `@datalayer/agent-runtimes`, `@datalayer/jupyter-react`, ...) are the published npm releases pinned in `package.json`; no sibling checkout is cloned or built.
 
