@@ -21,6 +21,17 @@ inputs:
     description: 'Node.js version to use'
     required: false
     default: '22'
+  shard:
+    description: >-
+      Which part of the e2e suite this job runs when the suite is split over
+      several jobs of the platform ('1' of shards '2'); empty for the whole
+      suite.
+    required: false
+    default: ''
+  shards:
+    description: 'Over how many jobs the suite is split'
+    required: false
+    default: ''
   wait-for-app-job:
     description: >-
       The name of the job of this run that builds the app, when this job
@@ -42,6 +53,13 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
         mode: package
+
+    - name: Install a display and Electron's libraries
+      if: inputs.platform == 'linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64
 
     - name: Wait for the app build
       if: inputs.wait-for-app-job != ''
@@ -74,13 +92,6 @@ runs:
           npm run package:dir
         fi
 
-    - name: Install a display and Electron's libraries
-      if: inputs.platform == 'linux'
-      shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64
-
     # The packaged app (its asar, the modules electron-builder packaged),
     # launched with the stub agent and the stub IAM: no Datalayer account,
     # no Python.
@@ -90,10 +101,14 @@ runs:
         DATALAYER_DESKTOP_E2E_EXECUTABLE="$(node scripts/packaged-executable.mjs)"
         export DATALAYER_DESKTOP_E2E_EXECUTABLE
         echo "Driving $DATALAYER_DESKTOP_E2E_EXECUTABLE"
+        shard=()
+        if [ -n "${{ inputs.shard }}" ]; then
+          shard=(-- "--shard=${{ inputs.shard }}/${{ inputs.shards }}")
+        fi
         if [ "${{ inputs.platform }}" = "linux" ]; then
-          xvfb-run -a --server-args="-screen 0 1600x1000x24" npm run test:e2e
+          xvfb-run -a --server-args="-screen 0 1600x1000x24" npm run test:e2e "${shard[@]}"
         else
-          npm run test:e2e
+          npm run test:e2e "${shard[@]}"
         fi
 
     - name: Upload the installers
@@ -113,7 +128,7 @@ runs:
       if: failure()
       uses: actions/upload-artifact@v4
       with:
-        name: package-failure-${{ inputs.platform }}-${{ inputs.arch }}
+        name: package-failure-${{ inputs.platform }}-${{ inputs.arch }}${{ inputs.shard != '' && format('-{0}of{1}', inputs.shard, inputs.shards) || '' }}
         path: |
           test-results/
           npm-debug.log

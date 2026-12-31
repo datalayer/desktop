@@ -78,7 +78,7 @@ jobs:
   # itself up while the app is built and waits for its artifact, so the run
   # lasts the build plus the packaging and the suite, with no second queue.
   package:
-    name: Package and e2e ${{ matrix.platform }} (${{ matrix.arch }})
+    name: Package and e2e ${{ matrix.platform }} (${{ matrix.arch }}${{ matrix.shard && format(', e2e {0}/{1}', matrix.shard, matrix.shards) || '' }})
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -92,10 +92,21 @@ jobs:
             platform: win
             arch: x64
 
-          # macOS Universal (Intel + Apple Silicon): the only macOS build
+          # macOS Universal (Intel + Apple Silicon): the only macOS build.
+          # An app takes several seconds to launch there, so the suite is
+          # split over two jobs (every test runs, in one or the other); the
+          # first one also builds the installers when they are asked for.
           - os: macos-latest
             platform: mac
             arch: universal
+            shard: '1'
+            shards: '2'
+
+          - os: macos-latest
+            platform: mac
+            arch: universal
+            shard: '2'
+            shards: '2'
 
     runs-on: ${{ matrix.os }}
 
@@ -108,7 +119,9 @@ jobs:
         with:
           platform: ${{ matrix.platform }}
           arch: ${{ matrix.arch }}
-          installers: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
+          installers: ${{ (github.event_name == 'workflow_dispatch' || github.event_name == 'schedule') && (matrix.shard || '1') == '1' }}
+          shard: ${{ matrix.shard }}
+          shards: ${{ matrix.shards }}
           wait-for-app-job: 'Build app (JS)'
 
   test-artifacts:
