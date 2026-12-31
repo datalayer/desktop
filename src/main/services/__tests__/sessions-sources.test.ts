@@ -48,6 +48,7 @@ const RECORDED = {
       agent: 'shield-mvp-codex',
       harness: 'codex',
       state: 'open',
+      mode: 'session',
       turn: '',
       held: false,
       turns: 5,
@@ -78,6 +79,7 @@ const LOCAL = {
       agent: 'shield-mvp-claude-code',
       harness: 'claude-code',
       state: 'open',
+      mode: 'team',
       turn: 'waiting',
       held: true,
       turns: 1,
@@ -92,6 +94,7 @@ const LOCAL = {
       agent: 'shield-mvp-codex',
       harness: 'codex',
       state: 'open',
+      mode: 'team',
       turn: '',
       held: false,
       turns: 3,
@@ -188,9 +191,12 @@ describe('the two sources', () => {
     ]);
     const [datalayer, local] = listed.places;
     expect(datalayer?.groups[0]?.sessions[0]?.row.uid).toBe('e67a52b2');
+    // Each row's mode is the one its place said.
+    expect(datalayer?.groups[0]?.sessions[0]?.row.mode).toBe('session');
     expect(datalayer?.note).toBe('');
     const rows = local?.groups.flatMap(group => group.sessions) ?? [];
     expect(rows.map(row => row.row.uid)).toEqual(['7d2c4b10', 'e15ewh3r']);
+    expect(rows.map(row => row.row.mode)).toEqual(['team', 'team']);
     // The held row's folder, read again at GET …/sessions/{uid} before 1.5.71.
     expect(rows[0]?.workspace).toBe('/home/ada/project');
     expect(rows[0]?.elsewhere).toBe(false);
@@ -212,6 +218,48 @@ describe('the two sources', () => {
       ['7d2c4b10', 'waiting'],
       ['e15ewh3r', ''],
     ]);
+  });
+
+  it('says a session that names no mode in its place’s note, and lists none of that place: no mode is assumed', async () => {
+    const create = await load();
+    const { mode: _mode, ...modeless } = RECORDED.sessions[0];
+    const sources = create({
+      signedIn: () => ({
+        token: 'jwt',
+        aiAgentsUrl: 'https://run1.datalayer.run',
+      }),
+      runtimes: () => [RUNTIME],
+      folders: () => ({
+        folders: ['/home/ada/project'],
+        last: '/home/ada/project',
+      }),
+      fetch: fetchOf(
+        {
+          'https://run1.datalayer.run/api/ai-agents/v1/agents/sessions': {
+            sessions: [modeless],
+            has_more: false,
+          },
+          'http://127.0.0.1:41231/api/v1/runtime-agents': AGENTS,
+          [`http://127.0.0.1:41231/api/v1/agents/${CLAUDE}/sessions`]: {
+            sessions: [{ ...LOCAL.sessions[0], mode: 'pair' }],
+          },
+          [`http://127.0.0.1:41231/api/v1/agents/${CODEX}/sessions`]:
+            sessionsOf(CODEX),
+        },
+        []
+      ),
+      log: vi.fn(),
+    });
+    const [datalayer, local] = (await sources.list()).places;
+    expect(datalayer?.groups).toEqual([]);
+    expect(datalayer?.note).toContain(
+      'A session says its mode (team or session); this one says none.'
+    );
+    expect(local?.groups).toEqual([]);
+    expect(local?.note).toContain(
+      'A session\'s mode is one of team, session, not "pair".'
+    );
+    expect(sources.lastRows()).toEqual([]);
   });
 
   it('says signed out, no session on this machine yet, and a runtime that did not answer, in one note each', async () => {

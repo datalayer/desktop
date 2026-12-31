@@ -92,6 +92,7 @@ const entry = (
     agentspec: { id: 'writer', name: 'Writer' },
     name: 'A talk',
     state: 'open',
+    mode: 'team',
     turn: '',
     held: place.kind === 'local' ? true : null,
     runs_on:
@@ -209,6 +210,7 @@ describe('the lists', () => {
                 uid: 'REMOTE',
                 agentspec_uid: APP,
                 agent: 'bills-reviewer',
+                mode: 'session',
                 turns: 3,
               },
               { kind: 'datalayer' }
@@ -223,6 +225,7 @@ describe('the lists', () => {
       uid: 'REMOTE',
       application: APP,
       agentSaid: 'bills-reviewer',
+      mode: 'session',
       turns: 3,
       lineageSaid: '',
       startedAt: '2026-12-20T10:00:00Z',
@@ -348,7 +351,12 @@ describe('the verbs', () => {
         });
       }
       return new Response(
-        JSON.stringify({ uid: 'REMOTE', agent_uid: AGENT, state: 'open' }),
+        JSON.stringify({
+          uid: 'REMOTE',
+          agent_uid: AGENT,
+          state: 'open',
+          mode: 'team',
+        }),
         { status: 200, headers: { 'Content-Type': 'application/json' } }
       );
     });

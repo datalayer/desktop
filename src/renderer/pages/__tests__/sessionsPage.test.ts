@@ -27,6 +27,7 @@ import {
   entriesByUid,
   folderNameOf,
   localPlaceOf,
+  modeInFront,
   newSessionOn,
   openDecision,
   PAGE_SIZE,
@@ -52,6 +53,7 @@ function listed(raw: Record<string, unknown>, workspace = '') {
     row: sessionRowOf({
       uid: 's-1',
       state: 'open',
+      mode: 'team',
       turn: 'idle',
       held: true,
       agent: 'shield-mvp-claude-code',
@@ -239,7 +241,16 @@ describe('opening a row', () => {
       agent: 'shield-mvp-claude-code',
       agentUid: '01JQ0000000000000000000AAA',
       place: LOCAL,
+      mode: 'team',
     });
+    // The row's mode, whichever it is: none is assumed.
+    expect(
+      openDecision(
+        entry({ mode: 'session' }, LOCAL, '/home/me/work/app'),
+        RUNNING,
+        []
+      ).target
+    ).toMatchObject({ mode: 'session' });
     expect(decision.said).toBe(
       'Fix the tests (Open): its conversation is open here.'
     );
@@ -308,7 +319,12 @@ describe('opening a row', () => {
       kind: 'datalayer',
       uid: 's-1',
       handle: { uid: 'd-1', agentId: 'agent-1' },
+      mode: 'team',
     });
+    expect(
+      openDecision(entry({ mode: 'session' }, DATALAYER), RUNNING, [alwaysOn])
+        .target
+    ).toMatchObject({ mode: 'session' });
     const refused = openDecision(entry({}, DATALAYER), RUNNING, [closed]);
     expect(refused.target).toBeNull();
     expect(refused.said).toBe(SESSIONS_WORDS.noDeployment('Fix the tests'));
@@ -349,8 +365,25 @@ describe('a new session on a running agent of Home', () => {
       state: 'open',
       name: 'Analyst',
       handle: { uid: 'd-Analyst' },
+      // Team mode when the person chose none.
+      mode: 'team',
     });
-    expect(decision.said).toBe(SESSIONS_WORDS.newSessionOn('Analyst'));
+    expect(decision.said).toBe(
+      'A new session on Analyst, in team mode: its first message opens it.'
+    );
+  });
+
+  it('starts in the mode the person chose', () => {
+    const decision = newSessionOn(
+      {
+        name: 'analyst',
+        url: 'https://run1.datalayer.run/agent-runtimes/runtime-b/',
+      },
+      choices,
+      'session'
+    );
+    expect(decision.target).toMatchObject({ uid: '', mode: 'session' });
+    expect(decision.said).toBe('A new session on Analyst, in session mode.');
   });
 
   it('says so, with no target, for an agent the chat here does not talk to', () => {
@@ -366,5 +399,31 @@ describe('a new session on a running agent of Home', () => {
     expect(
       newSessionOn({ name: 'Scratch', url: '' }, [talk('', 'Empty')]).target
     ).toBeNull();
+  });
+});
+
+describe('the mode of the session in front', () => {
+  const entries = entriesByUid(
+    mergePlaces([
+      {
+        place: DATALAYER,
+        sessions: [listed({ uid: 'listed', mode: 'session' })],
+      },
+    ])
+  );
+
+  it('is what the list says of it, once it lists it', () => {
+    expect(modeInFront({ uid: 'listed', mode: 'team' }, entries)).toBe(
+      'session'
+    );
+    expect(modeInFront({ uid: 'listed', mode: null }, entries)).toBe('session');
+  });
+
+  it('is what it was opened with until then, and none while nothing said it', () => {
+    expect(modeInFront({ uid: 'unlisted', mode: 'team' }, entries)).toBe(
+      'team'
+    );
+    expect(modeInFront({ uid: '', mode: 'session' }, entries)).toBe('session');
+    expect(modeInFront({ uid: 'unlisted', mode: null }, entries)).toBeNull();
   });
 });

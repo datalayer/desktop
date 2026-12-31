@@ -24,6 +24,8 @@
 import { AGENT_SCHEMA } from '@datalayer/agent-runtimes/lib/agents/agents/agentspec';
 import { sessionsPathOf } from '@datalayer/agent-runtimes/lib/portable/addresses';
 import type { AgUiEvent } from '@datalayer/agent-runtimes/lib/portable/agui';
+import type { SessionMode } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
+import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import type { ProtocolConfig } from '@datalayer/agent-runtimes/lib/types/protocol';
 
@@ -247,8 +249,44 @@ export function sessionUidOfEvents(events: readonly AgUiEvent[]): string {
     }
   }
   throw new Error(
-    'The local runtime opened no session: its answer names no session uid.'
+    'The runtime opened no session: its answer names no session uid.'
   );
+}
+
+/**
+ * A session opened on a runtime in the mode said, silent (no turn): the one
+ * request that creates it says its mode, which it keeps for its life, and
+ * its uid is read from the `agent.session` event that answers.
+ *
+ * @param where - The runtime, its agent, the mode and a `fetch` that streams.
+ * @param where.baseUrl - The runtime's agent-runtimes address.
+ * @param where.agentUid - The agent's ULID on it.
+ * @param where.mode - The session's mode: team mode or session mode.
+ * @param where.fetch - A `fetch` whose response body streams; nothing is
+ * signed here (a local runtime is this machine's own, and the main process
+ * signs the requests to a runtime on Datalayer).
+ *
+ * @returns The session's uid.
+ *
+ * @throws The runtime's refusal, or an error when its answer names no session.
+ */
+export async function openSessionIn(where: {
+  baseUrl: string;
+  agentUid: string;
+  mode: SessionMode;
+  fetch: typeof fetch;
+}): Promise<string> {
+  const events: AgUiEvent[] = [];
+  await agentSessionsClient({
+    baseUrl: where.baseUrl,
+    agentUid: where.agentUid,
+    getAccessToken: () => undefined,
+    fetch: where.fetch,
+  }).start(
+    { opener: '', mode: where.mode },
+    { onEvent: event => events.push(event) }
+  );
+  return sessionUidOfEvents(events);
 }
 
 /**

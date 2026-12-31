@@ -150,6 +150,7 @@ function plantedSessions(): Row[] {
     sessionRow({
       uid: 'stub00000001',
       state: 'paused',
+      mode: 'team',
       agent: 'default',
       agentspec: BLANK_APP,
       name: 'Rename the helpers',
@@ -161,6 +162,7 @@ function plantedSessions(): Row[] {
     sessionRow({
       uid: 'stub00000002',
       state: 'ended',
+      mode: 'session',
       agent: 'default',
       agentspec: BLANK_APP,
       name: 'Add the changelog',
@@ -172,10 +174,21 @@ function plantedSessions(): Row[] {
   ];
 }
 
+/** The modes a session is created in. */
+const MODES = ['team', 'session'];
+
+/** The refusal of a mode that is none, as the runtime words it. */
+const notAMode = (said: unknown): string =>
+  said === undefined || said === null
+    ? 'A session says its mode (team or session); this one says none.'
+    : `A session's mode is one of team, session, not ${JSON.stringify(said)}.`;
+
 /** One row as `GET …/sessions` describes it (`describe()`). */
 function sessionRow(given: {
   uid: string;
   state: string;
+  /** Its mode, fixed since it was created: every session says one. */
+  mode: string;
   agent: string;
   agentspec: Row;
   name: string;
@@ -197,6 +210,7 @@ function sessionRow(given: {
     opened_by: { kind: 'person', uid: 'person-1' },
     user: null,
     state: given.state,
+    mode: given.mode,
     turn: 'idle',
     held: given.state === 'open',
     harness: given.harness,
@@ -348,12 +362,20 @@ function serve(): Promise<void> {
           detail: `There is no agent ${agentRoutes[1]} on this runtime.`,
         });
       }
-      /** A session as an SSE answer: its `agent.session` event. */
+      /**
+       * A session as an SSE answer, as the runtime streams an opening with
+       * no turn: its `agent.session` event, then a run started and finished.
+       */
       const streamed = (session: Row) => {
         response.writeHead(200, { 'Content-Type': 'text/event-stream' });
-        response.write(
-          `data: ${JSON.stringify({ type: 'CUSTOM', name: 'agent.session', value: session })}\n\n`
-        );
+        const run = { threadId: session.uid, runId: `run-${session.uid}` };
+        for (const event of [
+          { type: 'CUSTOM', name: 'agent.session', value: session },
+          { type: 'RUN_STARTED', ...run },
+          { type: 'RUN_FINISHED', ...run },
+        ]) {
+          response.write(`data: ${JSON.stringify(event)}\n\n`);
+        }
         response.end();
       };
       /** A session's conversation, exported whole. */
@@ -361,7 +383,11 @@ function serve(): Promise<void> {
         address: session.address,
         agent_uid: AGENT_UID,
         session_uid: session.uid,
-        details: { name: session.name, agent: session.agent },
+        details: {
+          name: session.name,
+          agent: session.agent,
+          mode: session.mode,
+        },
         revision: `rev-${session.turns}`,
         messages: messages.get(String(session.uid)) || [],
         usage: {},
@@ -371,9 +397,15 @@ function serve(): Promise<void> {
         const asked = JSON.parse((await body(request)) || '{}');
         const agentspec = configured[configured.length - 1];
         const uid = String(asked.session_uid || newUid());
+        // Team mode when none is said, as the runtime creates a session.
+        const mode = asked.mode ?? 'team';
+        if (!MODES.includes(mode)) {
+          return json(422, { detail: notAMode(mode) });
+        }
         const session = sessionRow({
           uid,
           state: 'open',
+          mode,
           agent: 'default',
           agentspec,
           name: String(asked.name || agentspec.name),
@@ -425,9 +457,14 @@ function serve(): Promise<void> {
             });
           }
           const details = (exported.details as Row) || {};
+          // An export says its session's mode: none is assumed.
+          if (!MODES.includes(details.mode as string)) {
+            return json(422, { detail: notAMode(details.mode) });
+          }
           const imported = sessionRow({
             uid,
             state: 'paused',
+            mode: String(details.mode),
             agent: 'default',
             agentspec: configured[configured.length - 1],
             name: String(details.name || 'Imported session'),
@@ -465,8 +502,7 @@ function serve(): Promise<void> {
         }
         if (method === 'PUT' && !verb) {
           const asked = JSON.parse((await body(request)) || '{}');
-          session.name =
-            String(asked.name || '').slice(0, 200) || session.name;
+          session.name = String(asked.name || '').slice(0, 200) || session.name;
           return json(200, session);
         }
         if (method === 'DELETE' && !verb) {
@@ -503,9 +539,15 @@ function serve(): Promise<void> {
         if (method === 'POST' && verb === 'fork') {
           const asked = JSON.parse((await body(request)) || '{}');
           const at = Number(asked.at ?? (messages.get(uid) || []).length);
+          // In its source's mode, unless another is said.
+          const mode = asked.mode ?? session.mode;
+          if (!MODES.includes(mode)) {
+            return json(422, { detail: notAMode(mode) });
+          }
           const fork = sessionRow({
             uid: newUid(),
             state: 'open',
+            mode,
             agent: String(session.agent),
             agentspec: session.agentspec as Row,
             name: String(asked.name || session.name),

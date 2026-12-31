@@ -58,6 +58,10 @@ async function openFirstSession(launched: LaunchedApp): Promise<void> {
   await expect(window.getByText('The stub answers.').first()).toBeVisible({
     timeout: 60_000,
   });
+  // Its chat's title bar says its mode, from the row already read.
+  await expect(
+    window.locator('[data-session-header-bar] [data-session-mode="team"]')
+  ).toHaveCount(1);
 }
 
 /** Clicks a menu's entry in the main process, as a person would. */
@@ -121,6 +125,13 @@ test('the Sessions page lists this machine’s sessions, and a row opens in the 
   await expect(page.locator('[data-session-row="stub00000002"]')).toContainText(
     'Add the changelog'
   );
+  // Each row says its session's mode, as the runtime listed it.
+  await expect(first.locator('[data-session-mode="team"]')).toHaveCount(1);
+  await expect(
+    page.locator(
+      '[data-session-row="stub00000002"] [data-session-mode="session"]'
+    )
+  ).toHaveCount(1);
   await expect(page.getByText(/on this machine/).first()).toBeVisible();
   // The page drew its groups — a place and its application, as headings.
   await expect(

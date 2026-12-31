@@ -22,9 +22,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Box, Button, Dialog, Flash, Text } from '@primer/react';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
-import { type AgUiEvent } from '@datalayer/agent-runtimes/lib/portable/agui';
-import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
 import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
+import {
+  DEFAULT_SESSION_MODE,
+  type SessionMode,
+} from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import type {
   HarnessCheckResult,
   LocalRuntimeInfo,
@@ -37,13 +39,14 @@ import {
 import ApplicationPicker from './ApplicationPicker';
 import FolderPicker from './FolderPicker';
 import HarnessPicker from './HarnessPicker';
+import SessionModeChoice from './SessionModeChoice';
 import {
   agentIdOf,
   appChoices,
   CONFIGURE_PATH,
   configureBody,
   runtimeRefusal,
-  sessionUidOfEvents,
+  openSessionIn,
   WORK_IN_FOLDER_WORDS,
 } from './workInFolder';
 
@@ -82,6 +85,8 @@ export function WorkInFolderDialog(
   const [check, setCheck] = useState<HarnessCheckResult | null>(null);
   const [checking, setChecking] = useState(false);
   const [application, setApplication] = useState(0);
+  // The session's mode, fixed once it starts: team mode unless the person picks the other.
+  const [mode, setMode] = useState<SessionMode>(DEFAULT_SESSION_MODE);
   const [busy, setBusy] = useState('');
   const [problem, setProblem] = useState('');
 
@@ -176,18 +181,12 @@ export function WorkInFolderDialog(
         baseUrl: runtime.url,
         agentId: agent,
       });
-      const client = agentSessionsClient({
+      const uid = await openSessionIn({
         baseUrl: runtime.url,
         agentUid,
-        getAccessToken: () => undefined,
+        mode,
         fetch: (input, init) => fetch(input, init),
       });
-      const events: AgUiEvent[] = [];
-      await client.start(
-        { opener: '' },
-        { onEvent: event => events.push(event) }
-      );
-      const uid = sessionUidOfEvents(events);
       const name =
         typeof spec.name === 'string' && spec.name ? spec.name : chosen.name;
       onStarted(
@@ -199,6 +198,7 @@ export function WorkInFolderDialog(
           place: localPlaceOf(runtime),
           name,
           state: 'open',
+          mode,
         },
         runtime
       );
@@ -207,7 +207,7 @@ export function WorkInFolderDialog(
     } finally {
       setBusy('');
     }
-  }, [runtime, chosen, choices, application, onStarted]);
+  }, [runtime, chosen, choices, application, mode, onStarted]);
 
   const blocked = Boolean(
     check && check.check.parts.some(part => part.blocking)
@@ -245,11 +245,20 @@ export function WorkInFolderDialog(
             onCheckAgain={() => void runCheck()}
           />
         ) : (
-          <ApplicationPicker
-            choices={choices}
-            picked={application}
-            onPick={setApplication}
-          />
+          <>
+            <ApplicationPicker
+              choices={choices}
+              picked={application}
+              onPick={setApplication}
+            />
+            <Box sx={{ mt: 3 }}>
+              <SessionModeChoice
+                mode={mode}
+                onPick={setMode}
+                disabled={Boolean(busy)}
+              />
+            </Box>
+          </>
         )}
         {busy ? (
           <Text as="p" sx={{ mt: 3, mb: 0, color: 'fg.muted' }}>

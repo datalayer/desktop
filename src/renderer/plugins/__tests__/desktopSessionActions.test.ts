@@ -35,6 +35,7 @@ const facts = (raw: Record<string, unknown> = {}) =>
   sessionRowOf({
     uid: 's-1',
     state: 'open',
+    mode: 'team',
     turn: 'idle',
     name: 'Fix the tests',
     agentspec_uid: 'app-1',

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.25
+
+- **A session has a mode: team mode or session mode.** Team mode is separate agents that message each other; session mode is one shared session. The mode is chosen when a session is created and kept for its life: *Work in a folder…* and *New session on Datalayer…* ask it (team mode unless you pick the other), and a new session in session mode on Datalayer is opened at once, in that mode. Every list says each session's mode (the Sessions page, Home, an agent's Activity), a chat's title bar says it after the session's name, and *Add an agent* says what the invited agent reads by it: the messages addressed to it in team mode, the whole session in session mode. A session whose place names no mode is not listed as one or the other: its place says so in a sentence.
+- **`agent` 1.14.32 or later on this machine**: the first whose sessions say their mode. An older one is refused when the app finds it, with the line that updates it (`uv tool install 'agent-runtimes[shield]'`).
+- **Local sessions can be talked to in the installed app.** The installed app admitted only the local runtimes running when its window loaded (its Content Security Policy), so a session in a folder opened after that could be listed and never answered. A runtime started later is now reached like the others.
+- **Windows: a stopped runtime stops, and the app quits.** A local runtime stopped from the app kept running on Windows, and kept the app from quitting.
+- **Much smaller installers**: an installer ships only what the app's main process loads; the rest is already in the app's bundle.
+- `@datalayer/agent-runtimes` 1.14.32.
+
 ## 0.1.24
 
 - **Sessions: an agent of your own joins with its machine's key, and no code**: *Add an agent* in a session's Share makes the invite and shows the setup to paste, which holds the session's address and nothing secret, with the command its person runs once on the agent's machine, signed in, to approve that machine (`agent sessions setup <address> --client <client>`). The one-time code is gone. An invite listed says so while it waits for its machine's approval. It takes `agent` (agent-runtimes) 1.14.29 or later on the agent's machine.

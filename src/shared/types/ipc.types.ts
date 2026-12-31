@@ -44,6 +44,7 @@ import type {
   HomeSession,
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
 import type { DecksMcpServer } from '@datalayer/agent-runtimes/lib/portable/decksServer';
+import type { SessionMode } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import type { DeploymentStateChange } from '../apps';
 import {
   FILE_KINDS,
@@ -371,6 +372,8 @@ export interface HomeSessionListed extends HomeSession {
   application: string;
   /** The agent bound to it, with its harness (`sessionAgentSaid`): *bills-reviewer*. */
   agentSaid: string;
+  /** Its mode, as its row said it: team mode or session mode, fixed since it was created. */
+  mode: SessionMode;
   /** The person's turns so far. */
   turns: number;
   /** Cloned or imported, in words (`sessionLineageSaid`); `''` otherwise. */

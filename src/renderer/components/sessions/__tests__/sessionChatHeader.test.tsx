@@ -21,7 +21,10 @@ import {
   type SessionSharingRead,
   sessionSharingOf,
 } from '../../../../shared/sessionSharing';
-import type { SessionInfo } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
+import type {
+  SessionInfo,
+  SessionMode,
+} from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import {
   type SessionSharingApi,
   useSessionChatHeader,
@@ -48,11 +51,18 @@ const READ: SessionSharingRead = {
 function Harness({
   api,
   address,
+  mode = 'team',
 }: {
   api: SessionSharingApi;
   address: string;
+  mode?: SessionMode | null;
 }): React.JSX.Element {
-  const { header, dialog } = useSessionChatHeader(api, address, 'A session');
+  const { header, dialog } = useSessionChatHeader(
+    api,
+    address,
+    'A session',
+    mode
+  );
   return (
     <ThemeProvider>
       <div data-testid="header">
@@ -63,6 +73,7 @@ function Harness({
             : header.members.map(m => `${m.name}:${m.role}`).join('|')}
       </div>
       <div data-testid="name">{header?.name}</div>
+      <div data-testid="mode">{header?.mode ?? 'unsaid'}</div>
       {header?.rename ? (
         <button type="button" onClick={() => void header.rename?.(' New ')}>
           rename
@@ -211,7 +222,9 @@ describe('a session’s chat title bar', () => {
       revoke: vi.fn(),
     };
     const api = { ...apiOf(READ), invites };
-    const { unmount } = render(<Harness api={api} address={ADDRESS} />);
+    const { unmount } = render(
+      <Harness api={api} address={ADDRESS} mode="session" />
+    );
     await waitFor(() =>
       expect(screen.getByTestId('header').textContent).not.toBe('loading')
     );
@@ -222,6 +235,10 @@ describe('a session’s chat title bar', () => {
     );
     expect(invites.list).toHaveBeenCalledTimes(1);
     expect(invites.list).toHaveBeenCalledWith(ADDRESS);
+    // What an invited agent reads is said by the session's mode.
+    expect(
+      document.querySelector('[data-session-invites-reads="session"]')
+    ).not.toBeNull();
     unmount();
 
     const reader = { ...apiOf({ ...READ, mayShare: false }), invites };
@@ -232,5 +249,32 @@ describe('a session’s chat title bar', () => {
     await user.click(screen.getByRole('button', { name: 'Share' }));
     expect(document.querySelector('[data-session-invites]')).toBeNull();
     expect(invites.list).toHaveBeenCalledTimes(1);
+  });
+
+  it('says the session’s mode on the bar, and neither a mode nor an invite while none was said', async () => {
+    const user = userEvent.setup();
+    const invites = {
+      list: vi.fn(async (_address: string) => []),
+      invite: vi.fn(),
+      revoke: vi.fn(),
+    };
+    const api = { ...apiOf(READ), invites };
+    const { unmount } = render(
+      <Harness api={api} address={ADDRESS} mode="session" />
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('header').textContent).not.toBe('loading')
+    );
+    expect(screen.getByTestId('mode').textContent).toBe('session');
+    unmount();
+
+    render(<Harness api={api} address={ADDRESS} mode={null} />);
+    await waitFor(() =>
+      expect(screen.getByTestId('header').textContent).not.toBe('loading')
+    );
+    expect(screen.getByTestId('mode').textContent).toBe('unsaid');
+    await user.click(screen.getByRole('button', { name: 'Share' }));
+    expect(document.querySelector('[data-session-invites]')).toBeNull();
+    expect(invites.list).not.toHaveBeenCalled();
   });
 });

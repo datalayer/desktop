@@ -181,6 +181,7 @@ describe('a session’s sharing in the main process', () => {
       session: ADDRESS,
       sponsor: { uid: 'u-opener', name: 'Ada' },
       client: 'claude-code',
+      mode: 'session',
       expires: '2027-01-02T18:00:00+00:00',
     };
     const fetched = vi.fn(async (_url: string, init?: RequestInit) =>

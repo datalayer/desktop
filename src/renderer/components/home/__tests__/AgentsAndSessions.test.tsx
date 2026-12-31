@@ -73,6 +73,7 @@ const session = (index: number): HomeSessionListed => ({
   name: `Talk ${index}`,
   agent: APP,
   state: 'open',
+  mode: index % 2 ? 'team' : 'session',
   turn: '',
   place: { kind: 'datalayer' },
   where: 'On Datalayer',
@@ -178,6 +179,17 @@ describe('Home’s sessions, by agent', () => {
     expect(row.querySelector('[data-home-session-details]')?.textContent).toBe(
       `bills-reviewer · 1 turn · On Datalayer runtime ${RUNNING}`
     );
+    // Its mode, from the row already read.
+    expect(
+      row
+        .querySelector('[data-session-mode]')
+        ?.getAttribute('data-session-mode')
+    ).toBe('team');
+    expect(
+      document
+        .querySelector('[data-home-session="datalayer:S2"] [data-session-mode]')
+        ?.getAttribute('aria-label')
+    ).toMatch(/^Session mode: /);
     expect(
       Date.parse(
         row.querySelector('relative-time')?.getAttribute('datetime') ?? ''

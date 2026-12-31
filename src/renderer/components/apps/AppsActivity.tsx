@@ -14,6 +14,7 @@
 
 import React from 'react';
 import { ActionList, Box, Text } from '@primer/react';
+import { SessionModeLabel } from '@datalayer/agent-runtimes/lib/chat/base/SessionModeLabel';
 import { type ActivityRow, APPS_WORDS } from '../../pages/appsPage';
 import OpenOnWeb from './OpenOnWeb';
 
@@ -54,7 +55,7 @@ const AppsActivity: React.FC<AppsActivityProps> = ({
             onSelect={() => onOpen(row.entry.row.uid)}
             data-activity-row={row.entry.row.uid}
           >
-            {row.name}
+            {row.name} <SessionModeLabel mode={row.entry.row.mode} compact />
             <ActionList.Description variant="block">
               {row.said}
               {row.lineage ? ` · ${row.lineage}` : ''}

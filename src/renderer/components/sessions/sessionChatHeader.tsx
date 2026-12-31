@@ -46,7 +46,10 @@ import {
   SessionInvites,
   type SessionInviteWays,
 } from '@datalayer/agent-runtimes/lib/chat/base/SessionInvites';
-import type { SessionInfo } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
+import type {
+  SessionInfo,
+  SessionMode,
+} from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import { SessionSharingDialog } from './SessionSharingDialog';
 
 /** What the chat's title bar is told of the session (agent-runtimes' `ChatSessionHeader`). */
@@ -59,6 +62,8 @@ export type SessionChatHeader = {
   address: string;
   /** Its name, drawn first on the bar. */
   name: string;
+  /** Its mode, drawn after its name; unsaid while nothing said it. */
+  mode?: SessionMode;
   /** Renames it: said to its person alone. */
   rename?: (name: string) => Promise<void>;
   /** Reads its information in one call, when its (i) opens. */
@@ -96,13 +101,17 @@ export interface SessionSharingApi {
  * @param api - Where the sharing is read and saved; stable.
  * @param address - The session's address, `<AGENT_ULID>:<SESSION_ULID>`; `""` for none.
  * @param name - The session's name, under the dialog's.
+ * @param mode - Its mode, as its row said it or as it was created; `null`
+ * while nothing said it: no mode is drawn and no invite is offered until
+ * one is, as an invite says what the invited agent reads by the mode.
  *
  * @returns The header for `ChatSessionHeaderProvider`, and the dialog.
  */
 export function useSessionChatHeader(
   api: SessionSharingApi,
   address: string,
-  name: string
+  name: string,
+  mode: SessionMode | null
 ): { header: SessionChatHeader | null; dialog: React.JSX.Element | null } {
   const [read, setRead] = useState<SessionSharingRead | null>(null);
   const [open, setOpen] = useState(false);
@@ -168,6 +177,7 @@ export function useSessionChatHeader(
             loading: read === null,
             address,
             name: named,
+            ...(mode ? { mode } : {}),
             ...(mayRenameSession(read)
               ? {
                   rename: async (next: string) => {
@@ -190,12 +200,14 @@ export function useSessionChatHeader(
             ),
           }
         : null,
-    [api, address, read, named]
+    [api, address, read, named, mode]
   );
 
   // Its invites, for whoever may share it: read in one request as Share
   // opens, never again while it is open, and never polled.
-  const mayInvite = Boolean(open && api.invites && read?.ok && read.mayShare);
+  const mayInvite = Boolean(
+    open && mode && api.invites && read?.ok && read.mayShare
+  );
   const ways = useMemo((): SessionInviteWays | undefined => {
     const calls = api.invites;
     return mayInvite && calls
@@ -221,8 +233,13 @@ export function useSessionChatHeader(
     <SessionSharingDialog
       name={name}
       invites={
-        ways ? (
-          <SessionInvites ways={ways} writers={writers} listed={listed} />
+        ways && mode ? (
+          <SessionInvites
+            ways={ways}
+            writers={writers}
+            listed={listed}
+            mode={mode}
+          />
         ) : null
       }
       read={read}

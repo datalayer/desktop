@@ -68,6 +68,7 @@ import {
   type SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
 import { agentSessionsClient } from '@datalayer/agent-runtimes/lib/portable/sessions';
+import { SessionModeLabel } from '@datalayer/agent-runtimes/lib/chat/base/SessionModeLabel';
 import {
   type AppChatChoice,
   type AppChatServices,
@@ -108,6 +109,7 @@ import {
   drawPlaces,
   entriesByUid,
   localPlaceOf,
+  modeInFront,
   newSessionOn,
   openDecision,
   PAGE_SIZE,
@@ -283,6 +285,13 @@ const Sessions: React.FC<SessionsProps> = ({
     [listed]
   );
 
+  // The session in front with the mode the list says of it, once it lists it.
+  const chatTarget = useMemo(
+    (): ChatTarget | null =>
+      target ? { ...target, mode: modeInFront(target, entryOf) } : null,
+    [target, entryOf]
+  );
+
   // Opens a row: the decision, the folder's runtime started first when need be.
   const openEntry = useCallback(
     async (entry: SessionEntry) => {
@@ -430,7 +439,13 @@ const Sessions: React.FC<SessionsProps> = ({
         void refresh();
       },
       onOpenThread: uid => {
-        setTarget(current => (current ? { ...current, uid } : current));
+        // Another thread of the chat's own (an import, a clone, a new one's
+        // first message): its mode is the list's to say, read again here.
+        setTarget(current =>
+          current
+            ? { ...current, uid, mode: current.uid ? null : current.mode }
+            : current
+        );
         void refresh();
       },
     }),
@@ -456,7 +471,7 @@ const Sessions: React.FC<SessionsProps> = ({
           if (opened) {
             void openEntry(opened);
           } else if (target) {
-            setTarget({ ...target, uid });
+            setTarget({ ...target, uid, mode: null });
           }
         });
       },
@@ -817,7 +832,8 @@ const Sessions: React.FC<SessionsProps> = ({
                         onSelect={() => void openEntry(entry)}
                         data-session-row={entry.row.uid}
                       >
-                        {rowLabel(entry.row)}
+                        {rowLabel(entry.row)}{' '}
+                        <SessionModeLabel mode={entry.row.mode} compact />
                         <ActionList.Description variant="block">
                           {group.application.name} · {entryDescription(entry)}
                         </ActionList.Description>
@@ -857,9 +873,18 @@ const Sessions: React.FC<SessionsProps> = ({
         }}
       >
         <Box sx={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
-          {target ? (
+          {chatTarget ? (
             <SessionChat
-              target={target}
+              target={chatTarget}
+              onStarted={uid => {
+                // The session started in the mode picked: opened by its uid.
+                setTarget(current =>
+                  current && current.kind === 'datalayer' && !current.uid
+                    ? { ...current, uid }
+                    : current
+                );
+                void refresh();
+              }}
               services={services}
               user={user}
               readNotebook={readNotebook}
@@ -936,7 +961,8 @@ const Sessions: React.FC<SessionsProps> = ({
                           onSelect={() => void openEntry(entry)}
                           data-recent-session={entry.row.uid}
                         >
-                          {rowLabel(entry.row)}
+                          {rowLabel(entry.row)}{' '}
+                          <SessionModeLabel mode={entry.row.mode} compact />
                           <ActionList.Description variant="block">
                             {placeLabel(entry.place)} ·{' '}
                             {entryDescription(entry)}
@@ -1005,7 +1031,7 @@ const Sessions: React.FC<SessionsProps> = ({
           choices={deployments}
           problem={deploymentsProblem}
           onRefresh={() => void listDeployments()}
-          onPick={handle => {
+          onPick={(handle, mode) => {
             setPickDeployment(false);
             setTarget({
               kind: 'datalayer',
@@ -1014,8 +1040,9 @@ const Sessions: React.FC<SessionsProps> = ({
               place: { kind: 'datalayer' },
               name: handle.name,
               state: 'open',
+              mode,
             });
-            setSaid('');
+            setSaid(SESSIONS_WORDS.newSessionOn(handle.name, mode));
           }}
           onClose={() => setPickDeployment(false)}
         />

@@ -78,6 +78,8 @@ test('Activity lists its sessions with their lineage', async () => {
   const row = page.locator('[data-activity-row="ses-2"]');
   await expect(row).toContainText('Close the books', { timeout: 30_000 });
   await expect(row).toContainText('Cloned from ses-1 at turn 2');
+  // Its mode, as ai-agents listed it.
+  await expect(row.locator('[data-session-mode="team"]')).toHaveCount(1);
 });
 
 test('Deployments pauses the deployment for the version it runs', async () => {
