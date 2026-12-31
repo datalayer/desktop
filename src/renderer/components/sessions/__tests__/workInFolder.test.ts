@@ -10,7 +10,7 @@
  * runtime said it, the chat's protocol on a local runtime.
  */
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { HarnessFacts } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
 import {
   agentIdOf,
@@ -19,6 +19,7 @@ import {
   configureBody,
   harnessChoices,
   localSessionProtocol,
+  openSessionIn,
   runtimeRefusal,
   sessionUidOfEvents,
 } from '../workInFolder';
@@ -121,6 +122,56 @@ describe('the runtime’s answers', () => {
     expect(() => sessionUidOfEvents([{ type: 'RUN_STARTED' }])).toThrow(
       /opened no session/
     );
+  });
+
+  it('opens a session in the mode said, in one request, and gives its uid', async () => {
+    const AGENT = '01JQ0000000000000000000AAA';
+    const fetched = vi.fn(
+      async (_url: string | URL | Request, _init?: RequestInit) =>
+        new Response(
+          'data: {"type":"CUSTOM","name":"agent.session","value":{"uid":"s-9","mode":"session"}}\n\n' +
+            'data: {"type":"RUN_STARTED","threadId":"s-9","runId":"r"}\n\n' +
+            'data: {"type":"RUN_FINISHED","threadId":"s-9","runId":"r"}\n\n',
+          { status: 200, headers: { 'Content-Type': 'text/event-stream' } }
+        )
+    );
+    expect(
+      await openSessionIn({
+        baseUrl: 'http://127.0.0.1:41231/',
+        agentUid: AGENT,
+        mode: 'session',
+        fetch: fetched as typeof fetch,
+      })
+    ).toBe('s-9');
+    expect(fetched).toHaveBeenCalledTimes(1);
+    const [url, init] = fetched.mock.calls[0];
+    expect(String(url)).toBe(
+      `http://127.0.0.1:41231/api/v1/agents/${AGENT}/sessions`
+    );
+    expect(init?.method).toBe('POST');
+    // The mode is said at creation, and nothing is signed.
+    expect(JSON.parse(String(init?.body))).toEqual({
+      opener: '',
+      mode: 'session',
+    });
+    expect(
+      new Headers(init?.headers as HeadersInit).get('Authorization')
+    ).toBeNull();
+  });
+
+  it('throws the runtime’s refusal of a session it does not open', async () => {
+    await expect(
+      openSessionIn({
+        baseUrl: 'http://127.0.0.1:41231',
+        agentUid: '01JQ0000000000000000000AAA',
+        mode: 'team',
+        fetch: (async () =>
+          Response.json(
+            { detail: 'This agent keeps no sessions.' },
+            { status: 409 }
+          )) as typeof fetch,
+      })
+    ).rejects.toThrow('This agent keeps no sessions.');
   });
 
   it('says a refusal as the runtime said it: its detail, its problems, else the text', () => {

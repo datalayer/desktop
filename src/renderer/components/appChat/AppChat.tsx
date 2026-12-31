@@ -47,9 +47,15 @@ import {
 } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
 import { readAgentUid } from '@datalayer/agent-runtimes/lib/agents/runtimeAgent';
+import {
+  DEFAULT_SESSION_MODE,
+  modeSaid,
+  type SessionMode,
+} from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import { ChatSessionHeaderProvider } from '@datalayer/agent-runtimes/lib/chat/base/SessionCollaborators';
 import { useSessionChatHeader } from '../sessions/sessionChatHeader';
 import { desktopSessionApi } from '../sessions/sessionHeaderApi';
+import { openSessionIn } from '../sessions/workInFolder';
 import { useChatTheme } from '../../theme/themeStore';
 import {
   agentVersionUrl,
@@ -90,6 +96,21 @@ export interface AppChatProps {
   sessionName?: string;
   /** The session's state as listed: an ended one is renamed at ai-agents, a live one on its runtime. */
   sessionState?: 'open' | 'paused' | 'ended';
+  /**
+   * The mode of the session opened, as its row said it or as it was created
+   * here: drawn after its name, and said to its invites. `null` while
+   * nothing said it yet: no mode is drawn then, and none is assumed.
+   */
+  sessionMode?: SessionMode | null;
+  /**
+   * The mode a new conversation starts in. Team mode (and none said) is
+   * what the runtime opens at the first message, so nothing is asked for
+   * it; another mode is said to the runtime in one request, the session
+   * opened silent in it, and `onStarted` is told its uid.
+   */
+  startIn?: SessionMode;
+  /** Told the uid of the session started in `startIn`. */
+  onStarted?: (uid: string) => void;
   /**
    * What the session's `⋯` menu may use (the app's save and open dialogs,
    * its picker) and is told; the menu is drawn from the Reactor registered
@@ -146,6 +167,9 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     openUid,
     sessionName = '',
     sessionState = 'open',
+    sessionMode = null,
+    startIn = DEFAULT_SESSION_MODE,
+    onStarted,
     sessionActions,
     pendingApprovals,
     decideApproval,
@@ -266,8 +290,39 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
   const sessionHeader = useSessionChatHeader(
     sessionApi,
     agentUid && openUid ? `${agentUid}:${openUid}` : '',
-    sessionName
+    sessionName,
+    sessionMode
   );
+
+  // A new conversation in another mode than the one a first message opens:
+  // the runtime is told the mode in the one request that opens the session
+  // (silent, no turn), once for this agent; the page then opens it by uid.
+  const starts = !openUid && startIn !== DEFAULT_SESSION_MODE;
+  const startedFor = useRef('');
+  const told = useRef(onStarted);
+  told.current = onStarted;
+  useEffect(() => {
+    if (!starts || !agentUid) {
+      return;
+    }
+    const key = `${handle.uid} ${agentUid} ${startIn}`;
+    if (startedFor.current === key) {
+      return;
+    }
+    startedFor.current = key;
+    openSessionIn({
+      baseUrl: handle.url,
+      agentUid,
+      mode: startIn,
+      // The main process signs the runtime's requests: none is held here.
+      fetch: (input, init) => window.fetch(input, init),
+    })
+      .then(uid => told.current?.(uid))
+      .catch(error => {
+        startedFor.current = '';
+        setProblem(error instanceof Error ? error.message : String(error));
+      });
+  }, [starts, startIn, agentUid, handle.uid, handle.url]);
 
   const refused = signedRefused;
   const waiting = signed && !signedReady && !signedRefused;
@@ -292,7 +347,7 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
     [handle.url, handle.agentId, agentUid]
   );
 
-  if (problem || !host || !protocol || refused || waiting) {
+  if (problem || !host || !protocol || refused || waiting || starts) {
     return (
       <Box
         sx={{
@@ -310,7 +365,11 @@ export function AppChat(props: AppChatProps): React.JSX.Element {
             color: problem ? 'danger.fg' : 'fg.default',
           }}
         >
-          {problem || refused || APP_CHAT_WORDS.reading}
+          {problem ||
+            refused ||
+            (starts && host && protocol && !waiting
+              ? APP_CHAT_WORDS.startingIn(modeSaid(startIn))
+              : APP_CHAT_WORDS.reading)}
         </Text>
       </Box>
     );

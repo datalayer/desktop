@@ -9,9 +9,9 @@
  *
  * The app finds `agent` on the person's machine (a path set in the app's
  * settings first, then `PATH`, then `uv tool`'s and `pipx`'s bins) with
- * agent-runtimes at {@link AGENT_MIN_VERSION} or later (the portable's floor:
- * before 1.13.83 the command is `agent serve`, and a bare `agent run` is
- * a runtime on Datalayer), and starts `agent run local: --host
+ * agent-runtimes at {@link DESKTOP_AGENT_MIN_VERSION} or later (the first
+ * whose sessions say their mode, which every session read here must), and
+ * starts `agent run local: --host
  * 127.0.0.1 --port 0` as a child process **per folder**
  * (never VS Code's or a terminal's runtime), its port read from the
  * first line that names one, its output in the app's log. The environment
@@ -57,11 +57,11 @@ import {
   type AgentDetection,
   type AgentRefusalReason,
   agentDetection,
-  AGENT_MIN_VERSION,
   portOf,
   runtimeEnvironment,
   shieldPrefixOf,
 } from '@datalayer/agent-runtimes/lib/portable/localRuntime';
+import { DESKTOP_AGENT_MIN_VERSION } from '../../shared/agentVersion';
 import { DESKTOP_SETTINGS_FILE } from '../../shared/appChat';
 import type {
   HarnessCheckResult,
@@ -255,7 +255,7 @@ export function createLocalRuntimes(deps: LocalRuntimeDeps): LocalRuntimes {
       }
     }
     if (!found) {
-      return agentDetection(null, DESKTOP_HOST, AGENT_MIN_VERSION);
+      return agentDetection(null, DESKTOP_HOST, DESKTOP_AGENT_MIN_VERSION);
     }
     const answer = await deps.run(found, ['--version']);
     return agentDetection(
@@ -265,7 +265,7 @@ export function createLocalRuntimes(deps: LocalRuntimeDeps): LocalRuntimes {
         failure: answer.ok ? undefined : answer.output,
       },
       DESKTOP_HOST,
-      AGENT_MIN_VERSION
+      DESKTOP_AGENT_MIN_VERSION
     );
   };
 
@@ -280,7 +280,7 @@ export function createLocalRuntimes(deps: LocalRuntimeDeps): LocalRuntimes {
     if (!response.ok) {
       throw new LocalRuntimeRefused(
         'failed',
-        `The local runtime at ${url} answered ${response.status} for /api/v1/harnesses: it is older than ${AGENT_MIN_VERSION} — update it with \`uv tool install 'agent-runtimes[shield]'\`.`
+        `The local runtime at ${url} answered ${response.status} for /api/v1/harnesses: it is older than ${DESKTOP_AGENT_MIN_VERSION} — update it with \`uv tool install 'agent-runtimes[shield]'\`.`
       );
     }
     harnessCache = harnessesOf(await response.json());

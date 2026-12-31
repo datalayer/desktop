@@ -13,7 +13,7 @@
  * last three past six, with *show all*); *See all sessions* opens the
  * Sessions page. The choice is kept in this app.
  *
- * A session's row says its state, its details (its agent, its turns, where
+ * A session's row says its state, its mode, its details (its agent, its turns, where
  * it runs), when it started, and its ways on: *Pause* or *Resume*, *Chat*
  * (the Sessions page's chat on it), *Plays* (its agent's Activity in Agent
  * Studio, for one of the person's agents) and *Remove*, confirmed first. An
@@ -68,6 +68,7 @@ import {
   STATE_MARKS,
 } from '@datalayer/agent-runtimes/lib/portable/agentsHome';
 import { agentRuntimesUrlOf } from '@datalayer/agent-runtimes/lib/portable/sessions';
+import { SessionModeLabel } from '@datalayer/agent-runtimes/lib/chat/base/SessionModeLabel';
 import type { AgentsHomeRead } from '../../../shared/types/ipc.types';
 import { SESSIONS_PLACE, type PlaceId } from '../../../shared/navigation';
 import type { Intent } from '../../../shared/commands';
@@ -396,12 +397,15 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
           {name}
         </Box>
         <Box as="td" sx={{ ...CELL, whiteSpace: 'nowrap' }}>
-          <Label
-            variant={session.state === 'open' ? 'accent' : 'attention'}
-            data-session-state={session.state}
-          >
-            {WORDS.states[session.state]}
-          </Label>
+          <Box sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+            <Label
+              variant={session.state === 'open' ? 'accent' : 'attention'}
+              data-session-state={session.state}
+            >
+              {WORDS.states[session.state]}
+            </Label>
+            <SessionModeLabel mode={session.mode} compact />
+          </Box>
         </Box>
         <Box
           as="td"
@@ -657,9 +661,12 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
           {STATE_MARKS[session.state] ?? STATE_MARKS.other}
         </Text>
         <Box sx={{ flex: 1, minWidth: 0 }}>
-          <Text sx={{ display: 'block', fontWeight: 'semibold' }}>
-            {session.name || session.uid}
-          </Text>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Text sx={{ fontWeight: 'semibold' }}>
+              {session.name || session.uid}
+            </Text>
+            <SessionModeLabel mode={session.mode} compact />
+          </Box>
           <Text sx={{ display: 'block', fontSize: 0, color: 'fg.muted' }}>
             {[line.appName, WORDS.states[session.state], line.details]
               .filter(Boolean)

@@ -28,6 +28,20 @@ function portOf(line: string): number | null {
   return picked ? Number(picked[1]) : null;
 }
 
+/** The session an opening's stream names: its first event, `agent.session`. */
+function sessionOfStream(text: string): Record<string, unknown> {
+  const events = text
+    .split('\n\n')
+    .filter(Boolean)
+    .map(frame => JSON.parse(frame.replace(/^data: /, '')));
+  expect(events.map(event => event.type)).toEqual([
+    'CUSTOM',
+    'RUN_STARTED',
+    'RUN_FINISHED',
+  ]);
+  return events[0].value;
+}
+
 describe('the stub agent', () => {
   let child: ChildProcess;
   let base = '';
@@ -159,8 +173,16 @@ describe('the stub agent', () => {
     const SESSIONS = await sessionsOf();
     const opened = await post(SESSIONS, { opener: '' });
     const text = await opened.text();
-    const session = JSON.parse(text.replace(/^data: /, '')).value;
-    expect(session).toMatchObject({ state: 'open', held: true, turns: 0 });
+    const session = sessionOfStream(text);
+    // Team mode when none is said, as the runtime opens a session.
+    expect(session).toMatchObject({
+      state: 'open',
+      mode: 'team',
+      held: true,
+      turns: 0,
+    });
+    const refused = await post(SESSIONS, { opener: '', mode: 'pair' });
+    expect(refused.status).toBe(422);
     expect((await get(`${SESSIONS}?state=open`)).sessions[0].uid).toBe(
       session.uid
     );
@@ -235,11 +257,16 @@ describe('the stub agent', () => {
     ).json();
     expect(fork).toMatchObject({
       state: 'open',
+      // Its source's mode, none being said.
+      mode: 'team',
       turns: 1,
       lineage: { forked_from: { uid: 'stub00000001', at_turn: 1 } },
     });
     const exported = await get(`${SESSIONS}/stub00000001/conversation`);
-    expect(exported).toMatchObject({ session_uid: 'stub00000001' });
+    expect(exported).toMatchObject({
+      session_uid: 'stub00000001',
+      details: { mode: 'team' },
+    });
     expect(exported.messages).toHaveLength(2);
     const imported = await put(`${SESSIONS}/stub0000new1/conversation`, {
       ...exported,
@@ -249,6 +276,7 @@ describe('the stub agent', () => {
     expect(await imported.json()).toMatchObject({
       uid: 'stub0000new1',
       state: 'paused',
+      mode: 'team',
       lineage: {
         forked_from: null,
         imported_from: {
@@ -265,5 +293,33 @@ describe('the stub agent', () => {
     });
     expect((await removed.json()).session_uid).toBe('stub0000new1');
     expect((await fetch(`${base}${SESSIONS}/stub0000new1`)).status).toBe(404);
+  });
+
+  it('opens and forks a session in the mode said, and refuses an export that says none', async () => {
+    const SESSIONS = await sessionsOf();
+    const opened = await post(SESSIONS, { opener: '', mode: 'session' });
+    const session = sessionOfStream(await opened.text());
+    expect(session).toMatchObject({ state: 'open', mode: 'session' });
+    const kept = await (
+      await post(`${SESSIONS}/${session.uid}/fork`, {})
+    ).json();
+    expect(kept.mode).toBe('session');
+    const other = await (
+      await post(`${SESSIONS}/${session.uid}/fork`, { mode: 'team' })
+    ).json();
+    expect(other.mode).toBe('team');
+    const exported = await get(`${SESSIONS}/${session.uid}/conversation`);
+    const modeless = await fetch(
+      `${base}${SESSIONS}/stub0000new2/conversation`,
+      {
+        method: 'PUT',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ ...exported, details: { name: 'No mode' } }),
+      }
+    );
+    expect(modeless.status).toBe(422);
+    expect((await modeless.json()).detail).toBe(
+      'A session says its mode (team or session); this one says none.'
+    );
   });
 });

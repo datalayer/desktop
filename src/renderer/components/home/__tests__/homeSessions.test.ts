@@ -80,6 +80,7 @@ const session = (
   name: `Talk ${uid}`,
   agent: application,
   state: 'open',
+  mode: 'team',
   turn: '',
   place: { kind: 'datalayer' },
   where: 'On Datalayer',

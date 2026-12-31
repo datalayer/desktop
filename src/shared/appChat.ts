@@ -165,6 +165,8 @@ export const APP_CHAT_WORDS = {
   pickerGroup: 'Your agents',
   closedGroup: 'Not available here',
   reading: 'Reading the agent...',
+  startingIn: (mode: string): string =>
+    `Opening a session in ${mode.toLowerCase()}...`,
   transcript: 'What it did',
   noLines: 'Nothing yet.',
   passesNotebook:

@@ -135,7 +135,7 @@ export function runtimeAppsOf(
  * @param sessions - `homeSessionsOf`'s rows.
  * @param entries - The entries they were listed from.
  *
- * @returns The rows, each with its application, agent, turns, lineage and
+ * @returns The rows, each with its application, agent, mode, turns, lineage and
  * start, and on this machine the folder of the runtime that holds it.
  */
 export function listedHomeSessionsOf(
@@ -157,6 +157,7 @@ export function listedHomeSessionsOf(
       ...session,
       application: entry.application.key,
       agentSaid: sessionAgentSaid(entry.row),
+      mode: entry.row.mode,
       turns: entry.row.turns,
       lineageSaid: sessionLineageSaid(entry.row),
       startedAt: entry.row.startedAt,

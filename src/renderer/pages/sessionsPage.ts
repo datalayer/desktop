@@ -30,6 +30,10 @@ import {
   type SessionGroup,
   type SessionPlace,
 } from '@datalayer/agent-runtimes/lib/portable/sessionList';
+import {
+  DEFAULT_SESSION_MODE,
+  type SessionMode,
+} from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import type { AppChatChoice, AppChatHandle } from '../../shared/appChat';
 import type { LocalRuntimeInfo } from '../../shared/types/ipc.types';
 
@@ -70,8 +74,10 @@ export const SESSIONS_WORDS = {
     `${count} request${count === 1 ? '' : 's'} waiting for you`,
   deploymentsRefused: (why: string): string =>
     `Your agents on Datalayer could not be listed: ${why}`,
-  newSessionOn: (name: string): string =>
-    `A new session on ${name}: its first message opens it.`,
+  newSessionOn: (name: string, mode: SessionMode): string =>
+    mode === 'session'
+      ? `A new session on ${name}, in session mode.`
+      : `A new session on ${name}, in team mode: its first message opens it.`,
   notTalkedToHere: (name: string): string =>
     `${name} is not one of your always-on agents, the ones this chat talks to: pick one of them here, or talk to ${name} with \`agent\` or on datalayer.ai.`,
 } as const;
@@ -154,6 +160,29 @@ export function localPlaceOf(
   };
 }
 
+/**
+ * The mode of the session a chat opens, as its row said it, or as it was
+ * created here; `null` for a session the chat opened itself (an import, a
+ * clone), until the list names it: none is assumed.
+ */
+export type ChatTargetMode = SessionMode | null;
+
+/**
+ * The mode of the session in front: what the list says of it once it lists
+ * it, else what its target was opened with.
+ *
+ * @param target - The session in front.
+ * @param entries - The listed sessions, by uid.
+ *
+ * @returns Its mode, or `null` while nothing said it.
+ */
+export function modeInFront(
+  target: Pick<ChatTarget, 'uid' | 'mode'>,
+  entries: ReadonlyMap<string, SessionEntry>
+): ChatTargetMode {
+  return (target.uid && entries.get(target.uid)?.row.mode) || target.mode;
+}
+
 /** What the chat opens: a session on a local runtime, or on an always-on deployment. */
 export type ChatTarget =
   | {
@@ -166,6 +195,7 @@ export type ChatTarget =
       place: Extract<SessionPlace, { kind: 'local' }>;
       name: string;
       state: SessionState;
+      mode: ChatTargetMode;
     }
   | {
       kind: 'datalayer';
@@ -174,6 +204,7 @@ export type ChatTarget =
       place: Extract<SessionPlace, { kind: 'datalayer' }>;
       name: string;
       state: SessionState;
+      mode: ChatTargetMode;
     };
 
 /** A target, the folder's runtime to start first, or the sentence when the row cannot be opened. */
@@ -217,6 +248,7 @@ export function openDecision(
           place: localPlaceOf(at),
           name: row.name,
           state: row.state,
+          mode: row.mode,
         },
         said,
       };
@@ -246,6 +278,7 @@ export function openDecision(
       place: { kind: 'datalayer' },
       name: row.name,
       state: row.state,
+      mode: row.mode,
     },
     said,
   };
@@ -264,12 +297,14 @@ const sameAddress = (one: string, other: string): boolean =>
  * @param agent.name - Its name, as Home lists it.
  * @param agent.url - Its runtime's address; `''` when none was given.
  * @param deployments - The picker's choices.
+ * @param mode - The mode it starts in: team mode when none is chosen.
  *
  * @returns The target and what is said.
  */
 export function newSessionOn(
   agent: { name: string; url: string },
-  deployments: readonly AppChatChoice[]
+  deployments: readonly AppChatChoice[],
+  mode: SessionMode = DEFAULT_SESSION_MODE
 ): { target: ChatTarget | null; said: string } {
   const choice = agent.url
     ? deployments.find(
@@ -287,8 +322,9 @@ export function newSessionOn(
       place: { kind: 'datalayer' },
       name: choice.handle.name,
       state: 'open',
+      mode,
     },
-    said: SESSIONS_WORDS.newSessionOn(choice.handle.name),
+    said: SESSIONS_WORDS.newSessionOn(choice.handle.name, mode),
   };
 }
 

@@ -16,13 +16,14 @@
  * @module renderer/components/sessions/SessionChat
  */
 
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Box } from '@primer/react';
 import {
   Chat,
   type ChatSessionActions,
 } from '@datalayer/agent-runtimes/lib/chat/Chat';
 import type { PendingApproval } from '@datalayer/agent-runtimes/lib/chat/tools';
+import { ChatSessionHeaderProvider } from '@datalayer/agent-runtimes/lib/chat/base/SessionCollaborators';
 import { useChatTheme } from '../../theme/themeStore';
 import type { AppChatServices, NotebookContext } from '../../../shared/appChat';
 import AppChat from '../appChat/AppChat';
@@ -47,6 +48,8 @@ export interface SessionChatProps {
   decideApproval: (approvalId: string, approved: boolean) => Promise<void>;
   /** Told the person's message was sent, and the agent's answer received. */
   onTurn: (phase: 'sent' | 'answered') => void;
+  /** Told the uid of a session on Datalayer started in the mode chosen for it. */
+  onStarted: (uid: string) => void;
 }
 
 /** The sentence when a session on Datalayer is opened before the services are known. */
@@ -70,8 +73,19 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
     pendingApprovals,
     decideApproval,
     onTurn,
+    onStarted,
   } = props;
   const chatTheme = useChatTheme();
+  // A local session's title bar says its mode, from what was already read
+  // of it: nothing is asked. No mode is drawn while none was said.
+  const localUid = target.kind === 'local' ? target.uid : '';
+  const localHeader = useMemo(
+    () =>
+      localUid && target.mode
+        ? { sessionUid: localUid, members: [], mode: target.mode }
+        : null,
+    [localUid, target.mode]
+  );
   if (target.kind === 'datalayer') {
     if (!services) {
       throw new Error(SERVICES_UNKNOWN);
@@ -86,6 +100,9 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
         openUid={target.uid || undefined}
         sessionName={target.name}
         sessionState={target.state}
+        sessionMode={target.mode}
+        startIn={target.uid ? undefined : (target.mode ?? undefined)}
+        onStarted={onStarted}
         sessionActions={sessionActions}
         pendingApprovals={pendingApprovals}
         decideApproval={decideApproval}
@@ -95,33 +112,35 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
   }
   return (
     <Box sx={{ height: '100%', overflow: 'hidden' }}>
-      <Chat
-        // Another session is another conversation.
-        key={`${target.place.url} ${target.agent} ${target.uid}`}
-        protocol={localSessionProtocol(
-          target.place.url,
-          target.agent,
-          target.agentUid
-        )}
-        baseUrl={target.place.url}
-        agentId={target.agent}
-        thread={{ id: target.uid, messages: [], fromRuntime: true }}
-        sessionActions={sessionActions}
-        title={target.name || target.uid}
-        {...chatTheme}
-        height="100%"
-        showHeader={true}
-        showInput={true}
-        autoFocus={true}
-        autoConnect={true}
-        streaming={true}
-        clearOnMount={true}
-        onMessageSent={() => onTurn('sent')}
-        onMessageReceived={() => onTurn('answered')}
-        pendingApprovals={pendingApprovals}
-        onApproveApproval={approvalId => decideApproval(approvalId, true)}
-        onRejectApproval={approvalId => decideApproval(approvalId, false)}
-      />
+      <ChatSessionHeaderProvider value={localHeader}>
+        <Chat
+          // Another session is another conversation.
+          key={`${target.place.url} ${target.agent} ${target.uid}`}
+          protocol={localSessionProtocol(
+            target.place.url,
+            target.agent,
+            target.agentUid
+          )}
+          baseUrl={target.place.url}
+          agentId={target.agent}
+          thread={{ id: target.uid, messages: [], fromRuntime: true }}
+          sessionActions={sessionActions}
+          title={target.name || target.uid}
+          {...chatTheme}
+          height="100%"
+          showHeader={true}
+          showInput={true}
+          autoFocus={true}
+          autoConnect={true}
+          streaming={true}
+          clearOnMount={true}
+          onMessageSent={() => onTurn('sent')}
+          onMessageReceived={() => onTurn('answered')}
+          pendingApprovals={pendingApprovals}
+          onApproveApproval={approvalId => decideApproval(approvalId, true)}
+          onRejectApproval={approvalId => decideApproval(approvalId, false)}
+        />
+      </ChatSessionHeaderProvider>
     </Box>
   );
 }
