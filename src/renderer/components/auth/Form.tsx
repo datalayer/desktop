@@ -22,7 +22,7 @@ import { LoginFormProps } from '../../../shared/types';
 import Button from './Button';
 
 /**
- * Renders the login form: Handle and Password, or (under More options) the
+ * Renders the login form: Handle (focused when the form opens) and Password, or (under More options) the
  * Run URL and, in the token way, the API token.
  */
 const Form: React.FC<LoginFormProps> = ({
@@ -90,6 +90,8 @@ const Form: React.FC<LoginFormProps> = ({
                 onKeyPress={onKeyPress}
                 placeholder="Your Datalayer handle"
                 autoComplete="username"
+                // The form opens ready to type: the handle has the focus.
+                autoFocus
                 sx={focusRing}
               />
             </FormControl>

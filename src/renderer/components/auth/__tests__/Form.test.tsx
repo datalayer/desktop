@@ -79,6 +79,13 @@ const connect = () => screen.getByRole('button', { name: /connect/i });
 const moreOptions = () => screen.getByRole('button', { name: /more options/i });
 
 describe('Form component', () => {
+  it('opens with the focus in the handle, ready to type', async () => {
+    render(<Harness />);
+    expect(document.activeElement).toBe(handleInput());
+    await userEvent.keyboard('ada');
+    expect((handleInput() as HTMLInputElement).value).toBe('ada');
+  });
+
   describe('by default', () => {
     it('shows the handle and the password, and no token nor Run URL', () => {
       render(<Form {...props()} />);
