@@ -605,11 +605,37 @@ export function createLocalRuntimes(deps: LocalRuntimeDeps): LocalRuntimes {
 }
 
 /**
+ * Ends a process and every process it started, on Windows: `taskkill /T /F`.
+ *
+ * @param pid - The process.
+ *
+ * @returns Whether taskkill ended it.
+ */
+export function killWindowsTree(pid: number): Promise<boolean> {
+  return new Promise(resolve => {
+    execFile('taskkill', ['/pid', String(pid), '/T', '/F'], error => {
+      resolve(!error);
+    });
+  });
+}
+
+/**
  * Stops a child: SIGTERM, then SIGKILL after five seconds.
  *
+ * On Windows the child's whole tree is ended: ending a process there leaves
+ * what it started running, so a runtime started through a shell (an
+ * `agent.cmd`) outlived the app's stop, kept its port and, holding the
+ * app's pipes, kept the app from quitting.
+ *
  * @param child - The process.
+ * @param platform - The machine's platform.
+ * @param killTree - Ends a process tree on Windows.
  */
-export async function terminate(child: ChildProcess): Promise<void> {
+export async function terminate(
+  child: ChildProcess,
+  platform: string = process.platform,
+  killTree: (pid: number) => Promise<boolean> = killWindowsTree
+): Promise<void> {
   if (child.exitCode !== null || child.signalCode !== null) {
     return;
   }
@@ -621,7 +647,15 @@ export async function terminate(child: ChildProcess): Promise<void> {
       clearTimeout(hard);
       resolve();
     });
-    child.kill('SIGTERM');
+    if (platform === 'win32' && child.pid) {
+      void killTree(child.pid).then(ended => {
+        if (!ended) {
+          child.kill('SIGTERM');
+        }
+      });
+    } else {
+      child.kill('SIGTERM');
+    }
   });
 }
 

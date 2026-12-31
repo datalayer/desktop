@@ -293,3 +293,55 @@ describe('the local runtime', () => {
     expect(logged.join('\n')).toContain('is not a folder on this machine');
   });
 });
+
+describe('terminate', () => {
+  let terminate: typeof import('../local-runtime').terminate;
+
+  beforeEach(async () => {
+    ({ terminate } = await import('../local-runtime'));
+  });
+
+  /** A child that lives until it is killed. */
+  function sleeper() {
+    return spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], {
+      stdio: 'ignore',
+    });
+  }
+
+  it('ends a child with SIGTERM off Windows, asking for no tree', async () => {
+    const child = sleeper();
+    const killTree = vi.fn(async () => true);
+    await terminate(child, 'linux', killTree);
+    expect(child.signalCode).toBe('SIGTERM');
+    expect(killTree).not.toHaveBeenCalled();
+  });
+
+  it('ends the child’s whole tree on Windows, not the child alone', async () => {
+    const child = sleeper();
+    const kill = vi.spyOn(child, 'kill');
+    const asked: number[] = [];
+    await terminate(child, 'win32', async pid => {
+      asked.push(pid);
+      // What taskkill /T /F does to the tree, the child included.
+      process.kill(pid, 'SIGKILL');
+      return true;
+    });
+    expect(asked).toEqual([child.pid]);
+    expect(kill).not.toHaveBeenCalled();
+    expect(child.signalCode).toBe('SIGKILL');
+  });
+
+  it('falls back to ending the child when the tree could not be ended', async () => {
+    const child = sleeper();
+    await terminate(child, 'win32', async () => false);
+    expect(child.signalCode).toBe('SIGTERM');
+  });
+
+  it('does nothing to a child that has exited', async () => {
+    const child = sleeper();
+    await terminate(child, 'linux');
+    const killTree = vi.fn(async () => true);
+    await terminate(child, 'win32', killTree);
+    expect(killTree).not.toHaveBeenCalled();
+  });
+});
