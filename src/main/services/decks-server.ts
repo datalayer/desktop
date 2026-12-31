@@ -5,8 +5,8 @@
 
 /**
  * The decks servers, the main process's side: `decks server` (Datalayer
- * Decks, `datalayer_decks` 1.0.40 or later: the first that keeps a deck in
- * a `.deck` file) started **per folder** as a
+ * Decks, `datalayer_decks` 1.0.53 or later: the first that keeps a deck in
+ * a `.deck` file and writes nothing else in its folder) started **per folder** as a
  * child process the app manages, the way it manages the local runtimes —
  * found in `decksPath` of the app's `settings.json` first, then `PATH`, then
  * `uv tool`'s and `pipx`'s bins; on a free loopback port; ready when
@@ -19,8 +19,10 @@
  *
  * Its decks are the person's own store (`~/.datalayer/decks`, one `.deck`
  * file a deck) unless a `.deck` file is opened with it (`openFile`): then
- * the store is that file's folder, so the server edits the file itself, and
- * keeps its lock and its backups (`.decks.lock`, `.backups/`) beside it. A
+ * the store is that file's folder, so the server edits the file itself. Its
+ * backups and the rooms of open decks are then kept under the app's own
+ * data (`stateDirectoryOf`), not in that folder, and the folder's lock in
+ * `~/.datalayer/locks`, where every `decks` on the folder meets it. A
  * folder has one server, on one store: opening the other one is refused
  * until its window is closed.
  *
@@ -42,9 +44,10 @@
  */
 
 import { type ChildProcess, execFile, spawn } from 'child_process';
+import { createHash } from 'crypto';
 import { createServer } from 'net';
 import { homedir } from 'os';
-import { basename, dirname } from 'path';
+import { basename, dirname, join } from 'path';
 import * as readline from 'readline';
 import { app, BrowserWindow, session, shell } from 'electron';
 import log from 'electron-log/main';
@@ -84,8 +87,31 @@ import { pathExists, terminate } from './local-runtime';
 /** The setting of `settings.json` that says where `decks` is. */
 export const DECKS_PATH_SETTING = 'decksPath';
 
-/** The first `datalayer_decks` whose store keeps a deck in a `.deck` file: an older one is refused. */
-export const DECK_FILES_MIN_VERSION = '1.0.40';
+/**
+ * The first `datalayer_decks` whose store keeps a deck in a `.deck` file
+ * and its own files (backups, rooms, lock) out of a deck's folder: an
+ * older one is refused.
+ */
+export const DECK_FILES_MIN_VERSION = '1.0.53';
+
+/** The variable that says where a decks server keeps its backups and its rooms. */
+const DECKS_STATE_DIR_VARIABLE = 'DATALAYER_DECKS_STATE_DIR';
+
+/**
+ * Where the server of a folder of `.deck` files keeps its state: a
+ * directory of the app's own data, one per folder, never in the folder.
+ *
+ * @param root - The app's directory for the servers' state.
+ * @param store - The folder of `.deck` files.
+ *
+ * @returns `<root>/<a name made from the folder's path>`.
+ */
+export function stateDirectoryOf(root: string, store: string): string {
+  return join(
+    root,
+    createHash('sha256').update(store).digest('hex').slice(0, 16)
+  );
+}
 
 /** The variable that says where a decks server keeps its decks. */
 const DECKS_DIR_VARIABLE = 'DATALAYER_DECKS_DIR';
@@ -130,6 +156,8 @@ export interface DecksServersDeps {
   env: () => Record<string, string | undefined>;
   /** Where `decks` is, when the person said it; `''` otherwise. */
   configuredPath: () => string;
+  /** The app's directory for the state of the servers of folders of `.deck` files. */
+  stateRoot: () => string;
   spawn: typeof spawn;
   run: (
     command: string,
@@ -256,7 +284,7 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
         reason: 'too-old',
         sentence:
           `\`decks\` at ${detection.path} is datalayer_decks ${detection.version}, and ${DESKTOP_DECKS_HOST.name} needs ${DECK_FILES_MIN_VERSION} or later ` +
-          `(the first that keeps a deck in a ${FILE_KIND_FACTS.deck.extension} file): update it with \`${DECKS_INSTALL_LINE} --upgrade\`, ` +
+          `(the first that keeps a deck in a ${FILE_KIND_FACTS.deck.extension} file and writes nothing else in its folder): update it with \`${DECKS_INSTALL_LINE} --upgrade\`, ` +
           `then run \`decks repair\` once: it makes your earlier decks ${FILE_KIND_FACTS.deck.extension} files.`,
       };
     }
@@ -341,7 +369,16 @@ export function createDecksServers(deps: DecksServersDeps): DecksServers {
       cwd: folder,
       env: {
         ...decksEnvironment(deps.env()),
-        ...(store ? { [DECKS_DIR_VARIABLE]: store } : {}),
+        ...(store
+          ? {
+              [DECKS_DIR_VARIABLE]: store,
+              // Its backups and rooms: in the app's data, not beside the person's files.
+              [DECKS_STATE_DIR_VARIABLE]: stateDirectoryOf(
+                deps.stateRoot(),
+                store
+              ),
+            }
+          : {}),
       },
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: invocation.shell,
@@ -689,6 +726,7 @@ export const decksServers: DecksServers = createDecksServers({
       { userData: () => app.getPath('userData') },
       DECKS_PATH_SETTING
     ) ?? '',
+  stateRoot: () => join(app.getPath('userData'), 'servers', 'decks'),
   spawn,
   run: runDecks,
   exists: pathExists,

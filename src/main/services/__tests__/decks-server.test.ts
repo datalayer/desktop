@@ -46,7 +46,11 @@ vi.mock('../datalayer-sdk-bridge', () => ({
   },
 }));
 
-import { createDecksServers, type DecksServersDeps } from '../decks-server';
+import {
+  createDecksServers,
+  type DecksServersDeps,
+  stateDirectoryOf,
+} from '../decks-server';
 
 const CONFIG = {
   mcp_server: {
@@ -112,6 +116,7 @@ const given = (over: Partial<DecksServersDeps> = {}): Given => {
       DATALAYER_TOKEN: 'secret',
     }),
     configuredPath: () => '/opt/decks',
+    stateRoot: () => '/data/servers/decks',
     spawn: ((command: string, args: string[], options: SpawnOptionsSeen) => {
       spawned.push({ command, args, options });
       const child = new FakeChild();
@@ -122,7 +127,7 @@ const given = (over: Partial<DecksServersDeps> = {}): Given => {
       ran.push({ command, args });
       return {
         ok: true,
-        output: args[0] === 'about' ? 'Datalayer Decks 1.0.40' : 'Created.',
+        output: args[0] === 'about' ? 'Datalayer Decks 1.0.53' : 'Created.',
       };
     },
     exists: async () => true,
@@ -330,13 +335,13 @@ describe('a new deck', () => {
 describe('the .deck files', () => {
   it('refuses a decks that does not keep a deck in a .deck file, naming the upgrade and the repair', async () => {
     const stage = given({
-      run: async () => ({ ok: true, output: 'Datalayer Decks 1.0.39' }),
+      run: async () => ({ ok: true, output: 'Datalayer Decks 1.0.52' }),
     });
     const servers = createDecksServers(stage.deps);
     const detection = await servers.detect();
     expect(detection.ok).toBe(false);
     await expect(servers.open('/home/ada/talks')).rejects.toThrow(
-      'is datalayer_decks 1.0.39, and Datalayer Desktop needs 1.0.40 or later (the first that keeps a deck in a .deck file)'
+      'is datalayer_decks 1.0.52, and Datalayer Desktop needs 1.0.53 or later (the first that keeps a deck in a .deck file and writes nothing else in its folder)'
     );
     await expect(servers.open('/home/ada/talks')).rejects.toThrow(
       '`decks repair`'
@@ -352,6 +357,16 @@ describe('the .deck files', () => {
     const { options } = stage.spawned[0];
     expect(options.cwd).toBe('/home/ada/talks');
     expect(options.env.DATALAYER_DECKS_DIR).toBe('/home/ada/talks');
+    // Its backups and its rooms are kept in the app's data, one place a folder, never in the folder.
+    expect(options.env.DATALAYER_DECKS_STATE_DIR).toBe(
+      stateDirectoryOf('/data/servers/decks', '/home/ada/talks')
+    );
+    expect(options.env.DATALAYER_DECKS_STATE_DIR).toMatch(
+      /^\/data\/servers\/decks\/[0-9a-f]{16}$/
+    );
+    expect(stateDirectoryOf('/data/servers/decks', '/home/ada/other')).not.toBe(
+      options.env.DATALAYER_DECKS_STATE_DIR
+    );
     expect(options.env.DATALAYER_TOKEN).toBeUndefined();
     expect(info).toMatchObject({
       folder: '/home/ada/talks',

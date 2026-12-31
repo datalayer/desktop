@@ -28,15 +28,15 @@ describe('the kinds of artifact', () => {
     expect(ARTIFACT_KINDS.map(kind => ARTIFACT_FACTS[kind].plural)).toEqual([
       'Documents',
       'Notebooks',
-      'Decks',
       'Spreadsheets',
+      'Decks',
       'Boards',
     ]);
     expect(ARTIFACT_KINDS.map(kind => ARTIFACT_FACTS[kind].create)).toEqual([
       'New document',
       'New notebook',
-      'New deck',
       'New spreadsheet',
+      'New deck',
       'New board',
     ]);
   });
@@ -45,8 +45,8 @@ describe('the kinds of artifact', () => {
     expect(ARTIFACT_KINDS.map(kind => ARTIFACT_FACTS[kind].file)).toEqual([
       'docs',
       'ipynb',
-      'deck',
       'cells',
+      'deck',
       'board',
     ]);
     expect(FILE_KINDS.map(artifactKindOfFile).sort()).toEqual(
@@ -69,8 +69,8 @@ describe('the kinds of artifact', () => {
     expect(ARTIFACT_KINDS.map(spaceFileKindOfArtifact)).toEqual([
       null,
       null,
-      'deck',
       'spreadsheet',
+      'deck',
       'board',
     ]);
   });
@@ -100,8 +100,8 @@ describe('the list', () => {
     ).toEqual([
       ['document', ['Agenda', 'Notes']],
       ['notebook', ['Analysis']],
-      ['deck', ['Roadmap']],
       ['spreadsheet', []],
+      ['deck', ['Roadmap']],
       ['board', []],
     ]);
   });

@@ -69,8 +69,8 @@ describe('ArtifactsManager', () => {
     expect(groups()).toEqual([
       'document',
       'notebook',
-      'deck',
       'spreadsheet',
+      'deck',
       'board',
     ]);
     expect(
@@ -138,8 +138,8 @@ describe('ArtifactsManager', () => {
       'All',
       'Documents',
       'Notebooks',
-      'Decks',
       'Spreadsheets',
+      'Decks',
       'Boards',
     ]);
     await user.click(within(filter).getByRole('button', { name: 'Decks' }));
@@ -158,8 +158,8 @@ describe('ArtifactsManager', () => {
     ).toEqual([
       'New document',
       'New notebook',
-      'New deck',
       'New spreadsheet',
+      'New deck',
       'New board',
     ]);
     await user.click(screen.getByRole('menuitem', { name: 'New notebook' }));

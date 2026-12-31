@@ -17,18 +17,16 @@
 
 import React, { memo, useState } from 'react';
 import { SplitButton, type SplitButtonOption } from '@datalayer/primer-addons';
-import { ARTIFACT_FACTS, type ArtifactKind } from '../../../shared/artifacts';
+import {
+  ARTIFACT_FACTS,
+  ARTIFACT_KINDS,
+  type ArtifactKind,
+} from '../../../shared/artifacts';
 import type { FileKind } from '../../../shared/files';
 import { FILE_ICONS } from '../../navigation/icons';
 
-/** The kinds, in the order the menu offers them. */
-export const HOME_NEW_KINDS: readonly ArtifactKind[] = [
-  'document',
-  'notebook',
-  'spreadsheet',
-  'deck',
-  'board',
-];
+/** The kinds, in the order the menu offers them: the one order of every list of kinds. */
+export const HOME_NEW_KINDS: readonly ArtifactKind[] = ARTIFACT_KINDS;
 
 /** The menu's choices: built once, the same for every render. */
 const OPTIONS: readonly SplitButtonOption<ArtifactKind>[] = HOME_NEW_KINDS.map(
