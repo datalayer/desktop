@@ -1023,6 +1023,8 @@ session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
 
 **Why**: Prevents XSS attacks, limits external connections.
 
+`connect-src` names the Datalayer domains, the configured services' origins and loopback on any port (`src/main/app/content-security.ts`). A page's policy is fixed when the page loads and a local runtime starts after that, on a port of its own, so the policy cannot name the runtimes; the main process narrows loopback instead, request by request (`webRequest.onBeforeRequest`, `loopbackAdmitted`): a page of the app reaches a running local runtime's http and ws origin there, and nothing else. The policy is applied to the packaged app only, which is why the e2e suite runs on it in CI.
+
 ### IPC Validation
 
 All IPC handlers validate inputs:
@@ -1619,7 +1621,7 @@ One job, **Format, Lint and Type Check**: `npm run format:check`, `npm run lint 
 #### 3. Build (`build.yml`)
 
 - **Build app (JS)**: on Linux, `npm run build:bundle` (electron-vite builds main, preload and renderer; the type check is Code Quality's) once; `dist/` is uploaded as the `app-dist` artifact
-- **Package and e2e linux (x64)**, **win (x64)**, **mac (universal)**: each installs the production dependencies, electron-builder and Playwright only, downloads `dist/`, packages the unpacked app (`npm run package:dir`, `package:dir:mac`) and runs the e2e suite on that packaged app (`DATALAYER_DESKTOP_E2E_EXECUTABLE`)
+- **Package and e2e linux (x64)**, **win (x64)**, **mac (universal, e2e 1/2 and 2/2)**: each starts with the run, installs the production dependencies, electron-builder and Playwright only, waits for the app build (`wait-for-app.sh` polls the run's jobs), downloads `dist/`, packages the unpacked app (`npm run package:dir`, `package:dir:mac`) and runs the e2e suite on that packaged app (`DATALAYER_DESKTOP_E2E_EXECUTABLE`). On macOS, where an app takes seconds to launch, the suite is split over two jobs: every test runs in one or the other
 
 macOS ships one universal build (Intel + Apple Silicon); there are no separate x64 or arm64 builds.
 
@@ -1689,7 +1691,7 @@ The workflows share two actions.
 - **full** (checks, tests, the app's build): no lockfile is committed, so a cold `npm install` resolves some 2 900 packages in two minutes and more. `node_modules` is cached instead: the newest saved tree is restored and `npm install` only brings it to what `package.json` asks (the bumped packages, or nothing). The cache is saved by the *Build app (JS)* job when the install changed the tree; `fresh: 'true'` (the nightly run, a release) restores nothing.
 - **package** (the platform jobs): the production dependencies, electron-builder and Playwright, from the registry, in seconds; Electron's and electron-builder's downloads are cached by OS and version.
 
-`.github/actions/package-app` packages the `app-dist` artifact for the runner's platform (the unpacked app, or the installers with `installers: 'true'`), runs the e2e suite on the packaged app and uploads the installers.
+`.github/actions/package-app` packages the `app-dist` artifact for the runner's platform (the unpacked app, or the installers with `installers: 'true'`), runs the e2e suite on the packaged app and uploads the installers. In the Build workflow the platform jobs do not `needs` the build job: they wait for its artifact themselves (`wait-for-app-job`), set up by then; in a release they `needs` it.
 
 #### `dependencies` are what the main process loads
 

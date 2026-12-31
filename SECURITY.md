@@ -29,7 +29,7 @@ In production, the app enforces:
 
 - No `unsafe-eval` in scripts
 - Only self-hosted scripts allowed
-- API connections limited to Datalayer domains
+- API connections limited to Datalayer domains and, on this machine, to the local runtimes the app runs (loopback is narrowed by the main process to each running runtime's origin)
 - No inline scripts (except styles with `unsafe-inline` for UI libraries)
 
 ## Development vs Production
