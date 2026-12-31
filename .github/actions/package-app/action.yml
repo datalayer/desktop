@@ -21,6 +21,18 @@ inputs:
     description: 'Node.js version to use'
     required: false
     default: '22'
+  wait-for-app-job:
+    description: >-
+      The name of the job of this run that builds the app, when this job
+      does not `needs` it: the job then sets itself up while the app is
+      built and waits for its artifact (the token needs actions: read).
+      Empty when the job `needs` the build.
+    required: false
+    default: ''
+  app-upload-step:
+    description: 'The name of the step of that job that uploads app-dist'
+    required: false
+    default: 'Upload the app build'
 
 runs:
   using: 'composite'
@@ -30,6 +42,15 @@ runs:
       with:
         node-version: ${{ inputs.node-version }}
         mode: package
+
+    - name: Wait for the app build
+      if: inputs.wait-for-app-job != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        APP_JOB: ${{ inputs.wait-for-app-job }}
+        APP_UPLOAD_STEP: ${{ inputs.app-upload-step }}
+      run: bash .github/actions/package-app/wait-for-app.sh
 
     - name: Download the app build
       uses: actions/download-artifact@v4

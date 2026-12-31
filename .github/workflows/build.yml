@@ -30,6 +30,11 @@ on:
           - production
           - dev-prod
 
+permissions:
+  contents: read
+  # The platform jobs read this run's jobs to wait for the app build.
+  actions: read
+
 concurrency:
   group: build-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -66,10 +71,14 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 1
+          # A re-run uploads its own build over the first attempt's.
+          overwrite: true
 
+  # Not behind the app job (no `needs`): each starts with the run, sets
+  # itself up while the app is built and waits for its artifact, so the run
+  # lasts the build plus the packaging and the suite, with no second queue.
   package:
     name: Package and e2e ${{ matrix.platform }} (${{ matrix.arch }})
-    needs: app
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -100,6 +109,7 @@ jobs:
           platform: ${{ matrix.platform }}
           arch: ${{ matrix.arch }}
           installers: ${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}
+          wait-for-app-job: 'Build app (JS)'
 
   test-artifacts:
     name: Test Artifacts
