@@ -75,6 +75,7 @@ describe('the requests the main process signs for the Share panel', () => {
       ['document', 'lexicals'],
       ['spreadsheet', 'lexicals'],
       ['deck', 'decks'],
+      ['board', 'boards'],
       ['space', 'spaces'],
     ] as const) {
       const sharing = `https://spacer.example/api/spacer/v1/${collection}/01J/sharing`;

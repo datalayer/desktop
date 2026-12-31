@@ -168,6 +168,7 @@ describe('menuTemplate', () => {
       'New notebook…',
       'New deck…',
       'New spreadsheet…',
+      'New board…',
       'Open a file…',
     ]);
     expect(labels(menu(template, 'View'))).toEqual([
@@ -275,6 +276,7 @@ describe('menuTemplate', () => {
       'command:new-ipynb-file',
       'command:new-deck-file',
       'command:new-cells-file',
+      'command:new-board-file',
       'command:open-file',
     ]);
   });
@@ -478,6 +480,7 @@ describe('menuTemplate', () => {
       'on    New notebook…',
       'on    New deck…',
       'on    New spreadsheet…',
+      'on    New board…',
       'on    Open a file…',
       'on    Open recent',
       'on      talk.deck',
@@ -577,6 +580,7 @@ describe('menuTemplate', () => {
       'on    New notebook…',
       'on    New deck…',
       'on    New spreadsheet…',
+      'on    New board…',
       'on    Open a file…',
       'on    Open recent',
       'on      talk.deck',
@@ -625,6 +629,7 @@ describe('menuTemplate', () => {
       'command:new-ipynb-file',
       'command:new-deck-file',
       'command:new-cells-file',
+      'command:new-board-file',
       'command:open-file',
     ]);
   });

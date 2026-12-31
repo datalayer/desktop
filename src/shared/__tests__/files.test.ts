@@ -29,14 +29,23 @@ import {
 } from '../files';
 
 describe('the kinds', () => {
-  it('are a deck, a spreadsheet, a document and a notebook, one extension each', () => {
+  it('are a deck, a spreadsheet, a board, a document and a notebook, one extension each', () => {
     expect(FILE_KINDS.map(kind => FILE_KIND_FACTS[kind].extension)).toEqual([
       '.deck',
       '.cells',
+      '.board',
       '.docs',
       '.ipynb',
     ]);
-    expect(FILE_EXTENSIONS).toEqual(['deck', 'cells', 'docs', 'ipynb']);
+    expect(FILE_EXTENSIONS).toEqual([
+      'deck',
+      'cells',
+      'board',
+      'docs',
+      'ipynb',
+    ]);
+    expect(fileKindOf('/home/ada/Plan.BOARD')).toBe('board');
+    expect(fileNameFromTitle('Q4 plan', 'board')).toBe('Q4 plan.board');
     expect(fileKindOf('/home/ada/Analysis.ipynb')).toBe('ipynb');
     expect(fileNameFromTitle('Q4 analysis', 'ipynb')).toBe('Q4 analysis.ipynb');
   });
@@ -60,7 +69,7 @@ describe('the kinds', () => {
     }
     expect(fileKindOf('talk.yaml')).toBeNull();
     expect(fileRefusalOf('talk.yaml')).toBe(
-      'talk.yaml is not a file the app edits: it opens .deck (decks), .cells (spreadsheets), .docs (documents), .ipynb (notebooks).'
+      'talk.yaml is not a file the app edits: it opens .deck (decks), .cells (spreadsheets), .board (boards), .docs (documents), .ipynb (notebooks).'
     );
   });
 });

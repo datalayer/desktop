@@ -29,6 +29,7 @@ import {
   type Icon,
   MeterIcon,
   PersonIcon,
+  ProjectIcon,
   RowsIcon,
   ServerIcon,
   ShieldCheckIcon,
@@ -49,10 +50,11 @@ export const PRODUCT_ICONS: Record<ProductKey, Icon> = {
   spaces: SpaceIcon,
 };
 
-/** The mark of each kind of file: slides, a grid, a page, code. */
+/** The mark of each kind of file: slides, a grid, columns of cards, a page, code. */
 export const FILE_ICONS: Record<FileKind, Icon> = {
   deck: FileMediaIcon,
   cells: TableIcon,
+  board: ProjectIcon,
   docs: FileIcon,
   ipynb: RowsIcon,
 };

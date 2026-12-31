@@ -26,13 +26,14 @@ const caret = () =>
   screen.getByRole('button', { name: 'Choose what to create' });
 
 describe('NewArtifactButton', () => {
-  it('offers Document, Notebook, Spreadsheet and Deck, in that order', async () => {
+  it('offers Document, Notebook, Spreadsheet, Deck and Board, in that order', async () => {
     draw();
     expect(HOME_NEW_KINDS).toEqual([
       'document',
       'notebook',
       'spreadsheet',
       'deck',
+      'board',
     ]);
     await userEvent.click(caret());
     const items = await screen.findAllByRole('menuitemradio');
@@ -41,6 +42,7 @@ describe('NewArtifactButton', () => {
       'Notebook',
       'Spreadsheet',
       'Deck',
+      'Board',
     ]);
   });
 

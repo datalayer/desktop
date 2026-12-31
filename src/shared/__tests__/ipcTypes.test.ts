@@ -462,8 +462,9 @@ describe('the files of this machine', () => {
     expect(readFilesPick(undefined)).toEqual({});
     expect(readFilesPick({})).toEqual({});
     expect(readFilesPick({ kind: 'cells' })).toEqual({ kind: 'cells' });
+    expect(readFilesPick({ kind: 'board' })).toEqual({ kind: 'board' });
     expect(() => readFilesPick({ kind: 'dlex' })).toThrow(
-      'files:pick takes kind as one of deck, cells, docs'
+      'files:pick takes kind as one of deck, cells, board, docs'
     );
   });
 
@@ -556,7 +557,7 @@ describe('the decks and the spreadsheets of a space', () => {
       uid: 'd1',
     });
     expect(() => readSpaceFileRead({ kind: 'notebook', uid: 'n1' })).toThrow(
-      'space-files:read takes kind as one of deck, spreadsheet, not "notebook".'
+      'space-files:read takes kind as one of deck, spreadsheet, board, not "notebook".'
     );
     expect(() => readSpaceFileRead({ kind: 'deck' })).toThrow(
       'space-files:read takes uid as a non-empty string.'
@@ -674,7 +675,7 @@ describe('the room of an artifact', () => {
       });
     }
     expect(() => readItemRoomDoor({ kind: 'space', uid: '01JDOC' })).toThrow(
-      'item-room:door takes kind as one of document, deck, spreadsheet, notebook, not "space".'
+      'item-room:door takes kind as one of document, deck, spreadsheet, notebook, board, not "space".'
     );
     expect(() => readItemRoomDoor({ kind: 'deck', uid: '../x' })).toThrow(
       'item-room:door takes uid as a uid'
@@ -708,7 +709,7 @@ describe('the item the Share panel shows', () => {
     expect(() =>
       readSharedItem({ kind: 'team', uid: '01J' }, 'sharing:services')
     ).toThrow(
-      'sharing:services takes kind as one of notebook, document, deck, spreadsheet, space, not "team".'
+      'sharing:services takes kind as one of notebook, document, deck, spreadsheet, board, space, not "team".'
     );
     expect(() =>
       readSharedItem({ kind: 'deck', uid: '../x' }, 'sharing:services')

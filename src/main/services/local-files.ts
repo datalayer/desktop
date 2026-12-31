@@ -759,7 +759,7 @@ export function registerLocalFilesIpc(): void {
         ? [filterOf(kind)]
         : [
             {
-              name: 'Decks, spreadsheets and documents',
+              name: 'Decks, spreadsheets, boards and documents',
               extensions: [...FILE_EXTENSIONS],
             },
             ...FILE_KINDS.map(filterOf),

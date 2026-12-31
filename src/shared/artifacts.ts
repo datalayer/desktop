@@ -4,8 +4,8 @@
  */
 
 /**
- * The artifacts Spaces manages: documents, notebooks, decks and
- * spreadsheets, the same four kinds whether one is held by a cloud space
+ * The artifacts Spaces manages: documents, notebooks, decks,
+ * spreadsheets and boards, the same five kinds whether one is held by a cloud space
  * of the account or is a file of this machine. Both sides are listed by
  * one manager (`renderer/components/artifacts/ArtifactsManager`), with the
  * same actions under the same words.
@@ -28,6 +28,7 @@ export const ARTIFACT_KINDS = [
   'notebook',
   'deck',
   'spreadsheet',
+  'board',
 ] as const;
 
 /** One of the kinds. */
@@ -36,7 +37,7 @@ export type ArtifactKind = (typeof ARTIFACT_KINDS)[number];
 /** How a kind is named and said. */
 export interface ArtifactFacts {
   kind: ArtifactKind;
-  /** *Document*, *Notebook*, *Deck*, *Spreadsheet*. */
+  /** *Document*, *Notebook*, *Deck*, *Spreadsheet*, *Board*. */
   label: string;
   /** The title of its group in the list. */
   plural: string;
@@ -82,6 +83,14 @@ export const ARTIFACT_FACTS: Record<ArtifactKind, ArtifactFacts> = {
     create: 'New spreadsheet',
     file: 'cells',
   },
+  board: {
+    kind: 'board',
+    label: 'Board',
+    plural: 'Boards',
+    noun: 'board',
+    create: 'New board',
+    file: 'board',
+  },
 };
 
 /** The kind of artifact a file of this machine is. */
@@ -95,7 +104,7 @@ export function artifactKindOfFile(kind: FileKind): ArtifactKind {
 
 /**
  * The kind of artifact an item of a space is, by its type: a notebook, a
- * deck, a spreadsheet, and a document for a Lexical document.
+ * deck, a spreadsheet, a board, and a document for a Lexical document.
  *
  * @param type - The item's type, as the platform or the client says it.
  *
@@ -111,11 +120,13 @@ export function artifactKindOfItem(type: unknown): ArtifactKind | null {
   );
 }
 
-/** The kind of space file a deck or a spreadsheet is; null for a document or a notebook. */
+/** The kind of space file a deck, a spreadsheet or a board is; null for a document or a notebook. */
 export function spaceFileKindOfArtifact(
   kind: ArtifactKind
 ): SpaceFileKind | null {
-  return kind === 'deck' || kind === 'spreadsheet' ? kind : null;
+  return kind === 'deck' || kind === 'spreadsheet' || kind === 'board'
+    ? kind
+    : null;
 }
 
 /** An artifact as the manager lists it. */

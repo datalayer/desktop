@@ -36,6 +36,7 @@ import type { SpaceFileKind } from '../../shared/spaceFiles';
 export const COPIED_TO_A_SPACE: readonly ArtifactKind[] = [
   'deck',
   'spreadsheet',
+  'board',
 ];
 
 /**
@@ -100,7 +101,7 @@ export async function copyTextToSpace(
     });
     return;
   }
-  // A deck is created from the platform's starter, then holds the file's YAML.
+  // A deck or a board is created from the platform's starter, then holds the file's YAML.
   const created = await api.create({
     kind: fileKind,
     spaceUid,

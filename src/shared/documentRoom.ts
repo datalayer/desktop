@@ -27,6 +27,7 @@ export const ITEM_ROOM_KINDS = [
   'deck',
   'spreadsheet',
   'notebook',
+  'board',
 ] as const;
 
 export type ItemRoomKind = (typeof ITEM_ROOM_KINDS)[number];

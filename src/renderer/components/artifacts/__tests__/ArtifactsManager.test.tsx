@@ -6,7 +6,7 @@
 /**
  * The artifacts manager: the artifacts grouped by kind, each with its
  * name, where it is and when it last changed; one kind alone when filtered
- * on; *New* for each of the four kinds; *Open*, *Rename*, the side's own
+ * on; *New* for each of the five kinds; *Open*, *Rename*, the side's own
  * delete and its own actions on a row; *Refresh*; a refusal said; a
  * spinner while the list is read.
  */
@@ -66,7 +66,13 @@ const row = (id: string): HTMLElement =>
 describe('ArtifactsManager', () => {
   it('groups the artifacts by kind, an empty kind saying so', () => {
     shown(<ArtifactsManager {...props()} />);
-    expect(groups()).toEqual(['document', 'notebook', 'deck', 'spreadsheet']);
+    expect(groups()).toEqual([
+      'document',
+      'notebook',
+      'deck',
+      'spreadsheet',
+      'board',
+    ]);
     expect(
       screen.getByRole('heading', { name: 'Documents' })
     ).toBeInTheDocument();
@@ -128,21 +134,34 @@ describe('ArtifactsManager', () => {
       within(filter)
         .getAllByRole('button')
         .map(button => button.textContent)
-    ).toEqual(['All', 'Documents', 'Notebooks', 'Decks', 'Spreadsheets']);
+    ).toEqual([
+      'All',
+      'Documents',
+      'Notebooks',
+      'Decks',
+      'Spreadsheets',
+      'Boards',
+    ]);
     await user.click(within(filter).getByRole('button', { name: 'Decks' }));
     expect(groups()).toEqual(['deck']);
     await user.click(within(filter).getByRole('button', { name: 'All' }));
-    expect(groups()).toHaveLength(4);
+    expect(groups()).toHaveLength(5);
   });
 
-  it('creates one of the four kinds from New', async () => {
+  it('creates one of the five kinds from New', async () => {
     const user = userEvent.setup();
     const given = props();
     shown(<ArtifactsManager {...given} />);
     await user.click(screen.getByRole('button', { name: 'New' }));
     expect(
       screen.getAllByRole('menuitem').map(item => item.textContent)
-    ).toEqual(['New document', 'New notebook', 'New deck', 'New spreadsheet']);
+    ).toEqual([
+      'New document',
+      'New notebook',
+      'New deck',
+      'New spreadsheet',
+      'New board',
+    ]);
     await user.click(screen.getByRole('menuitem', { name: 'New notebook' }));
     expect(given.onNew).toHaveBeenCalledWith('notebook');
   });

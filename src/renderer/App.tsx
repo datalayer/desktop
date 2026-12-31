@@ -445,7 +445,11 @@ const App: React.FC = () => {
     if (name.startsWith('file-')) {
       return localFiles.files.some(one => at === filePlace(one.file.id));
     }
-    if (name.startsWith('deck-') || name.startsWith('spreadsheet-')) {
+    if (
+      name.startsWith('deck-') ||
+      name.startsWith('spreadsheet-') ||
+      name.startsWith('board-')
+    ) {
       return openSpaceFiles.some(
         file => at === spaceFilePlace(file.kind, file.uid)
       );
