@@ -4,6 +4,7 @@
 
 - **A deck opened with its agent leaves its folder as it was**: the decks server keeps its backups and the rooms of open decks in the app's own data, and the folder's lock in `~/.datalayer/locks`, where a `decks` command run in a terminal on the same folder meets it. `.decks.lock`, `.backups` and `.rooms` are no longer written beside your `.deck` files; those an earlier version left can be deleted. Needs `datalayer_decks` 1.0.53 or later: an older one is refused with the line that updates it.
 - **One order for what New creates**: Document, Notebook, Spreadsheet, Deck, Board, as the Spaces sidebar of the web application lists them. Home's *New* button, the File menu, the command palette and the filters of the manager follow it.
+- `@datalayer/decks` 1.0.53, `@datalayer/docs` 1.0.20, `@datalayer/cells` 1.0.22, `@datalayer/boards` 1.0.6.
 
 ## 0.1.26
 
