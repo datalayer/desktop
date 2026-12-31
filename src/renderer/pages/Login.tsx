@@ -26,6 +26,8 @@ import { validateLoginForm, formatLoginError } from '../utils/login';
 
 interface LoginProps {
   onUserDataFetched?: (userData: Record<string, unknown>) => void;
+  /** The page is the one in front: its form takes the focus. Default true. */
+  shown?: boolean;
 }
 
 /**
