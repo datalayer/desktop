@@ -25,9 +25,9 @@ deadline=$((SECONDS + 600))
 while [ "$SECONDS" -lt "$deadline" ]; do
   # "<job conclusion> <upload step conclusion>", "none" where there is none yet.
   state="$(gh api "$jobs" --jq "
-    [.jobs[] | select(.name == env.APP_JOB)][0]
+    [.jobs[] | select(.name == \"${APP_JOB}\")][0]
     | if . == null then \"none none\"
-      else \"\(.conclusion // \"none\") \(([.steps[]? | select(.name == env.APP_UPLOAD_STEP)][0].conclusion) // \"none\")\"
+      else \"\(.conclusion // \"none\") \(([.steps[]? | select(.name == \"${APP_UPLOAD_STEP}\")][0].conclusion) // \"none\")\"
       end" 2>/dev/null || echo "unread unread")"
   job="${state% *}"
   upload="${state#* }"
