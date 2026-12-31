@@ -37,6 +37,15 @@ import { startStubIam, type StubIam } from '../mocks/iam';
 /** The repository, where `package.json` names the built main process. */
 export const APP_ROOT = resolve(__dirname, '../..');
 
+/**
+ * The packaged app's executable (`DATALAYER_DESKTOP_E2E_EXECUTABLE`), as
+ * `scripts/packaged-executable.mjs` finds it under `dist-electron/` after
+ * `npm run package:dir`: the suite then drives the packaged app instead of
+ * the build in `dist/`.
+ */
+export const PACKAGED_EXECUTABLE =
+  process.env.DATALAYER_DESKTOP_E2E_EXECUTABLE || '';
+
 /** Where the stub `agent` lives: prepended to `PATH`. */
 export const STUB_BIN = resolve(APP_ROOT, 'tests/mocks');
 
@@ -101,8 +110,13 @@ export async function launchApp(
   // some editors and agents) must not reach the app.
   const inherited = { ...process.env };
   delete inherited.ELECTRON_RUN_AS_NODE;
+  // The packaged app when its executable is named (what a user installs:
+  // the asar and the modules electron-builder packaged), else the build
+  // in `dist/` run by the repository's Electron.
   const app = await electron.launch({
-    args: [APP_ROOT, '--no-sandbox'],
+    ...(PACKAGED_EXECUTABLE
+      ? { executablePath: PACKAGED_EXECUTABLE, args: ['--no-sandbox'] }
+      : { args: [APP_ROOT, '--no-sandbox'] }),
     cwd: APP_ROOT,
     env: {
       ...inherited,

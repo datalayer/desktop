@@ -13,7 +13,8 @@
   "scripts": {
     "dev": "cross-env ELECTRON_DISABLE_SANDBOX=1 electron-vite dev",
     "pyodide:fetch": "node scripts/fetch-pyodide.mjs",
-    "build": "npm run pyodide:fetch && npm run type-check && cross-env NODE_OPTIONS=--max-old-space-size=8192 electron-vite build",
+    "build": "npm run type-check && npm run build:bundle",
+    "build:bundle": "npm run pyodide:fetch && cross-env NODE_OPTIONS=--max-old-space-size=8192 electron-vite build",
     "preview": "electron-vite preview",
     "type-check": "tsc --noEmit",
     "type-check:watch": "tsc --project tsconfig.lib.json --watch --preserveWatchOutput",
@@ -42,6 +43,8 @@
     "package:linux": "electron-builder --linux --publish never",
     "package:win": "electron-builder --win --publish never",
     "package:mac": "electron-builder --mac --universal --publish never",
+    "package:dir": "electron-builder --dir --publish never",
+    "package:dir:mac": "electron-builder --mac --universal --dir --publish never",
     "dist:linux": "npm run build && electron-builder --linux",
     "dist:dev-prod": "cross-env ELECTRON_DEV_PROD=true npm run build && cross-env ELECTRON_DEV_PROD=true electron-builder",
     "dist:dev-prod:mac": "cross-env ELECTRON_DEV_PROD=true npm run build && cross-env ELECTRON_DEV_PROD=true electron-builder --mac --universal",
@@ -51,6 +54,17 @@
     "dist:dev-prod:linux": "cross-env ELECTRON_DEV_PROD=true npm run build && cross-env ELECTRON_DEV_PROD=true electron-builder --linux"
   },
   "dependencies": {
+    "electron-log": "^5.4.3",
+    "react": "19.2.8",
+    "ws": "^8.18.3"
+  },
+  "optionalDependencies": {
+    "@rollup/rollup-linux-x64-gnu": "4.45.1",
+    "bufferutil": "^4.0.8",
+    "utf-8-validate": "^6.0.5"
+  },
+  "devDependencies": {
+    "@axe-core/react": "^4.10.2",
     "@datalayer/agent-ready": "^0.0.12",
     "@datalayer/agent-runtimes": "^1.14.29",
     "@datalayer/agent-server": "^0.0.8",
@@ -63,6 +77,7 @@
     "@datalayer/loro-sync": "^2.3.0",
     "@datalayer/primer-addons": "^1.0.69",
     "@datalayer/reactor": "^1.5.11",
+    "@eslint/js": "^9.36.0",
     "@jupyterlab/services": "^7.7.0",
     "@lexical/code": "0.49.0",
     "@lexical/extension": "0.49.0",
@@ -71,32 +86,10 @@
     "@lexical/list": "0.49.0",
     "@lexical/react": "0.49.0",
     "@lexical/rich-text": "0.49.0",
+    "@playwright/test": "^1.64.0",
     "@primer/css": "^21.5.1",
     "@primer/octicons-react": "^19.42.0",
     "@primer/react": "^37.31.0",
-    "electron-log": "^5.4.3",
-    "electron-store": "^10.1.0",
-    "fast-deep-equal": "^3.1.3",
-    "form-data": "^4.0.4",
-    "json5": "^2.2.3",
-    "lexical": "0.49.0",
-    "lodash": "^4.17.21",
-    "prettier": "^3.6.2",
-    "prismjs": "^1.30.0",
-    "react": "19.2.8",
-    "react-dom": "19.2.8",
-    "ws": "^8.18.3",
-    "zustand": "^5.0.1"
-  },
-  "optionalDependencies": {
-    "@rollup/rollup-linux-x64-gnu": "4.45.1",
-    "bufferutil": "^4.0.8",
-    "utf-8-validate": "^6.0.5"
-  },
-  "devDependencies": {
-    "@axe-core/react": "^4.10.2",
-    "@eslint/js": "^9.36.0",
-    "@playwright/test": "^1.64.0",
     "@testing-library/jest-dom": "^6.6.3",
     "@testing-library/react": "^16.1.0",
     "@testing-library/user-event": "^14.5.2",
@@ -114,23 +107,33 @@
     "cross-env": "^7.0.3",
     "electron": "34.5.8",
     "electron-builder": "^25.1.8",
+    "electron-store": "^10.1.0",
     "electron-vite": "^4.0.1",
     "eslint": "^9.36.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-prettier": "^5.5.6",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "fast-deep-equal": "^3.1.3",
+    "form-data": "^4.0.4",
     "glob": "^11.0.3",
     "happy-dom": "^15.11.7",
+    "json5": "^2.2.3",
+    "lexical": "0.49.0",
+    "lodash": "^4.17.21",
     "msw": "^2.7.0",
     "patch-package": "^8.0.0",
+    "prettier": "^3.6.2",
+    "prismjs": "^1.30.0",
+    "react-dom": "19.2.8",
     "rimraf": "^6.1.3",
     "typedoc": "^0.28.13",
     "typescript": "5.9.3",
     "vite": "7.3.6",
     "vite-plugin-string": "^1.2.3",
     "vite-plugin-wasm": "^3.5.0",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "zustand": "^5.0.1"
   },
   "build": {
     "appId": "io.datalayer.desktop",
@@ -148,7 +151,8 @@
       "!node_modules/bufferutil/build/**/*",
       "!node_modules/utf-8-validate/build/**/*",
       "!node_modules/.cache",
-      "!node_modules/.vite"
+      "!node_modules/.vite",
+      "!node_modules/@rollup/**/*"
     ],
     "icon": "resources/icon.png",
     "fileAssociations": [
