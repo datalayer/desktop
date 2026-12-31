@@ -1221,7 +1221,7 @@ const App: React.FC = () => {
         }}
       >
         <ThemedProvider useStore={useThemeStore}>
-          <Login onUserDataFetched={handleUserDataFetched} />
+          <Login onUserDataFetched={handleUserDataFetched} shown={showLogin} />
           {showLogin ? (
             <SignedOutFilesNotice
               open={openFileRows.length}

@@ -29,6 +29,8 @@ export interface LoginState {
 
 export interface LoginProps {
   onUserDataFetched?: (userData: Record<string, unknown>) => void;
+  /** The page is the one in front: its form takes the focus. Default true. */
+  shown?: boolean;
 }
 
 export interface LoginHeaderProps {
@@ -43,6 +45,12 @@ export interface LoginFormProps {
   onKeyPress: (e: React.KeyboardEvent) => void;
   way: LoginWay;
   onWayChange: (way: LoginWay) => void;
+  /**
+   * The form is in front: its Handle takes the focus, each time it comes
+   * to be. Default true. The page stays mounted behind the app once signed
+   * in, where it must not hold the focus.
+   */
+  shown?: boolean;
 }
 
 export interface LoginErrorProps {
