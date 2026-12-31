@@ -22,12 +22,16 @@
 import type { FileKind } from './files';
 import type { SpaceFileKind } from './spaceFiles';
 
-/** The kinds of artifact, in the order the manager lists them. */
+/**
+ * The kinds of artifact, in the one order they are listed everywhere (the
+ * manager, the *New* button, the menu, the commands): the order of the
+ * Spaces sidebar of the web application.
+ */
 export const ARTIFACT_KINDS = [
   'document',
   'notebook',
-  'deck',
   'spreadsheet',
+  'deck',
   'board',
 ] as const;
 

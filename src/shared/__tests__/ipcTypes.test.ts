@@ -557,7 +557,7 @@ describe('the decks and the spreadsheets of a space', () => {
       uid: 'd1',
     });
     expect(() => readSpaceFileRead({ kind: 'notebook', uid: 'n1' })).toThrow(
-      'space-files:read takes kind as one of deck, spreadsheet, board, not "notebook".'
+      'space-files:read takes kind as one of spreadsheet, deck, board, not "notebook".'
     );
     expect(() => readSpaceFileRead({ kind: 'deck' })).toThrow(
       'space-files:read takes uid as a non-empty string.'

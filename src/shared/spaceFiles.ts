@@ -75,10 +75,12 @@ export const SPACE_FILE_FACTS: Record<SpaceFileKind, SpaceFileFacts> = {
   },
 };
 
-/** The kinds, in the order a space lists them. */
-export const SPACE_FILE_KINDS = Object.keys(
-  SPACE_FILE_FACTS
-) as SpaceFileKind[];
+/** The kinds, in the order a space lists them: the order of every list of kinds. */
+export const SPACE_FILE_KINDS: readonly SpaceFileKind[] = [
+  'spreadsheet',
+  'deck',
+  'board',
+];
 
 /**
  * The kind of space file an item's type is.

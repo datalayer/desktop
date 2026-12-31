@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.27
+
+- **A deck opened with its agent leaves its folder as it was**: the decks server keeps its backups and the rooms of open decks in the app's own data, and the folder's lock in `~/.datalayer/locks`, where a `decks` command run in a terminal on the same folder meets it. `.decks.lock`, `.backups` and `.rooms` are no longer written beside your `.deck` files; those an earlier version left can be deleted. Needs `datalayer_decks` 1.0.53 or later: an older one is refused with the line that updates it.
+- **One order for what New creates**: Document, Notebook, Spreadsheet, Deck, Board, as the Spaces sidebar of the web application lists them. Home's *New* button, the File menu, the command palette and the filters of the manager follow it.
+
 ## 0.1.26
 
 - **Boards**: a board is columns of cards, drawn by Datalayer Boards. Spaces lists the boards of a cloud space beside its documents, notebooks, decks and spreadsheets: *New board* makes one with three columns, and it opens in the board editor, in its room, with the people who have it open; a card moved is seen by everybody at once, *Save* updates the copy readers see, and Share works as for a deck. On this machine a board is a `.board` file (the YAML of its columns and cards): *New board…* in the File menu, the command palette and Home's *New* button, opened from the file manager, renamed, moved to the trash, copied to a space and back.
