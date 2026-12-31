@@ -22,19 +22,16 @@ const resolveWorkspaceDependency = (pkgPath: string) => {
 export default defineConfig({
   main: {
     plugins: [
-      externalizeDepsPlugin({
-        // Bundle these instead of externalizing so Rollup can resolve their
-        // internal ESM directory imports (e.g. '@datalayer/core/lib/client').
-        // Native Node ESM (Electron main) rejects directory imports with
-        // ERR_UNSUPPORTED_DIR_IMPORT, so leaving them external breaks at load.
-        // Agent Ready's and Agent Server's clients are ESM-only: bundled too.
-        exclude: [
-          '@datalayer/core',
-          '@datalayer/agent-runtimes',
-          '@datalayer/agent-ready',
-          '@datalayer/agent-server',
-        ],
-      }),
+      // Externalizes package.json's `dependencies`, and only them: they are
+      // what the main process loads from node_modules at run time, and what
+      // electron-builder packages in the app. Everything else the main
+      // process imports is a devDependency and is bundled here — the
+      // Datalayer packages among them, whose ESM directory imports
+      // ('@datalayer/core/lib/client') Node's loader refuses
+      // (ERR_UNSUPPORTED_DIR_IMPORT), and Agent Ready's and Agent Server's
+      // ESM-only clients. A package the renderer alone uses is a
+      // devDependency too: Vite bundles the renderer whole.
+      externalizeDepsPlugin(),
       {
         name: 'copy-static-files',
         closeBundle() {
@@ -86,11 +83,7 @@ export default defineConfig({
     },
   },
   preload: {
-    plugins: [
-      externalizeDepsPlugin({
-        exclude: ['@datalayer/core'],
-      }),
-    ],
+    plugins: [externalizeDepsPlugin()],
     resolve: {
       extensions: ['.mjs', '.js', '.ts', '.jsx', '.tsx', '.json'],
     },
@@ -127,6 +120,8 @@ export default defineConfig({
     build: {
       outDir: 'dist/renderer',
       target: 'esnext', // Use modern JS to avoid polyfill conflicts
+      // The gzip size of every chunk is not worth compressing them all.
+      reportCompressedSize: false,
       rollupOptions: {
         input: {
           index: resolve(__dirname, 'src/renderer/index.html'),

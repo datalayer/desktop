@@ -1,0 +1,137 @@
+name: 'Package and drive the app'
+description: >-
+  Packages the app's build (the app-dist artifact) for the runner's platform
+  with electron-builder, then runs the e2e suite on the packaged app.
+inputs:
+  platform:
+    description: 'linux, win or mac'
+    required: true
+  arch:
+    description: 'x64, or universal on macOS: names the artifacts'
+    required: true
+  installers:
+    description: >-
+      'true' builds the installers a release ships (AppImage, NSIS .exe,
+      universal .dmg and .zip) and uploads them; otherwise the unpacked app
+      only (electron-builder --dir), which is what the suite drives either
+      way.
+    required: false
+    default: 'false'
+  node-version:
+    description: 'Node.js version to use'
+    required: false
+    default: '22'
+  shard:
+    description: >-
+      Which part of the e2e suite this job runs when the suite is split over
+      several jobs of the platform ('1' of shards '2'); empty for the whole
+      suite.
+    required: false
+    default: ''
+  shards:
+    description: 'Over how many jobs the suite is split'
+    required: false
+    default: ''
+  wait-for-app-job:
+    description: >-
+      The name of the job of this run that builds the app, when this job
+      does not `needs` it: the job then sets itself up while the app is
+      built and waits for its artifact (the token needs actions: read).
+      Empty when the job `needs` the build.
+    required: false
+    default: ''
+  app-upload-step:
+    description: 'The name of the step of that job that uploads app-dist'
+    required: false
+    default: 'Upload the app build'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Setup packaging environment
+      uses: ./.github/actions/setup-environment
+      with:
+        node-version: ${{ inputs.node-version }}
+        mode: package
+
+    - name: Install a display and Electron's libraries
+      if: inputs.platform == 'linux'
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y xvfb libnss3 libatk-bridge2.0-0 libgtk-3-0 libgbm1 libasound2t64
+
+    - name: Wait for the app build
+      if: inputs.wait-for-app-job != ''
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        APP_JOB: ${{ inputs.wait-for-app-job }}
+        APP_UPLOAD_STEP: ${{ inputs.app-upload-step }}
+      run: bash .github/actions/package-app/wait-for-app.sh
+
+    - name: Download the app build
+      uses: actions/download-artifact@v4
+      with:
+        name: app-dist
+        path: dist
+
+    # macOS is always the universal build (Intel + Apple Silicon), the only
+    # macOS build shipped: its merge of the two architectures is what a
+    # single-arch build would not check.
+    - name: Package (${{ inputs.installers == 'true' && 'installers' || 'unpacked' }})
+      shell: bash
+      env:
+        CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      run: |
+        if [ "${{ inputs.installers }}" = "true" ]; then
+          npm run package:${{ inputs.platform }}
+        elif [ "${{ inputs.platform }}" = "mac" ]; then
+          npm run package:dir:mac
+        else
+          npm run package:dir
+        fi
+
+    # The packaged app (its asar, the modules electron-builder packaged),
+    # launched with the stub agent and the stub IAM: no Datalayer account,
+    # no Python.
+    - name: Run the e2e suite on the packaged app
+      shell: bash
+      run: |
+        DATALAYER_DESKTOP_E2E_EXECUTABLE="$(node scripts/packaged-executable.mjs)"
+        export DATALAYER_DESKTOP_E2E_EXECUTABLE
+        echo "Driving $DATALAYER_DESKTOP_E2E_EXECUTABLE"
+        shard=()
+        if [ -n "${{ inputs.shard }}" ]; then
+          shard=(-- "--shard=${{ inputs.shard }}/${{ inputs.shards }}")
+        fi
+        if [ "${{ inputs.platform }}" = "linux" ]; then
+          xvfb-run -a --server-args="-screen 0 1600x1000x24" npm run test:e2e "${shard[@]}"
+        else
+          npm run test:e2e "${shard[@]}"
+        fi
+
+    - name: Upload the installers
+      if: inputs.installers == 'true'
+      uses: actions/upload-artifact@v4
+      with:
+        name: datalayer-desktop-${{ inputs.platform }}-${{ inputs.arch }}
+        path: |
+          dist-electron/*.dmg
+          dist-electron/*.zip
+          dist-electron/*.exe
+          dist-electron/*.AppImage
+        if-no-files-found: error
+        retention-days: 30
+
+    - name: Keep the traces and the build logs of a failure
+      if: failure()
+      uses: actions/upload-artifact@v4
+      with:
+        name: package-failure-${{ inputs.platform }}-${{ inputs.arch }}${{ inputs.shard != '' && format('-{0}of{1}', inputs.shard, inputs.shards) || '' }}
+        path: |
+          test-results/
+          npm-debug.log
+          dist-electron/builder-debug.yml
+          dist-electron/builder-effective-config.yaml
+        retention-days: 7

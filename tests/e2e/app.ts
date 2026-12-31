@@ -37,6 +37,50 @@ import { startStubIam, type StubIam } from '../mocks/iam';
 /** The repository, where `package.json` names the built main process. */
 export const APP_ROOT = resolve(__dirname, '../..');
 
+/**
+ * The packaged app's executable (`DATALAYER_DESKTOP_E2E_EXECUTABLE`), as
+ * `scripts/packaged-executable.mjs` finds it under `dist-electron/` after
+ * `npm run package:dir`: the suite then drives the packaged app instead of
+ * the build in `dist/`.
+ */
+export const PACKAGED_EXECUTABLE =
+  process.env.DATALAYER_DESKTOP_E2E_EXECUTABLE || '';
+
+/**
+ * macOS draws the menu its own way: the app's menu first (About, Sign out
+ * and Quit are there, not under File or Help), and Window before Help.
+ */
+export const ON_MAC = process.platform === 'darwin';
+
+/** The app's own menu on macOS, named after the app. */
+export const APP_MENU = 'Datalayer Desktop';
+
+/** The menu that holds Sign out and Quit: File, the app's own on macOS. */
+export const ACCOUNT_MENU = ON_MAC ? APP_MENU : 'File';
+
+/** File's entries about sessions: all of File on macOS, Sign out and Quit after them elsewhere. */
+export const FILE_SESSION_ENTRIES = [
+  'Work in a folder…',
+  'New session on Datalayer…',
+  'Import a session…',
+];
+
+/**
+ * Sign out and Quit as the menu has them, each with whether it is enabled.
+ *
+ * @param app - The app.
+ *
+ * @returns `[['Sign out', …], ['Quit', …]]`.
+ */
+export async function accountEntries(
+  app: ElectronApplication
+): Promise<Array<[string, boolean]>> {
+  const menu = await menuOf(app, ACCOUNT_MENU);
+  return (menu?.entries || [])
+    .filter(entry => entry.label === 'Sign out' || entry.label === 'Quit')
+    .map(entry => [entry.label, entry.enabled]);
+}
+
 /** Where the stub `agent` lives: prepended to `PATH`. */
 export const STUB_BIN = resolve(APP_ROOT, 'tests/mocks');
 
@@ -101,8 +145,13 @@ export async function launchApp(
   // some editors and agents) must not reach the app.
   const inherited = { ...process.env };
   delete inherited.ELECTRON_RUN_AS_NODE;
+  // The packaged app when its executable is named (what a user installs:
+  // the asar and the modules electron-builder packaged), else the build
+  // in `dist/` run by the repository's Electron.
   const app = await electron.launch({
-    args: [APP_ROOT, '--no-sandbox'],
+    ...(PACKAGED_EXECUTABLE
+      ? { executablePath: PACKAGED_EXECUTABLE, args: ['--no-sandbox'] }
+      : { args: [APP_ROOT, '--no-sandbox'] }),
     cwd: APP_ROOT,
     env: {
       ...inherited,

@@ -5,30 +5,93 @@ inputs:
     description: 'Node.js version to use'
     required: false
     default: '22'
-  os:
-    description: 'Operating system (for Windows-specific handling)'
+  mode:
+    description: >-
+      full: every dependency (checks, tests, the app's build).
+      package: what packaging a built app and driving it needs, and no more:
+      the production dependencies, electron-builder and Playwright.
     required: false
-    default: 'ubuntu-latest'
+    default: 'full'
+  fresh:
+    description: >-
+      'true' installs from the registry with no node_modules restored: what a
+      release ships and what the scheduled run checks.
+    required: false
+    default: 'false'
+  save-cache:
+    description: "'true' lets this job save node_modules when the install changed it (one job per run)"
+    required: false
+    default: 'false'
 
 runs:
   using: 'composite'
   steps:
-    # No lockfile is committed: the npm cache is keyed on package.json.
     - name: Setup Node.js ${{ inputs.node-version }}
       uses: actions/setup-node@v4
       with:
         node-version: ${{ inputs.node-version }}
-        cache: npm
-        cache-dependency-path: package.json
 
-    - name: Read the Electron version
-      id: electron
+    # --- full ---------------------------------------------------------------
+    # No lockfile is committed, so a cold `npm install` resolves and fetches
+    # some 2 900 packages (two minutes and more). node_modules itself is
+    # cached instead: the newest saved tree is restored and `npm install`
+    # only brings it to what package.json asks (nothing when it already
+    # satisfies it, the bumped packages otherwise). The scheduled run
+    # installs fresh and saves the tree it resolved, so the cached tree
+    # follows the registry day by day; a release always installs fresh.
+    - name: Restore node_modules
+      if: inputs.mode == 'full' && inputs.fresh != 'true'
+      uses: actions/cache/restore@v4
+      with:
+        path: node_modules
+        # Never hit as such: the restore keys pick the newest saved tree.
+        key: deps-${{ runner.os }}-${{ runner.arch }}-node${{ inputs.node-version }}-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: |
+          deps-${{ runner.os }}-${{ runner.arch }}-node${{ inputs.node-version }}-
+
+    - name: Read the restored tree
+      id: restored
+      if: inputs.mode == 'full'
       shell: bash
-      run: echo "version=$(node -p "require('./package.json').devDependencies.electron")" >> "$GITHUB_OUTPUT"
+      run: echo "hash=$(node .github/actions/setup-environment/tree-hash.mjs)" >> "$GITHUB_OUTPUT"
 
-    # Electron's binaries (downloaded by its postinstall and by electron-builder)
-    # and electron-builder's tools (NSIS, AppImage, dmg-builder, ...).
+    - name: Install desktop dependencies
+      if: inputs.mode == 'full'
+      shell: bash
+      run: npm install --no-audit --no-fund
+
+    - name: Read the installed tree
+      id: installed
+      if: inputs.mode == 'full'
+      shell: bash
+      run: echo "hash=$(node .github/actions/setup-environment/tree-hash.mjs)" >> "$GITHUB_OUTPUT"
+
+    - name: Save node_modules
+      if: >-
+        inputs.mode == 'full' && inputs.save-cache == 'true' &&
+        steps.installed.outputs.hash != '' &&
+        steps.installed.outputs.hash != steps.restored.outputs.hash
+      uses: actions/cache/save@v4
+      with:
+        path: node_modules
+        key: deps-${{ runner.os }}-${{ runner.arch }}-node${{ inputs.node-version }}-${{ steps.installed.outputs.hash }}
+
+    # --- package ------------------------------------------------------------
+    - name: Read the packaging versions
+      id: versions
+      if: inputs.mode == 'package'
+      shell: bash
+      run: |
+        dev() { node -p "require('./package.json').devDependencies['$1']"; }
+        {
+          echo "electron=$(dev electron)"
+          echo "builder=$(dev electron-builder)"
+        } >> "$GITHUB_OUTPUT"
+
+    # Electron's binaries and electron-builder's tools (NSIS, AppImage,
+    # dmg-builder, ...), downloaded by electron-builder.
     - name: Cache Electron and electron-builder downloads
+      if: inputs.mode == 'package'
       uses: actions/cache@v4
       with:
         path: |
@@ -38,16 +101,17 @@ runs:
           ~/Library/Caches/electron-builder
           ~/AppData/Local/electron/Cache
           ~/AppData/Local/electron-builder/Cache
-        key: electron-${{ runner.os }}-${{ steps.electron.outputs.version }}-${{ hashFiles('package.json') }}
+        key: electron-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.electron }}-${{ steps.versions.outputs.builder }}
         restore-keys: |
-          electron-${{ runner.os }}-${{ steps.electron.outputs.version }}-
+          electron-${{ runner.os }}-${{ runner.arch }}-${{ steps.versions.outputs.electron }}-
 
-    - name: Install desktop dependencies
+    # The app's JavaScript is built elsewhere and electron-builder packages
+    # the production dependencies only, so nothing else is installed: a few
+    # packages, from the registry, in seconds on every OS. package.json is
+    # cut down in this checkout for it (packaging-manifest.mjs says why).
+    - name: Install the production dependencies, electron-builder and Playwright
+      if: inputs.mode == 'package'
       shell: bash
       run: |
-        if [ "${{ inputs.os }}" == "windows-latest" ]; then
-          echo "Installing on Windows with --force flag to bypass OS restrictions"
-          npm install --force
-        else
-          npm install
-        fi
+        node .github/actions/setup-environment/packaging-manifest.mjs
+        npm install --no-audit --no-fund

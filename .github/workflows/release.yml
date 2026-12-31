@@ -20,10 +20,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Every dependency from the registry, nothing restored from a cache.
       - name: Setup build environment
         uses: ./.github/actions/setup-environment
         with:
           node-version: '22'
+          fresh: 'true'
 
       - name: Verify package.json version matches tag
         shell: bash
@@ -55,7 +57,7 @@ jobs:
     name: Build and Release (${{ matrix.os }})
     needs: build-app
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 120
+    timeout-minutes: 60
 
     strategy:
       matrix:
@@ -79,53 +81,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # The platform's node_modules: electron-builder packages the production
-      # dependencies, native modules included, for this platform.
-      - name: Setup build environment
-        uses: ./.github/actions/setup-environment
+      # Installs the production dependencies from the registry, packages the
+      # build into the platform's installers (unsigned, for GitHub Releases),
+      # runs the e2e suite on the packaged app and uploads the installers: an
+      # app that does not start or fails a journey is not released.
+      - name: Package and drive the app
+        uses: ./.github/actions/package-app
         with:
-          node-version: '22'
-          os: ${{ matrix.os }}
-
-      - name: Download the app build
-        uses: actions/download-artifact@v4
-        with:
-          name: app-dist
-          path: dist
-
-      # Package for each platform (unsigned builds for GitHub Releases only)
-      - name: Package application (macOS)
-        if: matrix.platform == 'mac'
-        run: npm run package:mac
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-
-      - name: Package application (Windows)
-        if: matrix.platform == 'win'
-        run: npm run package:win
-
-      - name: Package application (Linux)
-        if: matrix.platform == 'linux'
-        run: npm run package:linux
+          platform: ${{ matrix.platform }}
+          arch: ${{ matrix.arch }}
+          installers: 'true'
 
       - name: List artifacts
         shell: bash
         run: |
           echo "Generated artifacts:"
           ls -lh dist-electron/
-
-      # Upload artifacts to GitHub Actions
-      - name: Upload build artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: datalayer-desktop-${{ matrix.platform }}-${{ matrix.arch }}
-          path: |
-            dist-electron/*.dmg
-            dist-electron/*.zip
-            dist-electron/*.exe
-            dist-electron/*.AppImage
-          if-no-files-found: error
-          retention-days: 30
 
   create-release:
     name: Create GitHub Release

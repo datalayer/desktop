@@ -3,12 +3,10 @@ name: Code Quality
 on:
   push:
     branches: [ main ]
-    paths:
-      - '**'
   pull_request:
     branches: [ main ]
-    paths:
-      - '**'
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
 
 concurrency:
@@ -16,59 +14,30 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  format-check:
-    name: Format Check
+  # One runner and one install for the three checks; each runs whatever the
+  # others say, so a run reports all of them.
+  quality:
+    name: Format, Lint and Type Check
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Setup build environment
+        id: setup
         uses: ./.github/actions/setup-environment
+        with:
+          fresh: ${{ github.event_name == 'schedule' }}
 
       - name: Check code formatting
-        run: |
-          echo "Checking code formatting..."
-          npm run format:check
-
-  lint-check:
-    name: Lint Check
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup build environment
-        uses: ./.github/actions/setup-environment
+        run: npm run format:check
 
       - name: Run ESLint
-        run: |
-          echo "Running ESLint..."
-          npm run lint -- --max-warnings 0
-
-  type-check:
-    name: Type Check
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Setup build environment
-        uses: ./.github/actions/setup-environment
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run lint -- --max-warnings 0
 
       - name: Run TypeScript type checking
-        run: |
-          echo "Running TypeScript type checking..."
-          npm run type-check
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run type-check
