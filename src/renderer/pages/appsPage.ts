@@ -15,6 +15,7 @@
  * @module renderer/pages/appsPage
  */
 
+import { UNNAMED_SESSION } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import { parseAgentspec } from '@datalayer/agent-runtimes/lib/agents/agents/agentspec';
 import { writeAgentspecYaml } from '@datalayer/agent-runtimes/lib/agents/agents/yaml';
 import {
@@ -270,7 +271,7 @@ export function activityRowsOf(
         }
         rows.push({
           entry,
-          name: entry.row.name || entry.row.uid,
+          name: entry.row.name || UNNAMED_SESSION,
           said: [
             sessionStateSaid(entry.row),
             sessionAgentSaid(entry.row),

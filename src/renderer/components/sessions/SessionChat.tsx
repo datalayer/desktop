@@ -16,6 +16,7 @@
  * @module renderer/components/sessions/SessionChat
  */
 
+import { UNNAMED_SESSION } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import React, { useMemo } from 'react';
 import { Box } from '@primer/react';
 import {
@@ -125,7 +126,7 @@ export function SessionChat(props: SessionChatProps): React.JSX.Element {
           agentId={target.agent}
           thread={{ id: target.uid, messages: [], fromRuntime: true }}
           sessionActions={sessionActions}
-          title={target.name || target.uid}
+          title={target.name || UNNAMED_SESSION}
           {...chatTheme}
           height="100%"
           showHeader={true}

@@ -203,6 +203,14 @@ describe('Activity', () => {
     expect(rows[0].said).toBe('Open · desk-agent · version 3 · On Datalayer');
     expect(rows[1].lineage).toBe('');
   });
+
+  it('calls a session with no name Unnamed session, never by its uid', () => {
+    const places = mergePlaces([
+      { place: DATALAYER, sessions: [raw('a', { name: '' }), raw('b', {})] },
+    ]);
+    const names = activityRowsOf(places, 'u1').map(row => row.name);
+    expect([...names].sort()).toEqual(['Session b', 'Unnamed session']);
+  });
 });
 
 describe('Deployments', () => {
