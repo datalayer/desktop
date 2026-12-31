@@ -6,6 +6,8 @@ Instructions for agents (and humans) working on the Datalayer Desktop Electron a
 
 The app builds against the published `@datalayer/core` and `@datalayer/agent-runtimes` packages listed in `package.json`; there is no sibling checkout of the core repository to build first, and CI does not clone one. Runtime-related APIs (runtime models, the `AgentRuntimesClient`, runtime state) live in `@datalayer/agent-runtimes`; `@datalayer/core` only provides the shared state store and naming utilities. To pick up a new release, bump the range in `package.json` and run `npm install`.
 
+`dependencies` in `package.json` are what the main process loads from `node_modules` at run time (`electron-log`, `ws`, `react`): electron-builder packages them in the app. Every other package, the renderer's and the Datalayer ones, is bundled by Vite and goes under `devDependencies`; a renderer package added to `dependencies` is shipped a second time, unbundled, for nothing. CI runs the e2e suite on the packaged app of each platform, which fails when the main process needs a module the app does not hold.
+
 ## Quick Start
 
 ```bash

@@ -32,8 +32,10 @@ The app does not update itself: a new version is a new download.
 
 1. Open a pull request to `main`. The workflows run on pull requests to
    `main` and on pushes to `main` only, so a branch without a pull request is
-   not checked: format, lint, type check, unit tests, end-to-end tests, and a
-   build of each platform's installer.
+   not checked: format, lint, type check, unit tests, and on each platform
+   the app packaged unpacked with the end-to-end tests run on it. The
+   installers themselves are built by a manual or nightly run of the `Build`
+   workflow, and by the release.
 
 1. Merge, then tag the merge commit and push the tag:
 
@@ -45,8 +47,11 @@ The app does not update itself: a new version is a new download.
 
 1. The `Release` workflow (`.github/workflows/release.yml`):
    - checks that the tag names the version of `package.json`;
-   - lints, type-checks and builds the app's JavaScript once, on Linux;
-   - packages that build on macOS, Windows and Linux, in parallel;
+   - installs every dependency from the registry (no cache), lints,
+     type-checks and builds the app's JavaScript once, on Linux;
+   - packages that build on macOS, Windows and Linux, in parallel, and runs
+     the end-to-end tests on each packaged app: one that does not start or
+     fails a journey is not released;
    - creates the GitHub release with the installers and the notes from
      `CHANGELOG.md`. A version with a hyphen (`1.2.0-beta.1`) is published as
      a pre-release.
@@ -77,7 +82,13 @@ binary with no signing identity and no notarization, Windows `nsis`, Linux
 `AppImage`, and nothing published by electron-builder itself.
 
 `npm run package:mac`, `package:win` and `package:linux` package a build that
-already exists in `dist/`, as the workflow does.
+already exists in `dist/`, as the workflow does; `npm run package:dir`
+(`package:dir:mac` for the universal build) stops at the unpacked app, with
+no installer.
+
+The app holds the packages listed under `dependencies` in `package.json`,
+which are the ones its main process loads at run time; the rest is bundled
+in `dist/` and listed under `devDependencies` (see DEVELOPMENT.md).
 
 ## Signing
 
