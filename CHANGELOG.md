@@ -3,7 +3,7 @@
 ## 0.1.26
 
 - **Boards**: a board is columns of cards, drawn by Datalayer Boards. Spaces lists the boards of a cloud space beside its documents, notebooks, decks and spreadsheets: *New board* makes one with three columns, and it opens in the board editor, in its room, with the people who have it open; a card moved is seen by everybody at once, *Save* updates the copy readers see, and Share works as for a deck. On this machine a board is a `.board` file (the YAML of its columns and cards): *New board…* in the File menu, the command palette and Home's *New* button, opened from the file manager, renamed, moved to the trash, copied to a space and back.
-- `@datalayer/boards` 1.0.2, `@datalayer/loro-sync` 2.5.0.
+- `@datalayer/boards` 1.0.2, `@datalayer/core` 1.3.11, `@datalayer/loro-sync` 2.5.0.
 
 ## 0.1.25
 
