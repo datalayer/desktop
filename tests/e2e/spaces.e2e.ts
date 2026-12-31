@@ -42,8 +42,8 @@ const SPACES_MENU = [
   'This machine',
   'New document…',
   'New notebook…',
-  'New deck…',
   'New spreadsheet…',
+  'New deck…',
   'New board…',
   'Open a file…',
 ];
