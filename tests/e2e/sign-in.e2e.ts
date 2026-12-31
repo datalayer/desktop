@@ -15,10 +15,13 @@
 import { expect, test } from '@playwright/test';
 import { startStubIam } from '../mocks/iam';
 import {
+  accountEntries,
+  FILE_SESSION_ENTRIES,
   launchApp,
   loginHeading,
   menuLabels,
   menuOf,
+  ON_MAC,
   signInWithToken,
   windowUrls,
   sidebar,
@@ -46,10 +49,12 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
     expect((await windowUrls(app)).childViews).toBe(0);
 
     const menu = await menuLabels(app);
-    expect(menu.File).toEqual([
-      'Work in a folder…',
-      'New session on Datalayer…',
-      'Import a session…',
+    expect(menu.File).toEqual(
+      ON_MAC
+        ? FILE_SESSION_ENTRIES
+        : [...FILE_SESSION_ENTRIES, 'Sign out', 'Quit']
+    );
+    expect((await accountEntries(app)).map(([label]) => label)).toEqual([
       'Sign out',
       'Quit',
     ]);
@@ -59,12 +64,12 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
     await expect(loginHeading(window)).toBeVisible({ timeout: 30_000 });
     // Signed out, File lists the same entries: only Quit needs no account.
     await expect
-      .poll(async () =>
-        (await menuOf(app, 'File'))?.entries.map(entry => [
-          entry.label,
-          entry.enabled,
-        ])
-      )
+      .poll(async () => [
+        ...((await menuOf(app, 'File'))?.entries || [])
+          .slice(0, 3)
+          .map(entry => [entry.label, entry.enabled]),
+        ...(await accountEntries(app)),
+      ])
       .toEqual([
         ['Work in a folder…', false],
         ['New session on Datalayer…', false],

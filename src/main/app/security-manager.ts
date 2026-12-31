@@ -12,6 +12,11 @@
 
 import { session } from 'electron';
 import { shouldUseProductionSecurity } from './environment';
+import {
+  contentSecurityPolicy,
+  LOOPBACK_REQUEST_FILTER,
+  loopbackAdmitted,
+} from './content-security';
 import { appChatConnectSources } from '../services/app-chat';
 import { localRuntimes } from '../services/local-runtime';
 
@@ -21,27 +26,34 @@ import { localRuntimes } from '../services/local-runtime';
  */
 export function setupContentSecurityPolicy(): void {
   if (shouldUseProductionSecurity()) {
-    // Production CSP - stricter
+    // Production CSP - stricter: the Datalayer domains and the configured
+    // services' validated origins (what the chats of applications reach),
+    // and loopback, which the request filter below narrows.
     session.defaultSession.webRequest.onHeadersReceived((details, callback) => {
       callback({
         responseHeaders: {
           ...details.responseHeaders,
           'Content-Security-Policy': [
-            "default-src 'self'; " +
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
-              "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com; " +
-              "img-src 'self' data: https: blob:; " +
-              // The Datalayer domains and the configured services' validated
-              // origins: what the chats of applications reach;
-              // and, on loopback, each running local runtime's http and ws
-              // origin and nothing else.
-              `connect-src 'self' ${[...appChatConnectSources(), ...localRuntimes.connectSources()].join(' ')}; ` +
-              "font-src 'self' data: https://cdn.jsdelivr.net; " +
-              "worker-src 'self' blob:;",
+            contentSecurityPolicy(appChatConnectSources()),
           ],
         },
       });
     });
+    // On loopback, the app's pages reach each running local runtime's http
+    // and ws origin and nothing else: judged request by request, since a
+    // runtime starts after the page's policy is fixed.
+    session.defaultSession.webRequest.onBeforeRequest(
+      LOOPBACK_REQUEST_FILTER,
+      (details, callback) => {
+        callback({
+          cancel: !loopbackAdmitted(
+            details.url,
+            details.webContents?.getURL(),
+            localRuntimes.connectSources()
+          ),
+        });
+      }
+    );
   }
 }
 

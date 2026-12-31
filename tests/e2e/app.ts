@@ -46,6 +46,41 @@ export const APP_ROOT = resolve(__dirname, '../..');
 export const PACKAGED_EXECUTABLE =
   process.env.DATALAYER_DESKTOP_E2E_EXECUTABLE || '';
 
+/**
+ * macOS draws the menu its own way: the app's menu first (About, Sign out
+ * and Quit are there, not under File or Help), and Window before Help.
+ */
+export const ON_MAC = process.platform === 'darwin';
+
+/** The app's own menu on macOS, named after the app. */
+export const APP_MENU = 'Datalayer Desktop';
+
+/** The menu that holds Sign out and Quit: File, the app's own on macOS. */
+export const ACCOUNT_MENU = ON_MAC ? APP_MENU : 'File';
+
+/** File's entries about sessions: all of File on macOS, Sign out and Quit after them elsewhere. */
+export const FILE_SESSION_ENTRIES = [
+  'Work in a folder…',
+  'New session on Datalayer…',
+  'Import a session…',
+];
+
+/**
+ * Sign out and Quit as the menu has them, each with whether it is enabled.
+ *
+ * @param app - The app.
+ *
+ * @returns `[['Sign out', …], ['Quit', …]]`.
+ */
+export async function accountEntries(
+  app: ElectronApplication
+): Promise<Array<[string, boolean]>> {
+  const menu = await menuOf(app, ACCOUNT_MENU);
+  return (menu?.entries || [])
+    .filter(entry => entry.label === 'Sign out' || entry.label === 'Quit')
+    .map(entry => [entry.label, entry.enabled]);
+}
+
 /** Where the stub `agent` lives: prepended to `PATH`. */
 export const STUB_BIN = resolve(APP_ROOT, 'tests/mocks');
 

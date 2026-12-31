@@ -12,10 +12,14 @@
 
 import { expect, test } from '@playwright/test';
 import {
+  accountEntries,
+  APP_MENU,
+  FILE_SESSION_ENTRIES,
   launchApp,
   loginHeading,
   menuLabels,
   menuOf,
+  ON_MAC,
   windowUrls,
   type LaunchedApp,
 } from './app';
@@ -58,6 +62,7 @@ test('embeds no web page: one window, no child view', async () => {
 test('the menu, signed out: every entry listed, what needs the account greyed out', async () => {
   const menu = await menuLabels(launched.app);
   expect(Object.keys(menu)).toEqual([
+    ...(ON_MAC ? [APP_MENU] : []),
     'File',
     'Edit',
     'View',
@@ -65,23 +70,27 @@ test('the menu, signed out: every entry listed, what needs the account greyed ou
     'Agent Studio',
     'Agent Server',
     'Spaces',
+    ...(ON_MAC ? ['Window'] : []),
     'Help',
   ]);
   // The files of this machine are under Spaces.
-  // What needs the account is listed too, greyed out.
-  expect(menu.File).toEqual([
-    'Work in a folder…',
-    'New session on Datalayer…',
-    'Import a session…',
-    'Sign out',
-    'Quit',
-  ]);
-  expect((await menuOf(launched.app, 'File'))?.entries).toMatchObject([
+  // What needs the account is listed too, greyed out. Sign out and Quit
+  // end File, or are in the app's own menu on macOS.
+  expect(menu.File).toEqual(
+    ON_MAC
+      ? FILE_SESSION_ENTRIES
+      : [...FILE_SESSION_ENTRIES, 'Sign out', 'Quit']
+  );
+  expect(
+    (await menuOf(launched.app, 'File'))?.entries.slice(0, 3)
+  ).toMatchObject([
     { label: 'Work in a folder…', enabled: false },
     { label: 'New session on Datalayer…', enabled: false },
     { label: 'Import a session…', enabled: false },
-    { label: 'Sign out', enabled: false },
-    { label: 'Quit', enabled: true },
+  ]);
+  expect(await accountEntries(launched.app)).toEqual([
+    ['Sign out', false],
+    ['Quit', true],
   ]);
   // The window and the clipboard need no account; the pages of the account do.
   expect((await menuOf(launched.app, 'Edit'))?.enabled).toBe(true);
@@ -130,13 +139,17 @@ test('the menu, signed out: every entry listed, what needs the account greyed ou
     'Permissions',
     'Open the last session',
   ]);
+  // About ends Help, or opens the app's own menu on macOS.
   expect(menu.Help).toEqual([
     'Datalayer docs',
     'Report a problem',
     'GitHub',
     'Developer Tools',
-    'About Datalayer Desktop',
+    ...(ON_MAC ? [] : ['About Datalayer Desktop']),
   ]);
+  if (ON_MAC) {
+    expect(menu[APP_MENU][0]).toBe('About Datalayer Desktop');
+  }
 });
 
 test('no renderer can ask for the token', async () => {
