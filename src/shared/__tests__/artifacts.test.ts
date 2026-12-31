@@ -24,18 +24,20 @@ import {
 import { FILE_KINDS } from '../files';
 
 describe('the kinds of artifact', () => {
-  it('are documents, notebooks, decks and spreadsheets, created with the same words on both sides', () => {
+  it('are documents, notebooks, decks, spreadsheets and boards, created with the same words on both sides', () => {
     expect(ARTIFACT_KINDS.map(kind => ARTIFACT_FACTS[kind].plural)).toEqual([
       'Documents',
       'Notebooks',
       'Decks',
       'Spreadsheets',
+      'Boards',
     ]);
     expect(ARTIFACT_KINDS.map(kind => ARTIFACT_FACTS[kind].create)).toEqual([
       'New document',
       'New notebook',
       'New deck',
       'New spreadsheet',
+      'New board',
     ]);
   });
 
@@ -45,6 +47,7 @@ describe('the kinds of artifact', () => {
       'ipynb',
       'deck',
       'cells',
+      'board',
     ]);
     expect(FILE_KINDS.map(artifactKindOfFile).sort()).toEqual(
       [...ARTIFACT_KINDS].sort()
@@ -57,16 +60,18 @@ describe('the kinds of artifact', () => {
     expect(artifactKindOfItem('document')).toBe('document');
     expect(artifactKindOfItem('deck')).toBe('deck');
     expect(artifactKindOfItem('spreadsheet')).toBe('spreadsheet');
+    expect(artifactKindOfItem('board')).toBe('board');
     expect(artifactKindOfItem('dataset')).toBeNull();
     expect(artifactKindOfItem(undefined)).toBeNull();
   });
 
-  it('are space files for a deck and a spreadsheet only', () => {
+  it('are space files for a deck, a spreadsheet and a board only', () => {
     expect(ARTIFACT_KINDS.map(spaceFileKindOfArtifact)).toEqual([
       null,
       null,
       'deck',
       'spreadsheet',
+      'board',
     ]);
   });
 });
@@ -97,6 +102,7 @@ describe('the list', () => {
       ['notebook', ['Analysis']],
       ['deck', ['Roadmap']],
       ['spreadsheet', []],
+      ['board', []],
     ]);
   });
 

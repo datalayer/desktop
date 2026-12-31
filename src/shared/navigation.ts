@@ -88,7 +88,7 @@ export const PRODUCTS: readonly Product[] = [
   {
     key: 'spaces',
     label: 'Spaces',
-    says: 'Your documents, notebooks, decks and spreadsheets: in your cloud spaces and on this machine.',
+    says: 'Your documents, notebooks, decks, spreadsheets and boards: in your cloud spaces and on this machine.',
     accelerator: 'CmdOrCtrl+5',
   },
 ];
@@ -204,13 +204,13 @@ export const SECTIONS: Record<ProductKey, readonly NavSection[]> = {
       place: 'spaces/cloud',
       label: 'Cloud spaces',
       purpose:
-        'The spaces of your account and the documents, notebooks, decks and spreadsheets they hold.',
+        'The spaces of your account and the documents, notebooks, decks, spreadsheets and boards they hold.',
     },
     {
       place: 'spaces/local',
       label: 'This machine',
       purpose:
-        'The documents, notebooks, decks and spreadsheets that are files of this machine.',
+        'The documents, notebooks, decks, spreadsheets and boards that are files of this machine.',
     },
   ],
 };
@@ -281,18 +281,18 @@ export const notebookPlace = (id: string): PlaceId => `spaces/notebook-${id}`;
 /** The place of an open document of a space. */
 export const documentPlace = (id: string): PlaceId => `spaces/document-${id}`;
 
-/** The place of an open deck or spreadsheet of a space. */
+/** The place of an open deck, spreadsheet or board of a space. */
 export const spaceFilePlace = (
-  kind: 'deck' | 'spreadsheet',
+  kind: 'deck' | 'spreadsheet' | 'board',
   id: string
 ): PlaceId => `spaces/${kind}-${id}`;
 
-/** The place of an open file of this machine: a deck, a spreadsheet, a document, a notebook. */
+/** The place of an open file of this machine: a deck, a spreadsheet, a board, a document, a notebook. */
 export const filePlace = (id: string): PlaceId => `spaces/file-${id}`;
 
 /** What an open artifact's place is named with, by what it is. */
 const ARTIFACT_PLACE =
-  /^spaces\/(notebook|document|deck|spreadsheet|file)-[^/]+$/;
+  /^spaces\/(notebook|document|deck|spreadsheet|board|file)-[^/]+$/;
 
 /**
  * The section of Spaces an open artifact belongs to, where its *Back*

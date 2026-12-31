@@ -31,6 +31,7 @@
  * @module renderer/components/home/AgentsAndSessions
  */
 
+import { UNNAMED_SESSION } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Button,
@@ -371,7 +372,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
   /** One session's row of its agent's group: its name, its state, its details, when it started, its ways on. */
   const tableRow = (line: HomeSessionLine) => {
     const { session } = line;
-    const name = session.name || session.uid;
+    const name = session.name || UNNAMED_SESSION;
     const has = (action: HomeAction) => session.actions.includes(action);
     const goOn = has('pause') ? 'pause' : has('resume') ? 'resume' : null;
     return (
@@ -663,7 +664,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Text sx={{ fontWeight: 'semibold' }}>
-              {session.name || session.uid}
+              {session.name || UNNAMED_SESSION}
             </Text>
             <SessionModeLabel mode={session.mode} compact />
           </Box>
@@ -692,7 +693,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
         ) : null}
         {actionButtons(
           session.key,
-          session.name || session.uid,
+          session.name || UNNAMED_SESSION,
           session.actions,
           action => onSession(session, action)
         )}

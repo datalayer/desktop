@@ -111,7 +111,7 @@ const ACTIONS: readonly Command[] = [
     title: FILES_WORDS.open,
     product: 'spaces',
     keywords:
-      'deck spreadsheet document notebook cells docs ipynb jupyter local machine edit',
+      'deck spreadsheet board document notebook cells docs ipynb jupyter local machine edit',
     accelerator: 'CmdOrCtrl+Shift+O',
     run: { kind: 'files', action: { act: 'open' } },
   },
@@ -119,7 +119,7 @@ const ACTIONS: readonly Command[] = [
     id: 'save-file',
     title: 'Save the file',
     product: 'spaces',
-    keywords: 'write deck spreadsheet document notebook',
+    keywords: 'write deck spreadsheet board document notebook',
     accelerator: 'CmdOrCtrl+S',
     run: { kind: 'files', action: { act: 'save' } },
   },
@@ -127,7 +127,8 @@ const ACTIONS: readonly Command[] = [
     id: 'save-file-as',
     title: 'Save the file as…',
     product: 'spaces',
-    keywords: 'copy write deck spreadsheet document notebook another place',
+    keywords:
+      'copy write deck spreadsheet board document notebook another place',
     accelerator: 'CmdOrCtrl+Shift+S',
     run: { kind: 'files', action: { act: 'save-as' } },
   },
@@ -135,14 +136,15 @@ const ACTIONS: readonly Command[] = [
     id: 'rename-file',
     title: 'Rename the file…',
     product: 'spaces',
-    keywords: 'name deck spreadsheet document notebook local machine',
+    keywords: 'name deck spreadsheet board document notebook local machine',
     run: { kind: 'files', action: { act: 'rename' } },
   },
   {
     id: 'trash-file',
     title: 'Move the file to the trash',
     product: 'spaces',
-    keywords: 'delete remove deck spreadsheet document notebook local machine',
+    keywords:
+      'delete remove deck spreadsheet board document notebook local machine',
     run: { kind: 'files', action: { act: 'trash' } },
   },
   {

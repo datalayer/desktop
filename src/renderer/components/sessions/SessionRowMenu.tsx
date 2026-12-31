@@ -16,6 +16,7 @@
  * @module renderer/components/sessions/SessionRowMenu
  */
 
+import { UNNAMED_SESSION } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import React from 'react';
 import { ActionList, ActionMenu, IconButton } from '@primer/react';
 import { KebabHorizontalIcon } from '@primer/octicons-react';
@@ -56,7 +57,7 @@ export function SessionRowMenu(props: SessionRowMenuProps): React.JSX.Element {
       <ActionMenu.Anchor>
         <IconButton
           icon={KebabHorizontalIcon}
-          aria-label={`Actions for ${entry.row.name || entry.row.uid}`}
+          aria-label={`Actions for ${entry.row.name || UNNAMED_SESSION}`}
           variant="invisible"
           size="small"
           data-testid={`row-menu-${entry.row.uid}`}

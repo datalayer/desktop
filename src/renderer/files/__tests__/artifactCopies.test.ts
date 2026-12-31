@@ -88,8 +88,8 @@ describe('to this machine', () => {
 });
 
 describe('to a space', () => {
-  it('takes decks and spreadsheets', () => {
-    expect(COPIED_TO_A_SPACE).toEqual(['deck', 'spreadsheet']);
+  it('takes decks, spreadsheets and boards', () => {
+    expect(COPIED_TO_A_SPACE).toEqual(['deck', 'spreadsheet', 'board']);
   });
 
   it('creates a spreadsheet from the file’s workbook', async () => {
@@ -118,6 +118,22 @@ describe('to a space', () => {
       kind: 'deck',
       uid: 'd9',
       text: 'deck: {}\n',
+    });
+  });
+
+  it('creates a board, then saves the file’s YAML in it', async () => {
+    spaceFiles.create.mockResolvedValue({ uid: 'b9' });
+    await copyTextToSpace('board: {title: Plan}\n', 'board', 'sp', 'plan');
+    expect(spaceFiles.create).toHaveBeenCalledWith({
+      kind: 'board',
+      spaceUid: 'sp',
+      name: 'plan',
+      description: '',
+    });
+    expect(spaceFiles.save).toHaveBeenCalledWith({
+      kind: 'board',
+      uid: 'b9',
+      text: 'board: {title: Plan}\n',
     });
   });
 

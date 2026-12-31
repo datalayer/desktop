@@ -10,7 +10,7 @@
  * @module Form
  */
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   FormControl,
   TextInput,
@@ -22,7 +22,7 @@ import { LoginFormProps } from '../../../shared/types';
 import Button from './Button';
 
 /**
- * Renders the login form: Handle and Password, or (under More options) the
+ * Renders the login form: Handle (focused when the form opens) and Password, or (under More options) the
  * Run URL and, in the token way, the API token.
  */
 const Form: React.FC<LoginFormProps> = ({
@@ -33,8 +33,17 @@ const Form: React.FC<LoginFormProps> = ({
   onKeyPress,
   way,
   onWayChange,
+  shown = true,
 }) => {
   const [moreOptions, setMoreOptions] = useState(false);
+  // The form opens ready to type: the handle has the focus when the form
+  // comes in front, and again when the password way is come back to.
+  const handle = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (shown && way === 'password') {
+      handle.current?.focus();
+    }
+  }, [shown, way]);
   const focusRing = {
     '&:focus-visible': {
       outline: '2px solid',
@@ -90,6 +99,7 @@ const Form: React.FC<LoginFormProps> = ({
                 onKeyPress={onKeyPress}
                 placeholder="Your Datalayer handle"
                 autoComplete="username"
+                ref={handle}
                 sx={focusRing}
               />
             </FormControl>

@@ -70,6 +70,7 @@ describe('the commands', () => {
       'New notebook…',
       'New deck…',
       'New spreadsheet…',
+      'New board…',
       'Open a file…',
       'Save the file',
       'Save the file as…',
@@ -250,6 +251,7 @@ describe('with nobody signed in', () => {
       'new-ipynb-file',
       'new-deck-file',
       'new-cells-file',
+      'new-board-file',
       'open-file',
       'save-file',
       'save-file-as',
@@ -307,6 +309,7 @@ describe('with nobody signed in', () => {
       'on  new-ipynb-file',
       'on  new-deck-file',
       'on  new-cells-file',
+      'on  new-board-file',
       'on  open-file',
       'on  save-file',
       'on  save-file-as',
@@ -342,7 +345,7 @@ describe('Spaces', () => {
       allCommands()
         .filter(command => command.run.kind === 'files')
         .map(command => command.product)
-    ).toEqual(Array(9).fill('spaces'));
+    ).toEqual(Array(10).fill('spaces'));
   });
 });
 

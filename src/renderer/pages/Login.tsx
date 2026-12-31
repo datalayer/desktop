@@ -26,6 +26,8 @@ import { validateLoginForm, formatLoginError } from '../utils/login';
 
 interface LoginProps {
   onUserDataFetched?: (userData: Record<string, unknown>) => void;
+  /** The page is the one in front: its form takes the focus. Default true. */
+  shown?: boolean;
 }
 
 /**
@@ -36,7 +38,7 @@ interface LoginProps {
  * @param props.onUserDataFetched - Callback invoked when user data is successfully fetched
  * @returns The login page component
  */
-const Login: React.FC<LoginProps> = ({ onUserDataFetched }) => {
+const Login: React.FC<LoginProps> = ({ onUserDataFetched, shown = true }) => {
   const authService = useService('authService');
   const [formData, setFormData] = useState<LoginFormData>({
     runUrl: 'https://core1.datalayer.run',
@@ -174,6 +176,7 @@ const Login: React.FC<LoginProps> = ({ onUserDataFetched }) => {
           onKeyPress={handleKeyPress}
           way={way}
           onWayChange={setWay}
+          shown={shown}
         />
 
         <Footer />

@@ -4,10 +4,11 @@
  */
 
 /**
- * The decks and the spreadsheets of a Datalayer space: items of the space
- * (`deck`, `spreadsheet`) beside its notebooks and documents, each edited
- * in the editor of the file of its kind (a deck's YAML in the deck editor,
- * a workbook's JSON in the spreadsheet editor) and saved to the platform.
+ * The decks, the spreadsheets and the boards of a Datalayer space: items of
+ * the space (`deck`, `spreadsheet`, `board`) beside its notebooks and
+ * documents, each edited in the editor of the file of its kind (a deck's
+ * YAML in the deck editor, a workbook's JSON in the spreadsheet editor, a
+ * board's YAML in the board editor) and saved to the platform.
  *
  * The routes are `@datalayer/core`'s (`api/spacer/spaceFiles`), called by
  * the main process with the token it holds. Here: the kinds and how each
@@ -31,7 +32,7 @@ export interface SpaceFileFacts {
   kind: SpaceFileKind;
   /** The kind of file whose editor edits it. */
   editor: FileKind;
-  /** *Deck*, *Spreadsheet*. */
+  /** *Deck*, *Spreadsheet*, *Board*. */
   label: string;
   /** *deck*, *spreadsheet*: inside a sentence. */
   noun: string;
@@ -43,7 +44,7 @@ export interface SpaceFileFacts {
   none: string;
 }
 
-/** The two kinds. */
+/** The kinds. */
 export const SPACE_FILE_FACTS: Record<SpaceFileKind, SpaceFileFacts> = {
   deck: {
     kind: 'deck',
@@ -62,6 +63,15 @@ export const SPACE_FILE_FACTS: Record<SpaceFileKind, SpaceFileFacts> = {
     section: 'Spreadsheets',
     create: 'New spreadsheet',
     none: 'No spreadsheets yet',
+  },
+  board: {
+    kind: 'board',
+    editor: 'board',
+    label: 'Board',
+    noun: 'board',
+    section: 'Boards',
+    create: 'New board',
+    none: 'No boards yet',
   },
 };
 
@@ -86,7 +96,7 @@ export function spaceFileKindOf(type: unknown): SpaceFileKind | null {
 export interface SpaceFileSave {
   kind: SpaceFileKind;
   uid: string;
-  /** The deck's YAML or the workbook's JSON. */
+  /** The deck's or the board's YAML, or the workbook's JSON. */
   text: string;
 }
 
@@ -104,14 +114,14 @@ export interface SpaceFileCreate {
   spaceUid: string;
   name: string;
   description: string;
-  /** A spreadsheet's first workbook, as JSON; a deck starts from the platform's starter. */
+  /** A spreadsheet's first workbook, as JSON; a deck and a board start from the platform's starter. */
   workbook?: string;
 }
 
 /** What the page of a space file says. */
 export const SPACE_FILES_WORDS = {
   signedOut:
-    'Sign in to Datalayer to work on a space’s decks and spreadsheets.',
+    'Sign in to Datalayer to work on a space’s decks, spreadsheets and boards.',
   back: 'Back to Cloud spaces',
   save: 'Save',
   unsaved: 'Not saved',

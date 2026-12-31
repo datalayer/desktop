@@ -43,6 +43,7 @@ export const SHARED_KINDS = [
   'document',
   'deck',
   'spreadsheet',
+  'board',
   'space',
 ] as const;
 
@@ -61,6 +62,7 @@ export const SHARED_LABELS: Record<SharedKind, string> = {
   document: 'Document',
   deck: 'Deck',
   spreadsheet: 'Spreadsheet',
+  board: 'Board',
   space: 'Space',
 };
 
@@ -73,6 +75,7 @@ const COLLECTIONS: Record<SharedKind, string> = {
   document: 'lexicals',
   spreadsheet: 'lexicals',
   deck: 'decks',
+  board: 'boards',
   space: 'spaces',
 };
 

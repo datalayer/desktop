@@ -5,7 +5,8 @@
 
 /**
  * The files the app edits on this machine: a deck (`.deck`, the YAML of its
- * spec), a spreadsheet (`.cells`, a workbook's JSON), a document
+ * spec), a spreadsheet (`.cells`, a workbook's JSON), a board (`.board`,
+ * the YAML of its columns and cards), a document
  * (`.docs`, `{title?, content}` with the Lexical state as content) and a
  * notebook (`.ipynb`, Jupyter's nbformat 4). One
  * extension a kind and nothing else: `.dlex` and `.lexical` are not
@@ -16,7 +17,7 @@
  * file's name made from a title, the recent files, what the window's close
  * says of unsaved files, and the words of the pages. The formats themselves
  * are their packages' (`@datalayer/decks`, `@datalayer/cells`,
- * `@datalayer/docs`): the renderer reads and writes a file's text with
+ * `@datalayer/boards`, `@datalayer/docs`): the renderer reads and writes a file's text with
  * their own helpers.
  *
  * Pure: no Electron, no React, no file system. Read by the main process
@@ -26,7 +27,7 @@
  */
 
 /** The kinds of file, in the order the app lists them. */
-export const FILE_KINDS = ['deck', 'cells', 'docs', 'ipynb'] as const;
+export const FILE_KINDS = ['deck', 'cells', 'board', 'docs', 'ipynb'] as const;
 
 /** One of the kinds. */
 export type FileKind = (typeof FILE_KINDS)[number];
@@ -36,7 +37,7 @@ export interface FileKindFacts {
   kind: FileKind;
   /** Its one extension, with its dot. */
   extension: string;
-  /** *Deck*, *Spreadsheet*, *Document*, *Notebook*. */
+  /** *Deck*, *Spreadsheet*, *Board*, *Document*, *Notebook*. */
   label: string;
   /** *deck*, *spreadsheet*, *document*: inside a sentence. */
   noun: string;
@@ -71,6 +72,16 @@ export const FILE_KIND_FACTS: Record<FileKind, FileKindFacts> = {
     create: 'New spreadsheet…',
     titlePrompt: 'The new spreadsheet’s name',
     says: 'A workbook: sheets, formulas and charts.',
+  },
+  board: {
+    kind: 'board',
+    extension: '.board',
+    label: 'Board',
+    noun: 'board',
+    filter: 'Datalayer boards',
+    create: 'New board…',
+    titlePrompt: 'The new board’s title',
+    says: 'Columns of cards: the YAML of the board’s spec.',
   },
   docs: {
     kind: 'docs',

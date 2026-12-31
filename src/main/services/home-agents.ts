@@ -24,6 +24,7 @@
  * @module main/services/home-agents
  */
 
+import { UNNAMED_SESSION } from '@datalayer/agent-runtimes/lib/portable/sessionInfo';
 import {
   agentsLifecycleClient,
   HOME_WORDS,
@@ -216,7 +217,7 @@ export function createHomeAgents(deps: HomeAgentsDeps): HomeAgents {
     if (!session || !session.actions.includes(action)) {
       return `${session?.name || key} does not offer ${action} now: refresh, then try again.`;
     }
-    const name = session.name || session.uid;
+    const name = session.name || UNNAMED_SESSION;
     if (action === 'resume' && session.resumeAgent) {
       // Paused with its agent: it comes back with its agent.
       const agent = agents.find(one => one.uid === session.resumeAgent);

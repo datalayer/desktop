@@ -35,6 +35,8 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
   const { window, app, iam } = launched;
   try {
     await expect(loginHeading(window)).toBeVisible({ timeout: 60_000 });
+    // The form is ready to type: the handle has the focus.
+    await expect(window.getByRole('textbox', { name: /Handle/ })).toBeFocused();
     await window.getByTestId('sign-in-github').click();
 
     await expect(sidebar(window)).toBeVisible({ timeout: 60_000 });
@@ -62,6 +64,8 @@ test('signs in with GitHub in a sign-in window, then signs out', async () => {
     await window.getByRole('button', { name: /User menu for/ }).click();
     await window.getByRole('menuitem', { name: 'Sign out' }).click();
     await expect(loginHeading(window)).toBeVisible({ timeout: 30_000 });
+    // Signed out again, the form takes the focus again.
+    await expect(window.getByRole('textbox', { name: /Handle/ })).toBeFocused();
     // Signed out, File lists the same entries: only Quit needs no account.
     await expect
       .poll(async () => [

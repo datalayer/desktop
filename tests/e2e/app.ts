@@ -104,6 +104,8 @@ export interface LaunchedApp {
 /** What a launch may reuse: a user data folder, a stub IAM. */
 export interface LaunchOptions {
   userData?: string;
+  /** Files the app is launched on, as the OS hands it a file opened with it. */
+  files?: string[];
   iam?: StubIam;
   /** The folder the stub agent names as its sessions' workspace. */
   workspace?: string;
@@ -150,8 +152,11 @@ export async function launchApp(
   // in `dist/` run by the repository's Electron.
   const app = await electron.launch({
     ...(PACKAGED_EXECUTABLE
-      ? { executablePath: PACKAGED_EXECUTABLE, args: ['--no-sandbox'] }
-      : { args: [APP_ROOT, '--no-sandbox'] }),
+      ? {
+          executablePath: PACKAGED_EXECUTABLE,
+          args: ['--no-sandbox', ...(options.files ?? [])],
+        }
+      : { args: [APP_ROOT, '--no-sandbox', ...(options.files ?? [])] }),
     cwd: APP_ROOT,
     env: {
       ...inherited,

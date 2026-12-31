@@ -27,6 +27,7 @@ export const HOME_NEW_KINDS: readonly ArtifactKind[] = [
   'notebook',
   'spreadsheet',
   'deck',
+  'board',
 ];
 
 /** The menu's choices: built once, the same for every render. */

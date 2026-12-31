@@ -111,7 +111,7 @@ type Body = React.LazyExoticComponent<
   >
 >;
 
-/** The editor of each kind, fetched when first shown: also the editor of a space's deck or spreadsheet (`pages/SpaceFileEditor`). */
+/** The editor of each kind, fetched when first shown: also the editor of a space's deck, spreadsheet or board (`pages/SpaceFileEditor`). */
 export const BODIES: Record<FileKind, Body> = {
   deck: lazy(async () => {
     // The toolbar's buttons are contributions: there before the editor draws.
@@ -119,6 +119,7 @@ export const BODIES: Record<FileKind, Body> = {
     return import('../components/files/DeckFileBody');
   }),
   cells: lazy(() => import('../components/files/CellsFileBody')),
+  board: lazy(() => import('../components/files/BoardFileBody')),
   docs: lazy(() => import('../components/files/DocsFileBody')),
   ipynb: lazy(() => import('../components/files/NotebookFileBody')),
 };

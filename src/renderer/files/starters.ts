@@ -6,7 +6,8 @@
 /**
  * What a new file holds, by its kind, as its own package starts one: a
  * deck from Datalayer Decks' starter tour (`newDeckSpec`, written as YAML),
- * a spreadsheet from an empty workbook, a document from Datalayer Docs'
+ * a spreadsheet from an empty workbook, a board from Datalayer Boards'
+ * three columns (`starterBoard`, written as YAML), a document from Datalayer Docs'
  * starter (`starterContent`) with its title, a notebook from one empty
  * code cell. Each package is fetched when
  * a file of its kind is first created, not with the app.
@@ -28,6 +29,10 @@ const STARTERS: Record<FileKind, (title: string) => Promise<string>> = {
     const { createCellsModel, serializeCellsFile } =
       await import('@datalayer/cells/core');
     return serializeCellsFile(createCellsModel({}).toJSON());
+  },
+  board: async title => {
+    const { boardToYaml, starterBoard } = await import('@datalayer/boards');
+    return boardToYaml(starterBoard(title));
   },
   docs: async title => {
     const [{ starterContent }, { serializeDocsFile }] = await Promise.all([
