@@ -3,6 +3,7 @@
 ## 0.1.28
 
 - **Agent Studio lists your own agents only.** *Your agents* also listed the agents shared with you and the public demos Datalayer maintains (Shopper Demo, Disaster Assessor and the others). They are on datalayer.ai.
+- **A board's card is dropped anywhere on a column**: on its name, on *Add a card*, below it, or between two columns, where the nearest one takes it. Only the cards' own area took it, a narrow strip in an empty column, and the card went back anywhere else. `@datalayer/boards` 1.0.7.
 
 ## 0.1.27
 

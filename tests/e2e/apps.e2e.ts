@@ -45,6 +45,8 @@ test('Agent Studio lists your agents, natively', async () => {
   const row = page.locator('[data-app-row="app-1"]');
   await expect(row).toContainText('Desk');
   await expect(row).toContainText('Live · version 3');
+  // Somebody else's public demo is not one of the person's agents.
+  await expect(page.locator('[data-app-row]')).toHaveCount(1);
   expect((await windowUrls(app)).childViews).toBe(0);
 });
 

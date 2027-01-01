@@ -21,7 +21,8 @@
  *   '<callback>?_xsrf=<nonce>&user=…&token=…')`;
  * - Apps' routes, for a launch that points `DATALAYER_RUNTIMES_URL`
  *   and `DATALAYER_AI_AGENTS_URL` here: the Operator's agents
- *   (`/api/runtimes/v1/agents`, one agent `app-1`) and its draft definition
+ *   (`/api/runtimes/v1/agents`, the person's `app-1` and a public demo,
+ *   `demo-1`) and its draft definition
  *   (`/api/runtimes/v1/agents/app-1/definition`, with its `agent/v1` spec);
  *   ai-agents' deployments (`/api/ai-agents/v1/agents/deployments`, one
  *   live, not always on) and their change (`PATCH …/{uid}`, recorded in
@@ -217,6 +218,14 @@ export async function startStubIam(
             description: 'Answers the books.',
             since: Date.parse('2026-10-20T10:00:00Z') / 1000,
             created_at: '2026-10-01T10:00:00Z',
+            access: 'owner',
+          },
+          {
+            uid: 'demo-1',
+            name: 'Shopper Demo',
+            description: 'A public demo, somebody else’s.',
+            created_at: '2026-10-02T10:00:00Z',
+            access: 'execute',
           },
         ],
       });
