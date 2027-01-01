@@ -100,6 +100,16 @@ test('a card is dropped below an empty column’s cards, and lands in it', async
   await expect(column.locator('[data-board-drop-line]')).toBeVisible();
   await window.mouse.up();
   await expect(column.locator('[data-board-card]')).toHaveCount(1);
+
+  // Saved: an app closed on an unsaved board asks first, and would wait.
+  const editor = window.locator(
+    '[data-testid="file-editor"][data-file-kind="board"]'
+  );
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor.getByText('Not saved')).toBeHidden();
+  expect(readFileSync(join(folder, 'plan.board'), 'utf8')).toMatch(
+    /id: c1\s+column: done/
+  );
 });
 
 test('a second board handed to the running app opens at once', async () => {
