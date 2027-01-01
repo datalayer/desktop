@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.28
+
+- **Agent Studio lists your own agents only.** *Your agents* also listed the agents shared with you and the public demos Datalayer maintains (Shopper Demo, Disaster Assessor and the others). They are on datalayer.ai.
+
 ## 0.1.27
 
 - **A deck opened with its agent leaves its folder as it was**: the decks server keeps its backups and the rooms of open decks in the app's own data, and the folder's lock in `~/.datalayer/locks`, where a `decks` command run in a terminal on the same folder meets it. `.decks.lock`, `.backups` and `.rooms` are no longer written beside your `.deck` files; those an earlier version left can be deleted. Needs `datalayer_decks` 1.0.53 or later: an older one is refused with the line that updates it.

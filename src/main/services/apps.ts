@@ -35,7 +35,7 @@ import {
   type AppsListed,
   type AppDeployment,
   appDocumentOf,
-  listedAppsOf,
+  ownAppsOf,
   appDeploymentOf,
   appDeploymentsOf,
   type DeploymentStateChange,
@@ -83,13 +83,13 @@ export function appsCalls(deps: AppsDeps) {
     return response.json();
   };
   return {
-    /** The person's agents, newest first, and the landing's origin. */
+    /** The person's own agents, newest first, and the landing's origin. */
     async list(): Promise<AppsListed> {
       const body = await read(
         agentsUrl(deps.services().runtimesUrl),
         'Your agents could not be listed'
       );
-      return { apps: listedAppsOf(body), landing: deps.landing() };
+      return { apps: ownAppsOf(body), landing: deps.landing() };
     },
     /** One agent's spec, from its draft definition. */
     async app(uid: string): Promise<AppDocument> {
