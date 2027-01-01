@@ -8,7 +8,7 @@
  * draws them: by agent by default, each agent named as Agent Studio names
  * it (never its runtime's given name nor a ULID, never a pod) with its
  * count and where it stands, each session with its state, its details and
- * its ways on — *Chat* the Sessions page's chat on it, *Plays* its agent's
+ * its ways on — *Chat* the Sessions page's chat on it, *Audits* its agent's
  * Activity, a pause asked of the main process, a removal asked only once
  * confirmed — *See all sessions* the Sessions page; the switch to the two
  * lists kept, the sessions there cut to the first three and the last three
@@ -197,7 +197,7 @@ describe('Home’s sessions, by agent', () => {
     ).toBe(Date.parse('2026-12-21T09:00:00Z'));
   });
 
-  it('opens a session in the Sessions page’s chat, its agent’s plays in Agent Studio, every session on the Sessions page', async () => {
+  it('opens a session in the Sessions page’s chat, its agent’s audits in Agent Studio, every session on the Sessions page', async () => {
     await shown();
     const opened = vi.fn();
     const apps = vi.fn();
@@ -212,7 +212,7 @@ describe('Home’s sessions, by agent', () => {
       );
       await userEvent.click(
         screen.getAllByLabelText(
-          `${HOME_SESSIONS_WORDS.plays} reports-agent`
+          `${HOME_SESSIONS_WORDS.audits} reports-agent`
         )[0]
       );
       expect(takeAppsOpen()).toEqual({ appUid: APP, section: 'activity' });
@@ -275,7 +275,7 @@ describe('Home’s sessions, by agent', () => {
       within(group).getAllByText(HOME_SESSIONS_WORDS.unreadApp).length
     ).toBeGreaterThan(0);
     expect(group.textContent).not.toContain(HOME_SESSIONS_WORDS.sharedApp);
-    expect(group.querySelector('[data-home-session-link="plays"]')).toBeNull();
+    expect(group.querySelector('[data-home-session-link="audits"]')).toBeNull();
   });
 
   it('removes an agent only once confirmed, named as Agent Studio names it', async () => {
