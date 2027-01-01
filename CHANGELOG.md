@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.1.29
+
+- **An agent's Plays are its Audits** on Home, as on datalayer.ai.
+
 ## 0.1.28
 
 - **Agent Studio lists your own agents only.** *Your agents* also listed the agents shared with you and the public demos Datalayer maintains (Shopper Demo, Disaster Assessor and the others). They are on datalayer.ai.

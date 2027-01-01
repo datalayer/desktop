@@ -140,8 +140,8 @@ export const HOME_SESSIONS_WORDS = {
   } as Record<HomeGroupState, string>,
   chat: 'Chat',
   chatHint: 'Go on with this conversation, in the Sessions page’s chat',
-  plays: 'Plays',
-  playsHint: 'This agent’s plays, in Agent Studio',
+  audits: 'Audits',
+  auditsHint: 'This agent’s audits, in Agent Studio',
   edit: (name: string): string => `Edit ${name}`,
   editHint: 'Its own page in Agent Studio, where it is built',
   sharedApp: 'An agent shared with you',
@@ -194,7 +194,7 @@ export interface HomeSessionLine {
   groupKey: string;
   /** The agent's name, as the web names it. */
   appName: string;
-  /** One of the person's own agents: its uid, for its plays and its page; `''` otherwise. */
+  /** One of the person's own agents: its uid, for its audits and its page; `''` otherwise. */
   ownApp: string;
   /** *bills-reviewer · 1 turn · On Datalayer runtime 01…*. */
   details: string;

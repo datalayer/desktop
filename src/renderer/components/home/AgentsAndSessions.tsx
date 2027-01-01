@@ -15,7 +15,7 @@
  *
  * A session's row says its state, its mode, its details (its agent, its turns, where
  * it runs), when it started, and its ways on: *Pause* or *Resume*, *Chat*
- * (the Sessions page's chat on it), *Plays* (its agent's Activity in Agent
+ * (the Sessions page's chat on it), *Audits* (its agent's Activity in Agent
  * Studio, for one of the person's agents) and *Remove*, confirmed first. An
  * agent's header row: *New session* on a running agent (the Sessions
  * page's chat on the always-on deployment its runtime holds, else its
@@ -363,7 +363,7 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
     </Box>
   );
 
-  /** *Plays*: the agent's Activity in Agent Studio, for one of the person's agents. */
+  /** *Audits*: the agent's Activity in Agent Studio, for one of the person's agents. */
   const openPlays = (appUid: string) =>
     requestAppsOpen({ appUid, section: 'activity' });
 
@@ -471,13 +471,13 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
             {line.ownApp ? (
               <Link
                 as="button"
-                title={WORDS.playsHint}
-                aria-label={`${WORDS.plays} ${line.appName}`}
-                data-home-session-link="plays"
+                title={WORDS.auditsHint}
+                aria-label={`${WORDS.audits} ${line.appName}`}
+                data-home-session-link="audits"
                 sx={{ fontSize: 1 }}
                 onClick={() => openPlays(line.ownApp)}
               >
-                {WORDS.plays}
+                {WORDS.audits}
               </Link>
             ) : null}
             {has('remove') ? (
@@ -682,13 +682,13 @@ const AgentsAndSessions: React.FC<AgentsAndSessionsProps> = ({
         {line.ownApp ? (
           <Link
             as="button"
-            title={WORDS.playsHint}
-            aria-label={`${WORDS.plays} ${line.appName}`}
-            data-home-session-link="plays"
+            title={WORDS.auditsHint}
+            aria-label={`${WORDS.audits} ${line.appName}`}
+            data-home-session-link="audits"
             sx={{ fontSize: 1 }}
             onClick={() => openPlays(line.ownApp)}
           >
-            {WORDS.plays}
+            {WORDS.audits}
           </Link>
         ) : null}
         {actionButtons(
