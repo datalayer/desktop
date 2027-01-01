@@ -55,9 +55,17 @@ function world(answers: Array<{ status: number; body: unknown }>) {
 }
 
 describe('appsCalls', () => {
-  it('lists the agents with the token, and says where Apps on the web is', async () => {
+  it('lists the person’s own agents with the token, and says where Apps on the web is', async () => {
     const { asked, calls } = world([
-      { status: 200, body: { agents: [{ uid: 'u1', name: 'Desk' }] } },
+      {
+        status: 200,
+        body: {
+          agents: [
+            { uid: 'u1', name: 'Desk', access: 'owner' },
+            { uid: 'demo', name: 'Shopper Demo', access: 'execute' },
+          ],
+        },
+      },
     ]);
     const listed = await calls.list();
     expect(listed.landing).toBe('https://datalayer.ai');

@@ -20,6 +20,7 @@ import {
   landingOrigin,
   appDocumentOf,
   listedAppsOf,
+  ownAppsOf,
   appDeploymentsOf,
   appsWebUrl,
   toggledStateOf,
@@ -90,7 +91,20 @@ describe('the agents', () => {
     });
   });
 
+  it('keeps the person’s own: none shared with them, none public', () => {
+    const agents = [
+      { uid: 'mine', name: 'Mine', access: 'owner' },
+      { uid: 'demo', name: 'Shopper Demo', access: 'execute' },
+      { uid: 'shared', name: 'Shared', access: 'update' },
+    ];
+    expect(ownAppsOf({ agents }).map(app => app.uid)).toEqual(['mine']);
+    expect(() => ownAppsOf({ agents: [{ uid: 'u', name: 'U' }] })).toThrow(
+      /listed without your access/
+    );
+  });
+
   it('refuses an answer with no list', () => {
+    expect(() => ownAppsOf({})).toThrow(/no list of agents/);
     expect(() => listedAppsOf({})).toThrow(/no list of agents/);
   });
 

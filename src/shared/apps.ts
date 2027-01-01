@@ -188,6 +188,36 @@ export function listedAppsOf(body: unknown): ListedApp[] {
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
 }
 
+/**
+ * The person's own agents, newest first: those the Operator lists with the
+ * `owner` access. It also lists the agents shared with them and the public
+ * ones, the platform's always-on demos among them: none of those is theirs.
+ *
+ * @param body - The Operator's answer (`{agents}`).
+ *
+ * @returns Their agents.
+ *
+ * @throws When the answer lists no agents, or one without the person's access.
+ */
+export function ownAppsOf(body: unknown): ListedApp[] {
+  const agents = record(body).agents;
+  if (!Array.isArray(agents)) {
+    return listedAppsOf(body);
+  }
+  return listedAppsOf({
+    agents: agents.filter(raw => {
+      const agent = record(raw);
+      const access = text(agent.access);
+      if (!access) {
+        throw new Error(
+          `The agent ${text(agent.uid)} was listed without your access to it.`
+        );
+      }
+      return access === 'owner';
+    }),
+  });
+}
+
 /** One agent read: its spec, as its draft definition holds it. */
 export interface AppDocument {
   uid: string;

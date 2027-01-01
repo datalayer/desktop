@@ -83,6 +83,35 @@ test('a card added is unsaved, and Save writes the file', async () => {
   expect(pageErrors).toEqual([]);
 });
 
+test('a card is dropped below an empty column’s cards, and lands in it', async () => {
+  const { window } = launched;
+  const card = window.locator('[data-board-card][data-board-id="c1"]');
+  const column = window.locator('[data-board-column][data-board-id="done"]');
+  const from = await card.boundingBox();
+  const to = await column.boundingBox();
+  if (!from || !to) {
+    throw new Error('The card or the column is not drawn.');
+  }
+  await window.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await window.mouse.down();
+  await window.mouse.move(to.x + to.width / 2, to.y + to.height + 60, {
+    steps: 8,
+  });
+  await expect(column.locator('[data-board-drop-line]')).toBeVisible();
+  await window.mouse.up();
+  await expect(column.locator('[data-board-card]')).toHaveCount(1);
+
+  // Saved: an app closed on an unsaved board asks first, and would wait.
+  const editor = window.locator(
+    '[data-testid="file-editor"][data-file-kind="board"]'
+  );
+  await editor.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(editor.getByText('Not saved')).toBeHidden();
+  expect(readFileSync(join(folder, 'plan.board'), 'utf8')).toMatch(
+    /id: c1\s+column: done/
+  );
+});
+
 test('a second board handed to the running app opens at once', async () => {
   const { app, window } = launched;
   const path = join(folder, 'next.board');
